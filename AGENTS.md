@@ -16,6 +16,7 @@ Next.js(App Router) 웹(`apps/web`)과 Expo 앱(`apps/mobile`)을 함께 관리�
 - 여러 feature 가 함께 쓰는 코드는 `src/shared` 로, 웹과 앱이 함께 쓰는 순수 로직·타입은 `packages/shared` 로 옮깁니다.
 - `components` 는 props 만 받는 표현 컴포넌트, `containers` 는 데이터(쿼리·뮤테이션)를 연결해 화면을 조립하는 컴포넌트입니다.
 - 파일·폴더 이름은 kebab-case 로 씁니다. (`README.md`·`AGENTS.md` 같은 관례 파일과 생성 파일은 예외)
+- API 클라이언트·타입·MSW 목은 `packages/api` 를 사용합니다. `openapi.yaml` 을 고친 뒤 `pnpm --filter @moun/api codegen` 으로 다시 생성하고, `src/__generated__` 는 직접 고치지 않습니다.
 - 공통 의존성 버전은 `pnpm-workspace.yaml` 의 `catalog` 에서 관리합니다.
 
 ## 에이전트 설정
