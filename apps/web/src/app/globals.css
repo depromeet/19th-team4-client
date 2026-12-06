@@ -16,6 +16,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* 공통 컴포넌트 색 (Figma 12/6-핸드오프): 주요 버튼·선택 상태 배경(아이보리), 그 위 텍스트(잉크), 입력 칸 배경 */
+@theme {
+  --color-ivory: #e6e3de;
+  --color-ink: #111114;
+  --color-field: #191919;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
