@@ -1,19 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import { MobileShell } from '@/shared/components/layout/mobile-shell';
 import { Providers } from '@/shared/containers/providers';
 
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+// 디자인 기본 서체. 한글 2,350자 서브셋을 굵기별로 받는다.
+const pretendard = localFont({
+  src: [
+    { path: './fonts/Pretendard-Regular.subset.woff2', weight: '400' },
+    { path: './fonts/Pretendard-Medium.subset.woff2', weight: '500' },
+    { path: './fonts/Pretendard-SemiBold.subset.woff2', weight: '600' },
+    { path: './fonts/Pretendard-Bold.subset.woff2', weight: '700' },
+  ],
+  variable: '--font-pretendard',
+  display: 'swap',
+  fallback: ['-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
@@ -32,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="ko" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>
           <MobileShell>{children}</MobileShell>

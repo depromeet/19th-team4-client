@@ -31,8 +31,29 @@
   --color-surface: #000000;
   --color-cream: #f6f3ee;
 
+  /* 강조색 (Figma: 선택·하이라이트에 쓰는 하늘색) */
+  --color-accent: #7fd4f0;
+
+  /* Figma 변수 (Collection 1) */
+  --color-grayscale-01: #1a1a1a;
+  --color-grayscale-02: #565656;
+  --color-grayscale-03: #bdbfcb;
+  --color-grayscale-04: #dddddd;
+  --color-grayscale-05: #f3f4f6;
+  --color-grayscale-06: #f8f8f8;
+  --color-point-navy: #19193b;
+  --color-point-red: #ff4242;
+
   --color-danger: #f04452;
   --color-success: #03b26c;
 
   --radius-card: 1rem;
+
+  /* 타이포그래피 (Figma 기준 px) */
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-caption: 0.8125rem; /* 13px */
+  --text-body: 0.9375rem; /* 15px */
+  --text-title: 1.375rem; /* 22px */
+  --tracking-body: -0.2px;
+  --tracking-title: -0.5px;
 }
