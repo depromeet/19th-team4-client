@@ -30,7 +30,7 @@ export function MobileShell({ children, bloom = 'peach' }: MobileShellProps) {
           src={BLOOM_SRC[bloom]}
           alt=""
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 h-full w-full select-none object-cover"
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover select-none"
         />
         {children}
       </div>

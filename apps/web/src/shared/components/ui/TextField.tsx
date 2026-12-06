@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
-import { cn } from '@/utils/cn';
+import { cn } from '@/shared/utils/cn';
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   /** 입력 칸 오른쪽에 붙일 요소 (예: 양력/음력 SegmentedControl) */

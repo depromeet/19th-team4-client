@@ -21,12 +21,15 @@ Next.js(App Router) 웹과 React Native(Expo) 앱을 함께 관리하는 pnpm �
 │  │  ├─ e2e                  # Playwright 테스트
 │  │  └─ src
 │  │     ├─ app               # 라우트 (페이지/레이아웃만 둡니다)
-│  │     ├─ components        # 여러 도메인에서 쓰는 공용 코드
-│  │     ├─ hooks
-│  │     ├─ utils
-│  │     └─ domains
-│  │        └─ <domain>       # 함께 수정되는 코드를 도메인 단위로 묶습니다
-│  │           ├─ components
+│  │     ├─ shared            # 여러 feature 에서 쓰는 공용 코드
+│  │     │  ├─ components
+│  │     │  ├─ containers
+│  │     │  ├─ hooks
+│  │     │  └─ utils
+│  │     └─ features
+│  │        └─ <feature>      # 함께 수정되는 코드를 기능 단위로 묶습니다
+│  │           ├─ components  # props 만 받는 표현 컴포넌트
+│  │           ├─ containers  # 데이터를 연결해 화면을 조립
 │  │           ├─ hooks
 │  │           └─ utils
 │  └─ mobile                  # Expo (src 구조는 web 과 동일)
@@ -39,8 +42,8 @@ Next.js(App Router) 웹과 React Native(Expo) 앱을 함께 관리하는 pnpm �
 
 `src` 구조는 [Frontend Fundamentals - 함께 수정되는 파일을 같은 디렉토리에 두기](https://frontend-fundamentals.com/code-quality/code/examples/code-directory.html)를 따릅니다.
 
-- 특정 도메인에서만 쓰는 코드는 `domains/<domain>` 아래에 둡니다.
-- 한 도메인에서 다른 도메인의 코드를 import 하지 않습니다. 여러 도메인이 함께 쓰게 되면 상위의 `components`·`hooks`·`utils` 로 옮깁니다.
+- 특정 기능에서만 쓰는 코드는 `features/<feature>` 아래에 둡니다.
+- 한 feature 에서 다른 feature 의 코드를 import 하지 않습니다(ESLint 로 검사). 여러 feature 가 함께 쓰게 되면 `shared` 로 옮깁니다.
 - 웹과 앱이 함께 쓰는 순수 로직이나 타입은 `packages/shared` 에 둡니다.
 
 ## 시작하기

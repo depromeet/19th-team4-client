@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Switch } from '@/components/ui/Switch';
-import { TextField } from '@/components/ui/TextField';
+import { SegmentedControl } from '@/shared/components/ui/SegmentedControl';
+import { Switch } from '@/shared/components/ui/Switch';
+import { TextField } from '@/shared/components/ui/TextField';
 
 describe('SegmentedControl', () => {
   it('선택된 항목을 표시하고 누르면 값을 알려준다', () => {
