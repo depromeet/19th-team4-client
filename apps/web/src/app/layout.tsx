@@ -4,6 +4,8 @@ import localFont from 'next/font/local';
 import { MobileShell } from '@/shared/components/layout/mobile-shell';
 import { Providers } from '@/shared/containers/providers';
 
+import { MobileShell } from '@/components/layout/MobileShell';
+
 import './globals.css';
 
 // 디자인 기본 서체. pretendard 패키지의 한글 2,350자 서브셋을 굵기별로 받는다.
