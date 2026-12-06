@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
 import { MobileShell } from '@/shared/components/layout/mobile-shell';
+import { MobileShell } from '@/shared/components/layout/MobileShell';
+import { Providers } from '@/shared/containers/Providers';
 
 import './globals.css';
 
@@ -33,7 +35,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <MobileShell>{children}</MobileShell>
+        <Providers>
+          <MobileShell>{children}</MobileShell>
+        </Providers>
       </body>
     </html>
   );
