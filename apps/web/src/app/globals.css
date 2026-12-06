@@ -4,8 +4,9 @@
 @import '@repo/tailwind-config/theme.css';
 
 :root {
-  --background: var(--color-gray-50);
-  --foreground: var(--color-gray-900);
+  /* 디자인은 라이트/다크 구분 없이 검정 바탕 */
+  --background: var(--color-surface);
+  --foreground: var(--color-cream);
 }
 
 @theme inline {
@@ -13,13 +14,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--color-gray-900);
-    --foreground: var(--color-gray-50);
-  }
 }
 
 body {
