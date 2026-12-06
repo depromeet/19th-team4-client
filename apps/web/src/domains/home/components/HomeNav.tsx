@@ -3,6 +3,7 @@ import Link from 'next/link';
 const NAV_ITEMS = [
   { href: '/terms', label: '약관 동의' },
   { href: '/analyzing', label: '사주 분석 로딩' },
+  { href: '/components-mock', label: '공통 컴포넌트 Mock' },
 ] as const;
 
 export function HomeNav() {
