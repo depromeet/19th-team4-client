@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes } from 'react';
 
-import { cn } from '@/utils/cn';
+import { cn } from '@/shared/utils/cn';
 
 type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>;
 
