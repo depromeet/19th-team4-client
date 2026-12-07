@@ -41,10 +41,14 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <span
-          aria-hidden
-          className="size-5.5 animate-spin rounded-full border-2 border-label-inverse/20 border-t-label-inverse motion-reduce:animate-none"
-        />
+        <>
+          <span
+            aria-hidden
+            className="size-5.5 animate-spin rounded-full border-2 border-label-inverse/20 border-t-label-inverse motion-reduce:animate-none"
+          />
+          {/* 스피너만 보이는 동안에도 버튼 이름은 남긴다. */}
+          <span className="sr-only">{children}</span>
+        </>
       ) : (
         children
       )}
