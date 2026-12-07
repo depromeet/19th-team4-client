@@ -10,45 +10,45 @@
     },
     "eas-app-stores": {
       "source": "expo/skills",
-      "commit": "88d9bd79f3fa8452a778fbac65bae162c0b32ce4",
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/eas-app-stores/SKILL.md",
-      "computedHash": "ca85dba408f185f1613fef04a488df7d22ce31acdec830c804d98cb4f6952a45"
+      "computedHash": "1e7f6e78962fee16491dc004a32656021c972f7f3500222b0e26a115ee3e868c"
     },
     "eas-update": {
       "source": "expo/skills",
-      "commit": "88d9bd79f3fa8452a778fbac65bae162c0b32ce4",
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/eas-update/SKILL.md",
-      "computedHash": "db37be6aabbea1fd305d80c5a1b0e2c061028ad278e1ca4d0811ed9354af64e3"
+      "computedHash": "e4b54b70ac607f3750f5518bed83bffee3c0d5a1195753058b84c0f42c21473a"
     },
     "expo-dev-client": {
       "source": "expo/skills",
-      "commit": "88d9bd79f3fa8452a778fbac65bae162c0b32ce4",
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-dev-client/SKILL.md",
-      "computedHash": "d57782a2f5e92847b5bde90900c25f06ffa201e93da81e58e576c046077eb944"
+      "computedHash": "e04d875eff8cbe80ff8179179eea3ed82865c9dbb9eb3172c831dcb4d94e632c"
     },
     "expo-overview": {
       "source": "expo/skills",
-      "commit": "88d9bd79f3fa8452a778fbac65bae162c0b32ce4",
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-overview/SKILL.md",
-      "computedHash": "c59584f70706a6873c5c1f3ee1f9005fc00bdd40de731645c1b7091a1fd2397d"
+      "computedHash": "ca477599d6cc60eae11b8e1e216a5231984e9d3a2327b97067308027ef7fe7f9"
     },
     "expo-router": {
       "source": "expo/skills",
-      "commit": "88d9bd79f3fa8452a778fbac65bae162c0b32ce4",
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-router/SKILL.md",
-      "computedHash": "9c3a05a145ceec25ccca5c733b9403b03c7174c60c48c017009c2c5a1a68c8cb"
+      "computedHash": "ee023d92fdf52f8ddf50c267b72e453e592249110e9ad262ed186248bc296199"
     },
     "expo-upgrade": {
       "source": "expo/skills",
-      "commit": "88d9bd79f3fa8452a778fbac65bae162c0b32ce4",
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-upgrade/SKILL.md",
-      "computedHash": "e7963891b55078eec241470f30ebd45afe0d3b7f1363d62e26f5af1b32382f7e"
+      "computedHash": "3d0efaf3c53f700a2f75489ef2332733da6fba63aad5777a32c22fce70a41cce"
     },
     "next-bundle-optimizer": {
       "source": "vercel/next.js",
@@ -59,24 +59,24 @@
     },
     "next-cache-components-optimizer": {
       "source": "vercel/next.js",
-      "commit": "99e002e346a9d7484b593524cfb838349235278c",
+      "commit": "0057522a0880c342522f59570ebb40b94567a625",
       "sourceType": "github",
       "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
-      "computedHash": "97a5b125e85aff3ebe90626b887cf016f4de33c01b479a42758bd57fe233db4c"
+      "computedHash": "fb37bb1709345039ee9e172ad97df5e80d49c6066f57ba00fb80e660fac3a85f"
     },
     "next-dev-loop": {
       "source": "vercel/next.js",
-      "commit": "99e002e346a9d7484b593524cfb838349235278c",
+      "commit": "0057522a0880c342522f59570ebb40b94567a625",
       "sourceType": "github",
       "skillPath": "skills/next-dev-loop/SKILL.md",
-      "computedHash": "78ebafaabaa8fd170da34957943f5845436f66c04daf85a93fc759f38a50a4ca"
+      "computedHash": "b017504d5638aed70c9f9be8d2d5719de929144217beccef6a436a1a4df6f604"
     },
     "next-partial-prefetching-optimizer": {
       "source": "vercel/next.js",
-      "commit": "99e002e346a9d7484b593524cfb838349235278c",
+      "commit": "0057522a0880c342522f59570ebb40b94567a625",
       "sourceType": "github",
       "skillPath": "skills/next-partial-prefetching-optimizer/SKILL.md",
-      "computedHash": "c14905fe96b7cae2af2d359edbfa6f07cc1fae5ff94709ed58092834677dc24d"
+      "computedHash": "c4d4d98b669a36694762293387d9a14a4242daa025453a21d766311e5eda759e"
     },
     "ponytail": {
       "source": "DietrichGebert/ponytail",
