@@ -12,7 +12,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-pretendard);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -21,6 +21,64 @@
   --color-ivory: #e6e3de;
   --color-ink: #111114;
   --color-field: #191919;
+
+  /* 온보딩에서 새 입력칸이 위에 쌓일 때 */
+  --animate-field-in: field-in 0.4s ease-out;
+
+  @keyframes field-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/*
+ * 디자인 시스템 토큰 (Figma '개발 핸드오프 (시스템 적용안)' 변수).
+ * 예) text-label-strong, bg-surface-card, bg-primary-normal, text-headline
+ */
+@theme {
+  --color-label-strong: #f6f3ee;
+  --color-label-normal: rgb(246 243 238 / 0.85);
+  --color-label-alternative: rgb(246 243 238 / 0.6);
+  --color-label-assistive: rgb(246 243 238 / 0.4);
+  --color-label-disabled: rgb(246 243 238 / 0.3);
+  --color-label-inverse: #15161a;
+
+  --color-surface-card: rgb(255 255 255 / 0.06);
+  --color-surface-card-strong: rgb(255 255 255 / 0.08);
+  --color-surface-field: #191919;
+  --color-surface-selected: #ebecee;
+  --color-surface-elevated: #1e1e22;
+
+  --color-primary-normal: #ebecee;
+  --color-primary-disabled: #141414;
+
+  --color-status-negative: #ff7a6e;
+
+  /* 타이포그래피: 자간은 Figma 기준 -1% (Headline 은 -2%) */
+  --text-headline: 24px;
+  --text-headline--line-height: 34px;
+  --text-headline--letter-spacing: -0.02em;
+  --text-title-sm: 16px;
+  --text-title-sm--line-height: 24px;
+  --text-title-sm--letter-spacing: -0.01em;
+  --text-body-lg: 15px;
+  --text-body-lg--line-height: 22px;
+  --text-body-lg--letter-spacing: -0.01em;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: -0.01em;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--letter-spacing: -0.01em;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--letter-spacing: -0.01em;
 }
 
 body {
