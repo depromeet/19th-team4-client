@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Geist_Mono } from 'next/font/google';
 import localFont from 'next/font/local';
 
-import { MobileShell } from '@/components/layout/MobileShell';
-
 import './globals.css';
 
 // Figma 기본 서체. 가변 폰트 하나로 Regular(400)·Medium(500)·SemiBold(600) 을 모두 쓴다
@@ -33,12 +31,11 @@ export const viewport: Viewport = {
   themeColor: '#000000',
 };
 
+// 화면 셸(MobileShell)은 배경 블룸이 화면 묶음마다 달라 (main)·(onboarding) 그룹 레이아웃에서 감싼다
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={`${pretendard.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
-        <MobileShell>{children}</MobileShell>
-      </body>
+      <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
 }
