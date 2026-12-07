@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
-import { MobileShell } from '@/shared/components/layout/MobileShell';
+import { MobileShell } from '@/shared/components/layout/mobile-shell';
 
 import './globals.css';
 

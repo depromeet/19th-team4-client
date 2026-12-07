@@ -2,7 +2,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
-import { getWebUrl } from '@/utils/getWebUrl';
+import { getWebUrl } from '@/utils/get-web-url';
 
 /**
  * 웹의 홈 화면(HomeHero)을 WebView 로 보여줍니다.
