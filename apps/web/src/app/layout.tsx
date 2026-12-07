@@ -47,6 +47,7 @@ export const viewport: Viewport = {
   themeColor: '#000000',
 };
 
+// 화면 셸(MobileShell)은 배경 블룸이 화면 묶음마다 달라 (main)·(onboarding) 그룹 레이아웃에서 감싼다
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
