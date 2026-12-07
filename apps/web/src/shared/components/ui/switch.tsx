@@ -29,7 +29,7 @@ export function Switch({ checked, onCheckedChange, className, disabled, ...props
         aria-hidden
         className={cn(
           'size-6.5 rounded-full bg-common-white transition-transform',
-          checked ? 'translate-x-5' : 'translate-x-0',
+          checked && 'translate-x-5',
         )}
       />
     </button>

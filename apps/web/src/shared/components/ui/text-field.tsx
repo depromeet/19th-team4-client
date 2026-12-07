@@ -19,7 +19,7 @@ export function TextField({ trailing, onClear, className, value, ...props }: Tex
   return (
     <div
       className={cn(
-        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-surface-field pr-3 pl-4 focus-within:ring-[1.5px] focus-within:ring-line-focus focus-within:ring-inset has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative has-aria-invalid:ring-inset',
+        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-surface-field pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative',
         className,
       )}
     >
