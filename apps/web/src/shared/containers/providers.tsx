@@ -1,10 +1,13 @@
 'use client';
 
 import { QueryClientProvider } from '@tanstack/react-query';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { lazy, type ReactNode, Suspense } from 'react';
 
 import { getQueryClient } from '@/shared/apis/query-client';
+
+const loadMotionFeatures = () => import('@/shared/utils/motionFeatures').then((mod) => mod.default);
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === 'development'
@@ -16,7 +19,12 @@ const ReactQueryDevtools =
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={getQueryClient()}>
-      <NuqsAdapter>{children}</NuqsAdapter>
+      {/* m.* 만 쓰고 기능은 첫 화면 뒤에 불러온다. 동작 줄이기 설정을 따른다. */}
+      <MotionConfig reducedMotion="user">
+        <LazyMotion features={loadMotionFeatures} strict>
+          <NuqsAdapter>{children}</NuqsAdapter>
+        </LazyMotion>
+      </MotionConfig>
       <Suspense>
         <ReactQueryDevtools buttonPosition="top-right" />
       </Suspense>
