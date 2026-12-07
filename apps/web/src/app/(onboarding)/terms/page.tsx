@@ -1,6 +1,5 @@
-import Link from 'next/link';
+import { TermsAgreement } from '@/domains/onboarding/components/terms/TermsAgreement';
 
-// TODO: 약관 동의 화면 디자인 구현
 export default function TermsPage() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6">
