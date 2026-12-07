@@ -4,7 +4,7 @@ import localFont from 'next/font/local';
 import { MobileShell } from '@/shared/components/layout/mobile-shell';
 import { Providers } from '@/shared/containers/providers';
 
-import { MobileShell } from '@/shared/components/layout/MobileShell';
+import { MobileShell } from '@/shared/components/layout/mobile-shell';
 
 import './globals.css';
 
