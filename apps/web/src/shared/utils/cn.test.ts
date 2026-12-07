@@ -6,7 +6,7 @@ describe('cn', () => {
   });
 
   it('테마에 더한 글자 크기는 글자 색과 충돌하지 않는다', () => {
-    expect(cn('text-caption', 'text-cream/55')).toBe('text-caption text-cream/55');
-    expect(cn('text-body', 'text-caption')).toBe('text-caption');
+    expect(cn('text-body-md', 'text-label-normal')).toBe('text-body-md text-label-normal');
+    expect(cn('text-body-md', 'text-caption')).toBe('text-caption');
   });
 });

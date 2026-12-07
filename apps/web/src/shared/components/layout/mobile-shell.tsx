@@ -23,8 +23,8 @@ const BLOOM_SRC: Record<BloomVariant, string> = {
  */
 export function MobileShell({ children, bloom = 'peach' }: MobileShellProps) {
   return (
-    <div className="flex min-h-dvh justify-center bg-background">
-      <div className="relative isolate flex min-h-dvh w-full max-w-120 flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1.5rem,env(safe-area-inset-left))] text-foreground">
+    <div className="flex min-h-dvh justify-center bg-background-normal">
+      <div className="relative isolate flex min-h-dvh w-full max-w-120 flex-col overflow-hidden bg-background-normal pt-[env(safe-area-inset-top)] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1.5rem,env(safe-area-inset-left))]">
         {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 배경 */}
         <img
           src={BLOOM_SRC[bloom]}

@@ -3,26 +3,12 @@
 /* 웹/앱 공용 디자인 토큰 */
 @import '@moun/tailwind-config/theme.css';
 
-:root {
-  /* 디자인은 라이트/다크 구분 없이 검정 바탕 */
-  --background: var(--color-surface);
-  --foreground: var(--color-cream);
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-pretendard);
 }
 
-/* 공통 컴포넌트 색 (Figma 12/6-핸드오프): 주요 버튼·선택 상태 배경(아이보리), 그 위 텍스트(잉크), 입력 칸 배경 */
-@theme {
-  --color-ivory: #e6e3de;
-  --color-ink: #111114;
-  --color-field: #191919;
-}
-
+/* 디자인은 라이트/다크 구분 없이 검정 바탕이고, 글자는 따로 정하지 않으면 제목색(label-strong)이다. */
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background-normal);
+  color: var(--color-label-strong);
 }

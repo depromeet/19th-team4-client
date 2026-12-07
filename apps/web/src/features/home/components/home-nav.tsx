@@ -13,7 +13,7 @@ export function HomeNav() {
         <Link
           key={href}
           href={href}
-          className="flex h-14 items-center justify-center rounded-full border border-foreground/40 bg-foreground/10 text-base font-medium text-foreground backdrop-blur transition-colors hover:bg-foreground/20"
+          className="flex h-14 items-center justify-center rounded-full border border-line-strong bg-surface-card text-body-lg text-label-strong backdrop-blur transition-colors hover:bg-surface-card-strong"
         >
           {label}
         </Link>

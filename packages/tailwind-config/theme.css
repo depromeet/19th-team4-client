@@ -1,59 +1,111 @@
 /*
- * 웹(Tailwind v4)과 앱(NativeWind v5)이 공유하는 디자인 토큰
+ * 웹(Tailwind v4)과 앱(NativeWind v5)이 공유하는 디자인 토큰 (Figma `디자인시스템` 파일)
  * 각 앱의 엔트리 CSS 에서 Tailwind 를 import 한 뒤 이 파일을 import 합니다.
  *
- * 예) bg-primary-500, text-gray-900, rounded-card
+ * 이름은 Figma 토큰을 그대로 따릅니다. ($label.normal → text-label-normal, radius/16 → rounded-16, Body-md → text-body-md)
+ * 화면과 컴포넌트는 Semantic 토큰만 쓰고, Primitive 는 Semantic 이 참조합니다.
+ * 간격(space/4~32)은 Tailwind 기본 4px 단위(p-1 = 4px, p-4 = 16px)를 그대로 씁니다.
  */
 @theme {
-  --color-primary-50: #eef4ff;
-  --color-primary-100: #d9e6ff;
-  --color-primary-200: #bcd3ff;
-  --color-primary-300: #8eb6ff;
-  --color-primary-400: #598dff;
-  --color-primary-500: #3366ff;
-  --color-primary-600: #1f47f5;
-  --color-primary-700: #1735e1;
-  --color-primary-800: #192db6;
-  --color-primary-900: #1a2c8f;
+  /* ── Primitive (Raw Value 에 이름을 붙인 기초 단위) */
+  --color-common-black: #000000;
+  --color-common-white: #ffffff;
+  --color-cream-100: #f6f3ee;
+  --color-neutral-50: #ebecee;
+  --color-neutral-400: #bdbfcb;
+  --color-neutral-800: #1c1a14;
+  --color-neutral-850: #191919;
+  --color-neutral-900: #15161a;
+  --color-neutral-920: #141414;
+  --color-neutral-950: #111114;
+  --color-cyan-300: #9fdcff;
+  --color-cyan-400: #7fd4f0;
+  --color-cyan-500: #5ec7e8;
+  --color-peach-300: #ffb3a8;
+  --color-peach-400: #ffa89f;
+  --color-cobalt-500: #2366b5;
+  --color-red-400: #ff7a6e;
+  --color-green-400: #6be3a4;
+  --color-yellow-400: #ffd16b;
+  --color-brand-kakao: #fee500;
+  --color-brand-naver: #03c75a;
 
+  /* ── Semantic (Dark) */
+  --color-background-normal: var(--color-common-black); /* 화면 기본 배경 */
+  --color-background-dim: #00000099; /* 팝업, 바텀시트 뒤 Dim (#000 60%) */
+  --color-surface-card: #ffffff0f; /* 카드, 입력창 기본 (#FFF 6%) */
+  --color-surface-card-strong: #ffffff14; /* 아이콘 버튼, 눌림 (#FFF 8%) */
+  --color-surface-field: var(--color-neutral-850); /* 입력창 배경 */
+  --color-surface-selected: var(--color-neutral-50); /* 선택된 카드, 세그먼트 */
+  --color-surface-elevated: #1e1e22; /* 팝업, 바텀시트, 토스트 */
+  --color-surface-sticky: #14141ad9; /* 하단 고정 바 (#14141A 85%) */
+  --color-label-strong: var(--color-cream-100); /* 제목, 주요 텍스트 */
+  --color-label-normal: #f6f3eed9; /* 본문 (85%) */
+  --color-label-alternative: #f6f3ee99; /* 보조 텍스트, 서브 버튼 (60%) */
+  --color-label-assistive: #f6f3ee66; /* 라벨, 플레이스홀더 (40%) */
+  --color-label-disabled: #f6f3ee4d; /* 비활성 텍스트 (30%) */
+  --color-label-inverse: var(--color-neutral-900); /* 밝은 버튼 위 텍스트 */
+  --color-line-normal: #ffffff14; /* 구분선, 카드 테두리 (#FFF 8%) */
+  --color-line-strong: #ffffff24; /* 고정 바 테두리 (#FFF 14%) */
+  --color-line-focus: #f6f3ee99; /* 입력창 포커스 (60%) */
+  --color-primary-normal: var(--color-neutral-50); /* 주요 CTA 배경 */
+  --color-primary-pressed: var(--color-neutral-400); /* 주요 CTA 눌림 */
+  --color-primary-disabled: var(--color-neutral-920); /* 주요 CTA 비활성 */
+  --color-accent-cyan: var(--color-cyan-400); /* 원석, 진행 강조 */
+  --color-accent-peach: var(--color-peach-400); /* 그라데이션 끝색 */
+  --color-status-negative: var(--color-red-400); /* 에러 텍스트, 테두리 */
+  --color-status-negative-bg: #ff7a6e1f; /* 에러 배너 배경 (12%) */
+  --color-status-positive: var(--color-green-400); /* 완료, 성공 */
+  --color-status-caution: var(--color-yellow-400); /* 주의 */
+  /* brand.kakao, brand.naver 는 Primitive 와 이름, 값이 같다 */
+
+  /* 앱 템플릿 화면(apps/mobile)이 쓰는 회색. 디자인 토큰은 아니다 */
   --color-gray-50: #f9fafb;
-  --color-gray-100: #f2f4f6;
-  --color-gray-200: #e5e8eb;
-  --color-gray-300: #d1d6db;
-  --color-gray-400: #b0b8c1;
-  --color-gray-500: #8b95a1;
-  --color-gray-600: #6b7684;
-  --color-gray-700: #4e5968;
-  --color-gray-800: #333d4b;
-  --color-gray-900: #191f28;
 
-  /* Figma 디자인 기본 색: 검정 바탕 + 크림 텍스트 */
-  --color-surface: #000000;
-  --color-cream: #f6f3ee;
+  /* ── Radius: 카드, 입력창, CTA 는 16, 아이콘 버튼과 칩은 rounded-full */
+  --radius-12: 0.75rem;
+  --radius-16: 1rem;
+  --radius-20: 1.25rem;
 
-  /* 강조색 (Figma: 선택·하이라이트에 쓰는 하늘색) */
-  --color-accent: #7fd4f0;
-
-  /* Figma 변수 (Collection 1) */
-  --color-grayscale-01: #1a1a1a;
-  --color-grayscale-02: #565656;
-  --color-grayscale-03: #bdbfcb;
-  --color-grayscale-04: #dddddd;
-  --color-grayscale-05: #f3f4f6;
-  --color-grayscale-06: #f8f8f8;
-  --color-point-navy: #19193b;
-  --color-point-red: #ff4242;
-
-  --color-danger: #f04452;
-  --color-success: #03b26c;
-
-  --radius-card: 1rem;
-
-  /* 타이포그래피 (Figma 기준 px) */
-  --text-2xs: 0.6875rem; /* 11px */
-  --text-caption: 0.8125rem; /* 13px */
-  --text-body: 0.9375rem; /* 15px */
-  --text-title: 1.375rem; /* 22px */
-  --tracking-body: -0.2px;
-  --tracking-title: -0.5px;
+  /* ── Typography (Pretendard): 크기, 행간, 자간, 굵기를 한 클래스로 */
+  --text-display: 1.625rem;
+  --text-display--line-height: 2.25rem;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
+  --text-headline: 1.5rem;
+  --text-headline--line-height: 2.125rem;
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 600;
+  --text-title-lg: 1.25rem;
+  --text-title-lg--line-height: 1.75rem;
+  --text-title-lg--letter-spacing: -0.02em;
+  --text-title-lg--font-weight: 700;
+  --text-title-md: 1.0625rem;
+  --text-title-md--line-height: 1.5rem;
+  --text-title-md--letter-spacing: -0.01em;
+  --text-title-md--font-weight: 600;
+  --text-title-sm: 1rem;
+  --text-title-sm--line-height: 1.5rem;
+  --text-title-sm--letter-spacing: -0.01em;
+  --text-title-sm--font-weight: 600;
+  --text-body-lg: 0.9375rem;
+  --text-body-lg--line-height: 1.375rem;
+  --text-body-lg--letter-spacing: -0.01em;
+  --text-body-lg--font-weight: 500;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-md--letter-spacing: -0.01em;
+  --text-body-md--font-weight: 400;
+  --text-body-md-strong: 0.875rem;
+  --text-body-md-strong--line-height: 1.25rem;
+  --text-body-md-strong--letter-spacing: -0.01em;
+  --text-body-md-strong--font-weight: 600;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-body-sm--letter-spacing: -0.01em;
+  --text-body-sm--font-weight: 500;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--letter-spacing: -0.01em;
+  --text-caption--font-weight: 400;
 }
