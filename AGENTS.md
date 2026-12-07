@@ -6,7 +6,7 @@ Next.js(App Router) 웹(`apps/web`)과 Expo 앱(`apps/mobile`)을 함께 관리�
 
 - 패키지 매니저는 pnpm 입니다. (`package.json` 의 `packageManager` 버전, Node 22)
 - 검증: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check`
-- 특정 패키지만: `pnpm --filter <web|mobile|@repo/...> <script>`
+- 특정 패키지만: `pnpm --filter <web|mobile|@moun/...> <script>`
 - 앱(Expo) 의존성 추가는 `apps/mobile` 에서 `npx expo install <package>` 를 사용합니다.
 
 ## 코드 배치

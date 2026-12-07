@@ -34,10 +34,10 @@ Next.js(App Router) 웹과 React Native(Expo) 앱을 함께 관리하는 pnpm �
 │  │           └─ utils
 │  └─ mobile                  # Expo (src 구조는 web 과 동일)
 └─ packages
-   ├─ eslint-config           # @repo/eslint-config  (base / next / expo)
-   ├─ typescript-config       # @repo/typescript-config
-   ├─ tailwind-config         # @repo/tailwind-config (웹/앱 공용 디자인 토큰 theme.css)
-   └─ shared                  # @repo/shared (플랫폼 무관 utils / types)
+   ├─ eslint-config           # @moun/eslint-config  (base / next / expo)
+   ├─ typescript-config       # @moun/typescript-config
+   ├─ tailwind-config         # @moun/tailwind-config (웹/앱 공용 디자인 토큰 theme.css)
+   └─ shared                  # @moun/shared (플랫폼 무관 utils / types)
 ```
 
 `src` 구조는 [Frontend Fundamentals - 함께 수정되는 파일을 같은 디렉토리에 두기](https://frontend-fundamentals.com/code-quality/code/examples/code-directory.html)를 따릅니다.

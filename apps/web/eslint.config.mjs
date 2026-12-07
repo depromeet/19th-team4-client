@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 
-import next from '@repo/eslint-config/next';
+import next from '@moun/eslint-config/next';
 import { defineConfig } from 'eslint/config';
 
 const features = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
