@@ -16,4 +16,3 @@ expo-env.d.ts
 .agents/skills
 skills-lock.json
 mockServiceWorker.js
-cn-tables.ts

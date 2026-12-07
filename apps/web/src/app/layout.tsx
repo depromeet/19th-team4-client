@@ -6,13 +6,29 @@ import { Providers } from '@/shared/containers/providers';
 
 import './globals.css';
 
-// 디자인 기본 서체. 한글 2,350자 서브셋을 굵기별로 받는다.
+// 디자인 기본 서체. pretendard 패키지의 한글 2,350자 서브셋을 굵기별로 받는다.
 const pretendard = localFont({
   src: [
     { path: './fonts/Pretendard-Regular.subset.woff2', weight: '400' },
     { path: './fonts/Pretendard-Medium.subset.woff2', weight: '500' },
     { path: './fonts/Pretendard-SemiBold.subset.woff2', weight: '600' },
     { path: './fonts/Pretendard-Bold.subset.woff2', weight: '700' },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2',
+      weight: '400',
+    },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Medium.subset.woff2',
+      weight: '500',
+    },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-SemiBold.subset.woff2',
+      weight: '600',
+    },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2',
+      weight: '700',
+    },
   ],
   variable: '--font-pretendard',
   display: 'swap',
