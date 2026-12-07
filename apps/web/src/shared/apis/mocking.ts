@@ -2,7 +2,7 @@
  * 백엔드가 없을 때(NEXT_PUBLIC_API_BASE_URL 미지정) 브라우저의 MSW 워커가 API 에 응답한다.
  * NEXT_PUBLIC_API_MOCKING=disabled 로 강제로 끌 수 있다.
  */
-export const isApiMockingEnabled =
+const isApiMockingEnabled =
   process.env.NEXT_PUBLIC_API_MOCKING !== 'disabled' && !process.env.NEXT_PUBLIC_API_BASE_URL;
 
 let ready: Promise<void> | undefined;

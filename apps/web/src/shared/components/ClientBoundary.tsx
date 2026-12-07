@@ -26,9 +26,12 @@ const QueryErrorBoundary = catchError(function QueryErrorFallback(
   { error, reset }: ErrorInfo,
 ) {
   return (
-    <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-4 py-16">
-      <p className="text-center text-base font-semibold">불러오지 못했어요</p>
-      <p className="text-center text-sm text-cream/60">{errorMessage(error)}</p>
+    <div
+      role="alert"
+      className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center"
+    >
+      <p className="text-base font-semibold">불러오지 못했어요</p>
+      <p className="text-sm text-cream/60">{errorMessage(error)}</p>
       <Button
         className="w-auto"
         onClick={() => {

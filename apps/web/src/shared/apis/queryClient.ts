@@ -1,15 +1,13 @@
 import { ApiError } from '@moun/api';
 import { QueryClient } from '@tanstack/react-query';
 
-const MAX_RETRIES = 2;
-
 /** 4xx 는 다시 보내도 결과가 같으므로 재시도하지 않는다. */
 function shouldRetry(failureCount: number, error: unknown) {
   if (error instanceof ApiError && error.status < 500) return false;
-  return failureCount < MAX_RETRIES;
+  return failureCount < 2;
 }
 
-export function createQueryClient() {
+function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
