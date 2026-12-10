@@ -1,0 +1,108 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { saveAgreements } from '@/features/onboarding/api';
+import { OnboardingFormProvider } from '@/features/onboarding/containers/onboarding-form-provider';
+import { TermsAgreement } from '@/features/onboarding/containers/terms-agreement';
+import { TOAST_MESSAGES } from '@/features/onboarding/constants';
+
+const push = vi.fn();
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+}));
+
+vi.mock('@/features/onboarding/api', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  saveAgreements: vi.fn(),
+}));
+
+function renderTerms() {
+  render(
+    <OnboardingFormProvider>
+      <TermsAgreement />
+    </OnboardingFormProvider>,
+  );
+}
+
+function agreeAll() {
+  fireEvent.click(screen.getByLabelText('전체 이용약관에 동의합니다.'));
+}
+
+function getCheckedStates() {
+  return screen.getAllByRole('checkbox').map((checkbox) => (checkbox as HTMLInputElement).checked);
+}
+
+function setOnline(isOnline: boolean) {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(isOnline);
+}
+
+describe('TermsAgreement', () => {
+  beforeEach(() => {
+    push.mockClear();
+    vi.mocked(saveAgreements).mockReset().mockResolvedValue(undefined);
+    setOnline(true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('필수 약관에 모두 동의해야 동의하기 버튼이 활성화되고, 저장 후 다음 화면으로 간다', async () => {
+    renderTerms();
+    const agreeButton = screen.getByRole('button', { name: '동의하기' });
+    expect(agreeButton).toBeDisabled();
+
+    fireEvent.click(screen.getByLabelText('(필수) 개인정보 수집·이용에 동의합니다.'));
+    fireEvent.click(screen.getByLabelText('(필수) 이용약관에 동의합니다.'));
+    expect(agreeButton).toBeDisabled();
+
+    fireEvent.click(screen.getByLabelText('(필수) 만 14세 이상입니다.'));
+    expect(agreeButton).toBeEnabled();
+    // 선택 약관만 빠진 상태라 전체 동의는 꺼져 있다
+    expect(screen.getByLabelText('전체 이용약관에 동의합니다.')).not.toBeChecked();
+
+    fireEvent.click(agreeButton);
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/onboarding'));
+    expect(saveAgreements).toHaveBeenCalledWith({
+      privacy: true,
+      service: true,
+      age: true,
+      marketing: false,
+    });
+  });
+
+  it('전체 동의는 모든 항목을 한 번에 켜고 끈다', () => {
+    renderTerms();
+
+    agreeAll();
+    expect(getCheckedStates().every(Boolean)).toBe(true);
+
+    agreeAll();
+    expect(getCheckedStates().some(Boolean)).toBe(false);
+    expect(screen.getByRole('button', { name: '동의하기' })).toBeDisabled();
+  });
+
+  it('저장에 실패하면 Toast 를 띄우고 체크 상태를 유지한다', async () => {
+    vi.mocked(saveAgreements).mockRejectedValue(new Error('fail'));
+    renderTerms();
+    agreeAll();
+
+    fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(TOAST_MESSAGES.agreementSaveFailed);
+    expect(push).not.toHaveBeenCalled();
+    expect(getCheckedStates().every(Boolean)).toBe(true);
+  });
+
+  it('오프라인이면 Toast 를 띄우고 저장을 시도하지 않는다', () => {
+    setOnline(false);
+    renderTerms();
+    agreeAll();
+
+    fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(TOAST_MESSAGES.offline);
+    expect(saveAgreements).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

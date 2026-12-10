@@ -1,4 +1,4 @@
-import { HomeNav } from '@/domains/home/components/HomeNav';
+import { HomeNav } from '@/features/home/components/home-nav';
 
 export default function Page() {
   return (

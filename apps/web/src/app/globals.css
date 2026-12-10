@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* 웹/앱 공용 디자인 토큰 */
-@import '@repo/tailwind-config/theme.css';
+@import '@moun/tailwind-config/theme.css';
 
 :root {
   /* 디자인은 라이트/다크 구분 없이 검정 바탕 */

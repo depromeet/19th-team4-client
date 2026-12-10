@@ -1,5 +1,5 @@
-import { MobileShell } from '@/components/layout/MobileShell';
-import { OnboardingFormProvider } from '@/domains/onboarding/components/OnboardingFormProvider';
+import { MobileShell } from '@/shared/components/layout/mobile-shell';
+import { OnboardingFormProvider } from '@/features/onboarding/containers/onboarding-form-provider';
 
 export default function OnboardingGroupLayout({ children }: LayoutProps<'/'>) {
   return (

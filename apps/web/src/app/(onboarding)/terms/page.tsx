@@ -1,4 +1,4 @@
-import { TermsAgreement } from '@/domains/onboarding/components/terms/TermsAgreement';
+import { TermsAgreement } from '@/features/onboarding/containers/terms-agreement';
 
 export default function TermsPage() {
   return <TermsAgreement />;
