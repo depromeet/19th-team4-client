@@ -64,6 +64,9 @@
   --text-headline: 24px;
   --text-headline--line-height: 34px;
   --text-headline--letter-spacing: -0.02em;
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--letter-spacing: -0.02em;
   --text-title-sm: 16px;
   --text-title-sm--line-height: 24px;
   --text-title-sm--letter-spacing: -0.01em;

@@ -8,7 +8,7 @@ import type { OnboardingForm } from '@/domains/onboarding/types';
 // TODO: 약관 동의 저장 API 연동
 export async function saveAgreements(_agreements: OnboardingForm['agreements']): Promise<void> {}
 
-// TODO: 사주 분석 요청 API 연동 (이름은 앞뒤 공백 제거, 시간 모름이면 time=null)
+// TODO: 사주 분석 요청 API 연동 (시간 모름이면 time=null)
 export async function requestSajuAnalysis(_form: OnboardingForm): Promise<void> {}
 
 export function isOffline(): boolean {

@@ -31,7 +31,10 @@ import {
 const STEP_COPY: Record<OnboardingStep, { title: string; description?: string }> = {
   name: { title: '이름을 알려주세요' },
   'birth-date': { title: '언제 태어났어요?' },
-  'birth-time': { title: '몇 시에 태어났어요?', description: '태어난 시간까지 알면 돌이 더 선명해져요' },
+  'birth-time': {
+    title: '몇 시에 태어났어요?',
+    description: '태어난 시간까지 알면 돌이 더 선명해져요',
+  },
   concern: {
     title: '요즘 가장 마음 쓰이는 건\n어떤 쪽이에요?',
     description: '고른 쪽을 중심으로 사주를 풀어드릴게요',
@@ -91,7 +94,8 @@ export function OnboardingFlow() {
 
     setIsRequesting(true);
     try {
-      await requestSajuAnalysis({ ...form, concern });
+      // 이름 앞뒤 공백은 저장할 때 제거한다
+      await requestSajuAnalysis({ ...form, name: form.name.trim(), concern });
       router.push('/analyzing');
     } catch {
       showToast(TOAST_MESSAGES.analysisRequestFailed);
@@ -141,10 +145,8 @@ export function OnboardingFlow() {
             isUnknown={form.isBirthTimeUnknown}
             onChange={(birthTime) => updateForm({ birthTime })}
             onUnknownChange={(isBirthTimeUnknown) =>
-              updateForm({
-                isBirthTimeUnknown,
-                birthTime: isBirthTimeUnknown ? '' : '',
-              })
+              // 시간 모름을 켜거나 끌 때 입력해 둔 시간은 비운다
+              updateForm({ isBirthTimeUnknown, birthTime: '' })
             }
           />
         );
