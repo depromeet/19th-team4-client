@@ -64,7 +64,6 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 export const NAME_MAX_LENGTH = 10;
 
 /** 입력칸 안내·오류 문구 (Figma 에러 · 상태 케이스) */
-// 시간 없이 분석해요. 일부 풀이가 덜 정확할 수 있어요
 export const FIELD_MESSAGES = {
   nameHelper: '한글·영문 최대 10자',
   nameInvalid: '한글·영문만 입력할 수 있어요',
@@ -72,7 +71,7 @@ export const FIELD_MESSAGES = {
   birthDateFuture: '오늘 이후 날짜는 입력할 수 없어요',
   birthDateOutOfRange: '1900년 1월 1일 이후로 입력해주세요',
   birthTimeOutOfRange: '00:00부터 23:59 사이로 입력해주세요',
-  birthTimeUnknown: '',
+  birthTimeUnknown: '시간 없이 분석해요. 일부 풀이가 덜 정확할 수 있어요',
 } as const;
 
 /** Toast 문구 */
