@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useSuspenseQuery } from '@tanstack/re
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { ClientBoundary } from './ClientBoundary';
+import { ClientBoundary } from './client-boundary';
 
 function Data({ load }: { load: () => Promise<string> }) {
   const { data } = useSuspenseQuery({ queryKey: ['data'], queryFn: load });

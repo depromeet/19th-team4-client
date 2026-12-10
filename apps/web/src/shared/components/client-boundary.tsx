@@ -7,7 +7,7 @@ import { type ReactNode, Suspense, use } from 'react';
 import { browser } from 'react-dom';
 
 import { apiReady } from '@/shared/apis/mocking';
-import { Button } from '@/shared/components/ui/Button';
+import { Button } from '@/shared/components/ui/button';
 
 function BrowserOnly({ children }: { children: ReactNode }) {
   // 서버(프리렌더)에서는 fallback 을 그리고, 브라우저에서 API 목이 준비된 뒤 데이터를 요청한다.

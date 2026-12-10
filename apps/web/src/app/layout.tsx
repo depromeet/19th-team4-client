@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
 import { MobileShell } from '@/shared/components/layout/mobile-shell';
-import { MobileShell } from '@/shared/components/layout/MobileShell';
-import { Providers } from '@/shared/containers/Providers';
+import { Providers } from '@/shared/containers/providers';
 
 import './globals.css';
 
