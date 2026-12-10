@@ -7,7 +7,8 @@ import { lazy, type ReactNode, Suspense } from 'react';
 
 import { getQueryClient } from '@/shared/apis/query-client';
 
-const loadMotionFeatures = () => import('@/shared/utils/motionFeatures').then((mod) => mod.default);
+const loadMotionFeatures = () =>
+  import('@/shared/utils/motion-features').then((mod) => mod.default);
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === 'development'
