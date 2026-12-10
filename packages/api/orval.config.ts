@@ -10,6 +10,7 @@ export default defineConfig({
       target: './src/__generated__/endpoints.ts',
       schemas: './src/__generated__/model',
       mode: 'tags-split',
+      namingConvention: 'kebab-case',
       client: 'react-query',
       httpClient: 'fetch',
       clean: true,

@@ -9,5 +9,5 @@
  */
 
 export * from './health';
+export * from './problem-response';
 export * from './problem';
-export * from './problemResponse';
