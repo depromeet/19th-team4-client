@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createWebUrl } from './createWebUrl';
+import { createWebUrl } from './create-web-url';
 
 describe('createWebUrl', () => {
   it('envUrl 이 있으면 우선 사용하고 끝의 슬래시를 정리한다', () => {

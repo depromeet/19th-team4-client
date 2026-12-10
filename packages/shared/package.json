@@ -1,5 +1,5 @@
 {
-  "name": "@repo/shared",
+  "name": "@moun/shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,8 +15,8 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@moun/eslint-config": "workspace:*",
+    "@moun/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPrice } from './formatPrice';
+import { formatPrice } from './format-price';
 
 describe('formatPrice', () => {
   it('천 단위 구분 기호와 "원"을 붙인다', () => {

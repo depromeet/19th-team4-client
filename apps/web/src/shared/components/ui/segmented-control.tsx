@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@/utils/cn';
+import { cn } from '@/shared/utils/cn';
 
 type SegmentedOption<T extends string> = {
   value: T;

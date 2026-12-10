@@ -3,14 +3,14 @@
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 
-import { Button } from '@/components/ui/Button';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { Field } from '@/components/ui/Field';
-import { Gem } from '@/components/ui/Gem';
-import { IconButton, type IconButtonIcon } from '@/components/ui/IconButton';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Switch } from '@/components/ui/Switch';
-import { TextField } from '@/components/ui/TextField';
+import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { Field } from '@/shared/components/ui/field';
+import { Gem } from '@/shared/components/ui/gem';
+import { IconButton, type IconButtonIcon } from '@/shared/components/ui/icon-button';
+import { SegmentedControl } from '@/shared/components/ui/segmented-control';
+import { Switch } from '@/shared/components/ui/switch';
+import { TextField } from '@/shared/components/ui/text-field';
 
 const ICONS: ReadonlyArray<{ icon: IconButtonIcon; label: string }> = [
   { icon: 'back', label: '뒤로' },

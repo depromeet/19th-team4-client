@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-import { cn } from '@/utils/cn';
+import { cn } from '@/shared/utils/cn';
 
 export type IconButtonIcon = 'back' | 'close' | 'share' | 'reroll' | 'mypage';
 

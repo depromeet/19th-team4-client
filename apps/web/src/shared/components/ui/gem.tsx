@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn';
+import { cn } from '@/shared/utils/cn';
 
 type GemProps = {
   /** 렌더링 폭(px). 높이는 디자인 비율(200:172.7)로 맞춘다 */

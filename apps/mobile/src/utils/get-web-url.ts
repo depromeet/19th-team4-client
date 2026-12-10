@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-import { createWebUrl } from './createWebUrl';
+import { createWebUrl } from './create-web-url';
 
 /**
  * 현재 실행 환경에 맞는 웹(apps/web) 주소를 반환합니다.
