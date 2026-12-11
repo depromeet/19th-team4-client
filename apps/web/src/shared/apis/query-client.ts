@@ -1,5 +1,5 @@
 import { ApiError } from '@moun/api';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient } from '@tanstack/react-query';
 
 /** 4xx 는 다시 보내도 결과가 같으므로 재시도하지 않는다. */
 function shouldRetry(failureCount: number, error: unknown) {
@@ -8,7 +8,16 @@ function shouldRetry(failureCount: number, error: unknown) {
 }
 
 function createQueryClient() {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      // 세션이 끝났으면(401) 화면에 남은 이전 계정의 데이터를 지워, 로그인 안내가 보이게 한다.
+      // (Suspense 쿼리는 캐시가 있으면 백그라운드 실패를 오류로 던지지 않는다.)
+      onError: (error, query) => {
+        if (error instanceof ApiError && error.status === 401 && query.state.data !== undefined) {
+          void client.resetQueries({ queryKey: query.queryKey, exact: true });
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -19,6 +28,7 @@ function createQueryClient() {
       mutations: { retry: false },
     },
   });
+  return client;
 }
 
 let browserQueryClient: QueryClient | undefined;

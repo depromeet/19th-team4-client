@@ -11,4 +11,7 @@
 body {
   background: var(--color-background-normal);
   color: var(--color-label-strong);
+  /* 한글은 어절 단위로 줄바꿈한다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }

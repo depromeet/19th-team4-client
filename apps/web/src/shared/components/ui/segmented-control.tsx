@@ -29,7 +29,7 @@ const VARIANT_CLASS: Record<SegmentedVariant, { group: string; item: string; uns
     },
     segment: {
       group: 'gap-2',
-      item: 'rounded-full px-2.5 py-1.5 text-caption font-semibold',
+      item: 'rounded-full px-2.5 py-1.5 text-body-sm font-semibold',
       unselected: 'bg-surface-card-strong text-label-alternative',
     },
   };

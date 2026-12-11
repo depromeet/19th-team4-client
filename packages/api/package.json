@@ -5,7 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./mocks/browser": "./src/mocks/browser.ts"
+    "./mocks/browser": {
+      "types": "./src/mocks/browser.ts",
+      "browser": "./src/mocks/browser.ts",
+      "default": "./src/mocks/browser.server.ts"
+    }
   },
   "scripts": {
     "codegen": "orval --config orval.config.ts",
