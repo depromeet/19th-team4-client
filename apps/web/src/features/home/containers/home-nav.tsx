@@ -9,7 +9,7 @@ import { updateFlowDraft } from '@/shared/stores/flow-draft';
 const NAV_ITEMS = [
   { href: '/terms', label: '약관 동의' },
   { href: '/saju/reading-1', label: '사주 결과 (예시)' },
-  { href: '/missions/mission-1', label: '개운 미션 (예시)' },
+  { href: '/missions/1', label: '개운 미션 (예시)' },
   { href: '/my', label: '마이페이지' },
   { href: '/components-mock', label: '공통 컴포넌트 Mock' },
 ] as const;
