@@ -1,5 +1,4 @@
 import { InputField } from '@/features/onboarding/components/ui/input-field';
-import { SegmentChips } from '@/features/onboarding/components/ui/segment-chips';
 import { CALENDAR_OPTIONS, FIELD_MESSAGES } from '@/features/onboarding/constants';
 import type { CalendarType } from '@/features/onboarding/types';
 import {
@@ -7,6 +6,7 @@ import {
   getBirthDateStatus,
   type BirthDateStatus,
 } from '@/features/onboarding/utils/birth-date';
+import { SegmentedControl } from '@/shared/components/ui/segmented-control';
 
 const ERROR_MESSAGES: Partial<Record<BirthDateStatus, string>> = {
   nonexistent: FIELD_MESSAGES.birthDateNonexistent,
@@ -44,7 +44,9 @@ export function BirthDateField({
       error={error}
       paddingRight="pr-2"
       trailing={
-        <SegmentChips
+        <SegmentedControl
+          variant="segment"
+          className="shrink-0"
           aria-label="양력 음력"
           options={CALENDAR_OPTIONS}
           value={calendarType}

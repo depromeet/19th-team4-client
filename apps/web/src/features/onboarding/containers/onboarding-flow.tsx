@@ -4,6 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
+import { Button } from '@/shared/components/ui/button';
+import { IconButton } from '@/shared/components/ui/icon-button';
 import { updateFlowDraft } from '@/shared/stores/flow-draft';
 import { isOffline } from '@/features/onboarding/api';
 import { ConcernField } from '@/features/onboarding/components/concern-field';
@@ -13,8 +15,6 @@ import { GenderField } from '@/features/onboarding/components/fields/gender-fiel
 import { NameField } from '@/features/onboarding/components/fields/name-field';
 import { OnboardingHero } from '@/features/onboarding/components/onboarding-hero';
 import { useOnboardingForm } from '@/features/onboarding/containers/onboarding-form-provider';
-import { BackButton } from '@/features/onboarding/components/ui/back-button';
-import { CtaButton } from '@/features/onboarding/components/ui/cta-button';
 import { Toast } from '@/features/onboarding/components/ui/toast';
 import {
   ONBOARDING_STEPS,
@@ -157,7 +157,12 @@ export function OnboardingFlow() {
   return (
     <form noValidate onSubmit={handleSubmit} className="relative flex flex-1 flex-col">
       {/* Top Bar (Sub): 상태바 아래 56px, 좌우 20px 여백 */}
-      <BackButton onClick={() => router.back()} className="absolute top-1.5 -left-1 z-10" />
+      <IconButton
+        icon="back"
+        aria-label="뒤로 가기"
+        onClick={() => router.back()}
+        className="absolute top-1.5 -left-1 z-10 backdrop-blur-[10px]"
+      />
 
       <OnboardingHero />
 
@@ -191,13 +196,13 @@ export function OnboardingFlow() {
       </div>
 
       <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
-        <CtaButton type="submit" disabled={!canProceed}>
+        <Button type="submit" disabled={!canProceed}>
           다음
-        </CtaButton>
+        </Button>
         {step === 'concern' && (
-          <CtaButton variant="sub" onClick={handleSkipConcern}>
+          <Button variant="sub" onClick={handleSkipConcern}>
             건너뛰기
-          </CtaButton>
+          </Button>
         )}
       </BottomActions>
     </form>

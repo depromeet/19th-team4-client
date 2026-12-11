@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
+import { Button } from '@/shared/components/ui/button';
 import { isOffline, saveAgreements } from '@/features/onboarding/api';
 import { useOnboardingForm } from '@/features/onboarding/containers/onboarding-form-provider';
 import { AgreeRow } from '@/features/onboarding/components/terms/agree-row';
-import { CtaButton } from '@/features/onboarding/components/ui/cta-button';
 import { Toast } from '@/features/onboarding/components/ui/toast';
 import { AGREEMENT_ITEMS, TOAST_MESSAGES } from '@/features/onboarding/constants';
 import { useToast } from '@/features/onboarding/hooks/use-toast';
@@ -87,9 +87,9 @@ export function TermsAgreement() {
       </ul>
 
       <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
-        <CtaButton disabled={!canProceed} loading={isSaving} onClick={handleAgree}>
+        <Button disabled={!canProceed} loading={isSaving} onClick={handleAgree}>
           동의하기
-        </CtaButton>
+        </Button>
       </BottomActions>
     </div>
   );

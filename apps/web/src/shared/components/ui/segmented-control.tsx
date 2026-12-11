@@ -15,6 +15,8 @@ type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
   /** 그룹 이름 (보이는 라벨이 없을 때 스크린 리더용) */
   'aria-label'?: string;
+  /** 보이는 라벨이 있을 때 그 요소 id */
+  'aria-labelledby'?: string;
   /** choice: 56px 높이의 넓은 선택지 (Figma `Choice Button`) / segment: 작은 알약형 칩 (Figma `Segment`, 양력/음력) */
   variant?: SegmentedVariant;
   className?: string;

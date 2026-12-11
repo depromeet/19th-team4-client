@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
-import { FieldLabel } from '@/features/onboarding/components/ui/field-label';
-import { cn } from '@/shared/utils/cn';
+import { Field, FieldHelper } from '@/shared/components/ui/field';
+import { TextField } from '@/shared/components/ui/text-field';
 
 type InputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'className'> & {
   id: string;
@@ -24,8 +24,8 @@ type InputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'class
 };
 
 /**
- * 라벨 + 56px 입력칸 + 안내 줄 (Figma `Text Field`, `Date Field`, `Time Field`).
- * Default / Focused / Filled / Error / Disabled 상태를 표현한다.
+ * 온보딩 입력 항목. 공용 Field·TextField·FieldHelper 를 묶고,
+ * 포커스 중에만 보이는 안내 문구·지우기 버튼 같은 온보딩 동작을 더한다.
  */
 export function InputField({
   id,
@@ -37,76 +37,38 @@ export function InputField({
   onClear,
   trailing,
   paddingRight = 'pr-3',
-  value,
   onFocus,
   onBlur,
   ...inputProps
 }: InputFieldProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
 
-  const hasValue = value !== undefined && String(value).length > 0;
-  const showClear = Boolean(onClear) && isFocused && hasValue;
   const helperText = error || (helper && (!helperOnFocus || isFocused) ? helper : null);
   const helperId = `${id}-helper`;
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div
-        className={cn(
-          'flex h-14 w-full items-center gap-2 overflow-hidden rounded-2xl bg-surface-field pl-4',
-          paddingRight,
-          error && 'shadow-[inset_0_0_0_1.5px_var(--color-status-negative)]',
-        )}
-      >
-        <input
-          ref={inputRef}
-          id={id}
-          value={value}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={helperText ? helperId : undefined}
-          onFocus={(event) => {
-            setIsFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setIsFocused(false);
-            onBlur?.(event);
-          }}
-          className="h-full min-w-0 flex-1 bg-transparent text-title-sm font-semibold text-label-strong caret-label-strong outline-none placeholder:text-label-assistive disabled:text-label-disabled disabled:placeholder:text-label-disabled"
-          {...inputProps}
-        />
-        {showClear && (
-          <button
-            type="button"
-            aria-label={`${label} 지우기`}
-            // 버튼을 누르는 동안 입력칸 포커스가 빠지지 않게 해 지운 뒤 바로 다시 입력할 수 있게 한다
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              onClear?.();
-              inputRef.current?.focus();
-            }}
-            className="flex size-6 shrink-0 items-center justify-center"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘 */}
-            <img src="/images/onboarding/clear.svg" alt="" aria-hidden width={17} height={17} />
-          </button>
-        )}
-        {trailing}
-      </div>
+    <Field label={label} htmlFor={id}>
+      <TextField
+        id={id}
+        className={paddingRight}
+        trailing={trailing}
+        onClear={isFocused ? onClear : undefined}
+        clearLabel={`${label} 지우기`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={helperText ? helperId : undefined}
+        onFocus={(event) => {
+          setIsFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setIsFocused(false);
+          onBlur?.(event);
+        }}
+        {...inputProps}
+      />
       {helperText && (
-        <div
-          id={helperId}
-          className={cn(
-            'flex w-full items-center gap-1 text-caption',
-            error ? 'text-status-negative' : 'text-label-assistive',
-          )}
-        >
-          <p className="min-w-0 flex-1">{helperText}</p>
-          {counter && <p className="shrink-0 whitespace-nowrap">{counter}</p>}
-        </div>
+        <FieldHelper id={helperId} helper={helperText} counter={counter} invalid={Boolean(error)} />
       )}
-    </div>
+    </Field>
   );
 }
