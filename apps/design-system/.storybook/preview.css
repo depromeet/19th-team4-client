@@ -1,0 +1,10 @@
+@import 'tailwindcss' source(none);
+@import '@moun/tailwind-config/theme.css';
+
+@source './preview.tsx';
+@source '../stories';
+@source '../../web/src/shared/components';
+
+@theme inline {
+  --font-sans: 'Pretendard Variable', sans-serif;
+}
