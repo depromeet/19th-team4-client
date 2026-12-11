@@ -19,6 +19,10 @@ tags:
     description: 소원
   - name: missions
     description: 개운 미션과 실천 기록
+  - name: me
+    description: 내 정보와 설정
+  - name: auth
+    description: 인증
 
 paths:
   /api/v1/health:
@@ -153,6 +157,69 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: 내 프로필과 기록 요약을 조회합니다.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [me]
+      operationId: deleteMe
+      summary: 회원 탈퇴합니다.
+      security: [{ session: [] }]
+      responses:
+        '204': { description: 탈퇴했습니다. }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /api/v1/me/notification-settings:
+    get:
+      tags: [me]
+      operationId: getNotificationSettings
+      summary: 알림 설정을 조회합니다.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        '401': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [me]
+      operationId: updateNotificationSettings
+      summary: 알림 설정 중 보낸 항목만 바꿉니다.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateNotificationSettingsRequest' }
+      responses:
+        '200':
+          description: 바뀐 알림 설정
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: 로그아웃합니다. 세션 쿠키를 만료시킵니다.
+      security: [{ session: [] }]
+      responses:
+        '204': { description: 로그아웃했습니다. }
 
 components:
   securitySchemes:
@@ -648,3 +715,50 @@ components:
         towerId: { type: string, example: tower-1 }
         stoneId: { type: string, example: stone-1 }
         memo: { type: [string, 'null'], example: 초록 펜 올려두고 미뤄둔 지원서 하나 냄 }
+
+    LoginProvider:
+      type: string
+      enum: [KAKAO, APPLE, NAVER]
+
+    Me:
+      type: object
+      required: [id, name, gender, birth, stoneTitle, stats, loginProvider, latestReadingId]
+      properties:
+        id: { type: string, example: user-1 }
+        name: { type: string, example: 하늘 }
+        gender: { $ref: '#/components/schemas/Gender' }
+        birth: { $ref: '#/components/schemas/Birth' }
+        stoneTitle: { type: string, example: 흙 속에 묻힌 보석 }
+        stats:
+          type: object
+          required: [stoneCount, completedWishCount, streakDays]
+          properties:
+            stoneCount: { type: integer, minimum: 0, example: 48 }
+            completedWishCount: { type: integer, minimum: 0, example: 1 }
+            streakDays: { type: integer, minimum: 0, example: 7 }
+        loginProvider: { $ref: '#/components/schemas/LoginProvider' }
+        latestReadingId: { type: [string, 'null'], example: reading-1 }
+      example:
+        id: user-1
+        name: 하늘
+        gender: FEMALE
+        birth: { date: '2001-01-18', time: '21:05', calendar: SOLAR }
+        stoneTitle: 흙 속에 묻힌 보석
+        stats: { stoneCount: 48, completedWishCount: 1, streakDays: 7 }
+        loginProvider: KAKAO
+        latestReadingId: reading-1
+
+    NotificationSettings:
+      type: object
+      required: [morningFortune, eveningRecord]
+      properties:
+        morningFortune: { type: boolean, description: 매일 오전 9시 아침 운세, example: true }
+        eveningRecord:
+          { type: boolean, description: 매일 오후 9시, 그날 돌을 못 쌓았을 때만, example: true }
+
+    UpdateNotificationSettingsRequest:
+      type: object
+      minProperties: 1
+      properties:
+        morningFortune: { type: boolean }
+        eveningRecord: { type: boolean }
