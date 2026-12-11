@@ -8,7 +8,13 @@ type Onboarding = { hasSajuProfile: boolean; hasActiveWish: boolean };
 
 type Status = 'loading' | 'complete' | 'ordinary';
 
-async function processCallback(): Promise<Status> {
+function notifyHref(reading: string) {
+  return reading
+    ? (`/towers/new/notify?${new URLSearchParams({ reading })}` as const)
+    : '/towers/new/notify';
+}
+
+async function processCallback(onReading: (reading: string) => void): Promise<Status> {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   const state = params.get('state');
@@ -22,9 +28,17 @@ async function processCallback(): Promise<Status> {
 
   const saved = sessionStorage.getItem('kakao-oauth-state');
   sessionStorage.removeItem('kakao-oauth-state');
+  const expected: unknown = saved ? JSON.parse(saved) : null;
+  const reading =
+    expected &&
+    typeof expected === 'object' &&
+    'reading' in expected &&
+    typeof expected.reading === 'string'
+      ? expected.reading
+      : '';
+  onReading(reading);
   if (providerError) throw new Error('카카오 로그인이 취소되었어요. 다시 시도해 주세요.');
   if (!saved || !code || !state) throw new Error('로그인 요청이 만료되었어요. 다시 시도해 주세요.');
-  const expected: unknown = JSON.parse(saved);
   if (
     !expected ||
     typeof expected !== 'object' ||
@@ -63,11 +77,7 @@ async function processCallback(): Promise<Status> {
   } catch {
     sessionStorage.removeItem('auth-tokens');
     sessionStorage.removeItem('onboarding-status');
-    const reading =
-      'reading' in expected && typeof expected.reading === 'string' ? expected.reading : '';
-    window.location.replace(
-      '/towers/new/notify' + (reading ? '?' + new URLSearchParams({ reading }) : ''),
-    );
+    window.location.replace(notifyHref(reading));
     return 'loading';
   }
   window.history.replaceState({ ...window.history.state, kakaoComplete: true }, '');
@@ -75,11 +85,12 @@ async function processCallback(): Promise<Status> {
 }
 
 export function KakaoCallbackContainer() {
+  const [reading, setReading] = useState('');
   const [error, setError] = useState('');
   const [status, setStatus] = useState<Status>('loading');
   const processing = useRef<Promise<Status> | null>(null);
   useEffect(() => {
-    processing.current ??= processCallback();
+    processing.current ??= processCallback(setReading);
     void processing.current
       .then(setStatus)
       .catch((cause: unknown) =>
@@ -92,7 +103,7 @@ export function KakaoCallbackContainer() {
       {error ? (
         <>
           <p role="alert">{error}</p>
-          <Link href="/towers/new/notify" className="underline">
+          <Link href={notifyHref(reading)} className="underline">
             돌아가서 다시 시도하기
           </Link>
         </>

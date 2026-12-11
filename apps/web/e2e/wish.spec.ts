@@ -150,6 +150,27 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
   });
 });
 
+for (const failure of ['카카오 로그인 취소', '로그인 API 실패'] as const) {
+  test(`${failure} 후 선택한 소원의 로그인 안내에서 재시도할 수 있다`, async ({ page }) => {
+    await page.goto('/towers/new/wish?reading=reading-1');
+    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
+    await page.route('https://kauth.kakao.com/oauth/authorize?**', async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const callback = new URL(params.get('redirect_uri')!);
+      callback.searchParams.set('state', params.get('state')!);
+      if (failure === '카카오 로그인 취소') callback.searchParams.set('error', 'access_denied');
+      else callback.searchParams.set('code', 'test-code');
+      await route.fulfill({ status: 302, headers: { location: callback.href } });
+    });
+    await page.route('**/auth/login', (route) => route.fulfill({ status: 503 }));
+    const login = page.getByRole('button', { name: '카카오로 시작하기' });
+    await login.click();
+    await page.getByRole('link', { name: '돌아가서 다시 시도하기' }).click();
+    await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+    await expect(login).toBeVisible();
+  });
+}
+
 test('온보딩 조회 실패 시 선택한 소원의 로그인 안내로 돌아간다', async ({ page }) => {
   await page.goto('/towers/new/wish?reading=reading-1');
   await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
