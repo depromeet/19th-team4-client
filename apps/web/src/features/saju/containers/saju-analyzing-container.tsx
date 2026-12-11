@@ -1,99 +1,96 @@
 'use client';
 
-import { createSajuReading, type CreateSajuReadingRequest, useGetSajuReading } from '@moun/api';
-import { useMutation } from '@tanstack/react-query';
+import {
+  getGetSajuAnalysisQueryKey,
+  useGetSajuAnalysis,
+  useRequestSajuAnalysis,
+} from '@moun/api/server';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useQueryStates } from 'nuqs';
+import { useQueryState } from 'nuqs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
-import { updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
+import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { AnalyzingSteps } from '../components/analyzing-steps';
 import { AnalyzingTitle } from '../components/analyzing-view';
 import { useAnalysisProgress } from '../hooks/use-analysis-progress';
 import { analyzingSearchParams } from '../utils/search-params';
-import { analysisSteps, topicFromSlug } from '../utils/topic';
+import { analysisSteps, concernCategoryFromSlug } from '../utils/topic';
 
-const POLL_MS = 1_000;
-const MAX_WAIT_MS = 30_000;
-
-/** 가장 최근에 시작한 분석 시도. 이전 시도의 늦은 응답은 초안에 쓰지 않는다. */
-let latestAttempt = 0;
+const POLL_MS = 1_500;
+const MAX_WAIT_MS = 60_000;
 
 // Activity가 보존한 시도는 뒤로/앞으로 갈 때만 이어서 사용한다.
 export function SajuAnalyzingContainer() {
   const { bfcacheId } = useRouter();
-  const [restarts, setRestarts] = useState(0);
-  return (
-    <AnalysisAttempt key={`${bfcacheId}-${restarts}`} onRestart={() => setRestarts((n) => n + 1)} />
-  );
+  return <AnalysisAttempt key={bfcacheId} />;
 }
 
-function AnalysisAttempt({ onRestart }: { onRestart: () => void }) {
+function AnalysisAttempt() {
   const router = useRouter();
-  const [{ topic: topicSlug, reading }, setParams] = useQueryStates(analyzingSearchParams, {
-    history: 'replace',
-  });
+  const queryClient = useQueryClient();
+  const [topicSlug] = useQueryState('topic', analyzingSearchParams.topic);
   const profile = useFlowDraft((draft) => draft.profile);
-  const [createdReadingId, setCreatedReadingId] = useState<string>();
-  const started = useRef(false);
-
-  const { mutate: createReading, error: createError } = useMutation({
-    mutationFn: async (data: CreateSajuReadingRequest) => {
-      const attempt = ++latestAttempt;
-      const created = await createSajuReading(data);
-      setCreatedReadingId(created.id);
-      if (attempt === latestAttempt) updateFlowDraft({ readingId: created.id });
-      return created;
-    },
-  });
-  const start = useCallback(() => {
-    if (!profile) return;
-    started.current = true;
-    updateFlowDraft({ readingId: undefined });
-    createReading({ ...profile, topic: topicFromSlug(topicSlug) });
-  }, [createReading, profile, topicSlug]);
-
-  useEffect(() => {
-    if (!reading && !started.current) start();
-  }, [reading, start]);
-
-  // 다른 시도가 바꿀 수 있는 공용 초안 대신, 이 시도의 ID로만 URL을 갱신한다.
-  useEffect(() => {
-    if (!reading && createdReadingId) void setParams({ reading: createdReadingId });
-  }, [createdReadingId, reading, setParams]);
-
+  const savedConcernCategory = useFlowDraft((draft) => draft.concernCategory);
+  const concernCategory = savedConcernCategory ?? concernCategoryFromSlug(topicSlug);
+  const [requestKey] = useState(() => readFlowDraft().requestKey ?? crypto.randomUUID());
+  const submitted = useFlowDraft((draft) => draft.requestKey === requestKey && draft.submitted);
   const [timedOut, setTimedOut] = useState(false);
-  const { data, error, refetch } = useGetSajuReading(reading ?? '', {
-    query: {
-      enabled: Boolean(reading),
-      refetchInterval: (query) =>
-        !timedOut && query.state.data?.status === 'ANALYZING' ? POLL_MS : false,
+  const started = useRef(false);
+  const {
+    mutate,
+    error: requestError,
+    isPending,
+  } = useRequestSajuAnalysis({
+    mutation: {
+      onSuccess: (response) => {
+        if (readFlowDraft().requestKey === requestKey) updateFlowDraft({ submitted: true });
+        queryClient.setQueryData(getGetSajuAnalysisQueryKey(requestKey), response);
+      },
     },
   });
-  const status = data?.status;
+
+  const start = useCallback(() => {
+    if (!profile || !concernCategory) return;
+    started.current = true;
+    setTimedOut(false);
+    updateFlowDraft({ requestKey, concernCategory });
+    mutate({ data: { ...profile, requestKey, concernCategory } });
+  }, [concernCategory, mutate, profile, requestKey]);
+
+  useEffect(() => {
+    if (!submitted && !started.current) start();
+  }, [submitted, start]);
+
+  const { data, error, refetch } = useGetSajuAnalysis(requestKey, {
+    query: {
+      enabled: Boolean(submitted) && !isPending,
+      refetchInterval: (query) =>
+        !timedOut && query.state.data?.data?.status === 'PENDING' ? POLL_MS : false,
+    },
+  });
+  const status = data?.data?.status;
   const completed = status === 'COMPLETED';
 
   useEffect(() => {
-    if (!reading || completed || status === 'FAILED' || timedOut) return;
+    if (!submitted || completed || status === 'FAILED' || timedOut) return;
     const timer = setTimeout(() => setTimedOut(true), MAX_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [completed, reading, status, timedOut]);
+  }, [submitted, completed, status, timedOut]);
 
-  const topic = data ? data.topic : topicFromSlug(topicSlug);
-  const name = data?.name ?? (!reading || reading === createdReadingId ? profile?.name : null);
-  const steps = analysisSteps(topic, new Date().getFullYear() + 1);
+  const name = profile?.name;
+  const steps = analysisSteps(concernCategory, new Date().getFullYear() + 1);
   const progress = useAnalysisProgress(steps.length, completed);
 
   useEffect(() => {
-    if (progress.finished && completed && data)
-      router.replace(`/saju/${encodeURIComponent(data.id)}`);
-  }, [completed, data, progress.finished, router]);
+    if (progress.finished && completed) router.replace('/saju/result');
+  }, [completed, progress.finished, router]);
 
-  if (!profile && !reading) {
+  if (!submitted && (!profile || !concernCategory)) {
     return (
       <StateMessage
         title="먼저 정보를 알려주세요"
@@ -107,39 +104,24 @@ function AnalysisAttempt({ onRestart }: { onRestart: () => void }) {
     );
   }
 
-  if (createError) {
-    return <Failure description={errorMessage(createError)} action="다시 읽기" onAction={start} />;
+  if (requestError) {
+    return <Failure description={errorMessage(requestError)} action="다시 읽기" onAction={start} />;
   }
-  if (status === 'FAILED') {
+  if (status === 'FAILED' && !isPending) {
+    return <Failure description="처음부터 다시 읽어 볼게요." action="다시 읽기" onAction={start} />;
+  }
+  if (error || timedOut) {
     return (
       <Failure
-        description="처음부터 다시 읽어 볼게요."
-        action="다시 읽기"
-        onAction={() => {
-          void setParams({ reading: null });
-          onRestart();
-        }}
-      />
-    );
-  }
-  if (error) {
-    return (
-      <Failure
-        description={errorMessage(error)}
-        action="다시 확인"
-        onAction={() => void refetch()}
-      />
-    );
-  }
-  if (timedOut) {
-    return (
-      <Failure
-        title="생각보다 오래 걸리고 있어요"
-        description="잠시 후 다시 확인해 주세요."
+        title={timedOut ? '생각보다 오래 걸리고 있어요' : undefined}
+        description={timedOut ? '잠시 후 다시 확인해 주세요.' : errorMessage(error)}
         action="다시 확인"
         onAction={() => {
-          setTimedOut(false);
-          void refetch();
+          if (profile && concernCategory) start();
+          else {
+            setTimedOut(false);
+            void refetch();
+          }
         }}
       />
     );

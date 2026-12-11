@@ -1,5 +1,6 @@
 'use client';
 
+import { isLivePublicSaju } from '@moun/api/server';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -23,10 +24,16 @@ export function HomeNav() {
   // 온보딩(01–05) 없이 사주 분석을 확인할 수 있도록 예시 프로필을 넣고 시작한다.
   const startSampleAnalysis = () => {
     updateFlowDraft({
+      concernCategory: undefined,
+      submitted: undefined,
+      requestKey: undefined,
+      wish: undefined,
       profile: {
         name: '하늘',
         gender: 'FEMALE',
-        birth: { date: '2001-01-18', time: '21:05', calendar: 'SOLAR' },
+        birthDate: '2001-01-18',
+        birthTime: '21:05',
+        calendarType: 'SOLAR',
       },
     });
     router.push('/saju/analyzing?topic=career');
@@ -37,11 +44,13 @@ export function HomeNav() {
       <button type="button" onClick={startSampleAnalysis} className={LINK_CLASS}>
         사주 분석 시작 (예시 프로필)
       </button>
-      {NAV_ITEMS.map(({ href, label }) => (
-        <Link key={href} href={href} className={LINK_CLASS}>
-          {label}
-        </Link>
-      ))}
+      {NAV_ITEMS.filter(({ href }) => !isLivePublicSaju || href !== '/saju/reading-1').map(
+        ({ href, label }) => (
+          <Link key={href} href={href} className={LINK_CLASS}>
+            {label}
+          </Link>
+        ),
+      )}
     </nav>
   );
 }

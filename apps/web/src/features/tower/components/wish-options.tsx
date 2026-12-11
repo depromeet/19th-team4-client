@@ -1,4 +1,3 @@
-import type { WishSuggestion } from '@moun/api';
 import type { Route } from 'next';
 import * as m from 'motion/react-m';
 import Image from 'next/image';
@@ -13,10 +12,9 @@ import plus from '../assets/plus.svg';
 
 type WishOptionsProps = {
   label: string;
-  suggestions: readonly WishSuggestion[];
-  /** 고른 추천 소원 id. 직접 입력했으면 null */
-  selectedId: string | null;
-  onSelect: (suggestion: WishSuggestion) => void;
+  suggestions: readonly string[];
+  selectedContent: string | null;
+  onSelect: (content: string) => void;
   /** 직접 입력한 소원. 있으면 '직접 입력하기' 자리에 보여주고 선택된 상태로 둔다. */
   customWish: string | null;
   customHref: Route;
@@ -26,22 +24,22 @@ type WishOptionsProps = {
 export function WishOptions({
   label,
   suggestions,
-  selectedId,
+  selectedContent,
   onSelect,
   customWish,
   customHref,
 }: WishOptionsProps) {
   const name = useId();
-  const customSelected = selectedId === null && customWish !== null;
+  const customSelected = selectedContent === null && customWish !== null;
   return (
     <div className="flex flex-col gap-2.5">
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-3 text-body-sm text-label-alternative">{label}</legend>
-        {suggestions.map((suggestion, index) => {
-          const selected = suggestion.id === selectedId;
+        {suggestions.map((content, index) => {
+          const selected = content === selectedContent;
           return (
             <ListOption
-              key={suggestion.id}
+              key={content}
               render={<m.label {...riseIn(index)} />}
               selected={selected}
               className="relative h-14 justify-between has-focus-visible:ring-2 has-focus-visible:ring-accent-cyan"
@@ -49,12 +47,12 @@ export function WishOptions({
               <input
                 type="radio"
                 name={name}
-                value={suggestion.id}
+                value={content}
                 checked={selected}
-                onChange={() => onSelect(suggestion)}
+                onChange={() => onSelect(content)}
                 className="absolute inset-0 cursor-pointer opacity-0"
               />
-              {suggestion.text}
+              {content}
               <Image src={selected ? check : plus} alt="" width={20} height={20} />
             </ListOption>
           );
