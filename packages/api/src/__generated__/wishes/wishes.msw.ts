@@ -16,6 +16,7 @@ import type { HttpResponseResolver, RequestHandlerOptions } from 'msw';
 import type { WishSuggestions } from '../model';
 
 export const getListWishSuggestionsResponseMock = (): WishSuggestions => ({
+  readingName: '하늘',
   recommended: [
     { id: 'wish-1', text: '상반기 안에 원하는 회사 합격하기' },
     { id: 'wish-2', text: '3월 전에 서류 합격 3곳 받기' },

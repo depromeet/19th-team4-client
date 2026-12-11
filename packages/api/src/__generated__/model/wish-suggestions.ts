@@ -13,6 +13,8 @@
 import type { WishSuggestion } from './wish-suggestion';
 
 export interface WishSuggestions {
+  /** 이 분석에 사용한 이름 */
+  readingName: string;
   /** 사주로 추천하는 소원 (선택 목록) */
   recommended: WishSuggestion[];
   /**

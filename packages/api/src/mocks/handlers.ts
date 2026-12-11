@@ -140,7 +140,10 @@ const wishHandlers = [
           '사주 분석이 끝난 뒤에 소원을 추천할 수 있어요.',
         );
       }
-      return HttpResponse.json(getListWishSuggestionsResponseMock());
+      return HttpResponse.json({
+        ...getListWishSuggestionsResponseMock(),
+        readingName: reading.name,
+      });
     },
   ),
 ];

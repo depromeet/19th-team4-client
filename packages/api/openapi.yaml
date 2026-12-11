@@ -482,8 +482,11 @@ components:
 
     WishSuggestions:
       type: object
-      required: [recommended, examples]
+      required: [readingName, recommended, examples]
       properties:
+        readingName:
+          type: string
+          description: 이 분석에 사용한 이름
         recommended:
           type: array
           description: 사주로 추천하는 소원 (선택 목록)
@@ -493,6 +496,7 @@ components:
           description: 직접 입력 화면에서 보여줄 예시
           items: { type: string, maxLength: 20 }
       example:
+        readingName: 하늘
         recommended:
           - { id: wish-1, text: 상반기 안에 원하는 회사 합격하기 }
           - { id: wish-2, text: 3월 전에 서류 합격 3곳 받기 }

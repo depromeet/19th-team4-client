@@ -20,35 +20,25 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await expect(page).toHaveURL(/\/towers\/new\/wish\?reading=reading-1$/);
   });
 
-  test('결과에서 넘어온 소개에서 뒤로 가면 결과로 돌아가고, 다시 넘어가지 않는다', async ({
-    page,
-  }) => {
-    test.setTimeout(60_000);
+  test('결과에서 돌탑으로 갔다가 돌아오면 마지막 장을 이어서 볼 수 있다', async ({ page }) => {
     await page.goto('/saju/reading-1');
-    await expect(page.locator('[data-section]').nth(1)).toBeAttached();
-    const countdown = page.getByText(/초 뒤에 소원을 빌러가요/);
-    await expect
-      .poll(
-        async () => {
-          if (await countdown.isVisible()) return true;
-          await page.keyboard.press('PageDown');
-          await page.waitForTimeout(900);
-          return countdown.isVisible();
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/, { timeout: 10_000 });
+    const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
+    await invitation.getByRole('link', { name: '소원 빌러 가기' }).click();
+    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/saju\/reading-1$/);
-    await page.waitForTimeout(4_000);
-    await expect(page).toHaveURL(/\/saju\/reading-1$/);
+    await expect(page.locator('[data-section-dot="6"]')).toHaveAttribute('data-active');
   });
 
   test('추천 소원을 골라 알림 안내로 가고, 돌아와도 선택이 남아 있다', async ({ page }) => {
+    const requestedPaths = new Set<string>();
+    page.on('request', (request) => requestedPaths.add(new URL(request.url()).pathname));
     await page.goto('/towers/new/wish?reading=reading-1');
     await expect(page.getByRole('button', { name: '소원 빌러가기' })).toBeDisabled();
+    expect([...requestedPaths].filter((path) => path.startsWith('/api/v1/saju-readings/'))).toEqual(
+      ['/api/v1/saju-readings/reading-1/wish-suggestions'],
+    );
     await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
     await page.goBack();
     await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();

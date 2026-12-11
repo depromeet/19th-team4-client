@@ -50,7 +50,14 @@ describe('소원 추천 목', () => {
   it('끝난 분석에만 추천하고, 분석 중이거나 없는 분석은 거절한다', async () => {
     expect((await listWishSuggestions(MOCK_IDS.reading)).recommended).toHaveLength(3);
     const { id } = await createSajuReading({ ...profile, name: '바다', topic: null });
-    await expect(listWishSuggestions(id)).rejects.toMatchObject({ status: 409 });
+    await expect(listWishSuggestions(id)).rejects.toMatchObject({
+      status: 409,
+      code: 'READING_NOT_COMPLETED',
+    });
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + MOCK_ANALYSIS_MS);
+    const suggestions = await listWishSuggestions(id);
+    vi.restoreAllMocks();
+    expect(suggestions.readingName).toBe('바다');
     await expect(listWishSuggestions('reading-unknown')).rejects.toMatchObject({ status: 404 });
   });
 });

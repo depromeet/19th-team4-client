@@ -63,7 +63,7 @@ export function WishSelectScreen({ searchParams }: ScreenProps) {
         <WishTitle>{WISH_TITLE}</WishTitle>
       </div>
       <ClientBoundary fallback={LIST_FALLBACK}>
-        <WishSelectContainer searchParams={searchParams} />
+        <WishSelectContainer searchParams={searchParams} fallback={LIST_FALLBACK} />
       </ClientBoundary>
     </Screen>
   );

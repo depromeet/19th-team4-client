@@ -1,7 +1,8 @@
 'use client';
 
-import { useGetSajuReadingSuspense, useListWishSuggestionsSuspense } from '@moun/api';
+import { ApiError, useListWishSuggestions } from '@moun/api';
 import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { updateFlowDraft, useFlowDraft, wishFor } from '@/shared/stores/flow-draft';
@@ -11,27 +12,34 @@ import { ReadingNotCompleted } from '../components/reading-not-completed';
 import { WishOptions } from '../components/wish-options';
 import { notifyHref, type TowerSearchParams, useReadingId } from '../hooks/use-reading-id';
 
-export function WishSelectContainer({ searchParams }: { searchParams: TowerSearchParams }) {
-  const readingId = useReadingId(searchParams);
-  return readingId ? <ReadingWishSelect readingId={readingId} /> : <MissingReading />;
-}
-
-function ReadingWishSelect({ readingId }: { readingId: string }) {
-  const { data: reading } = useGetSajuReadingSuspense(readingId);
-  if (reading.status !== 'COMPLETED') return <ReadingNotCompleted />;
-  return <WishSelect readingId={readingId} name={reading.name} />;
-}
-
-function WishSelect({ readingId, name }: { readingId: string; name: string }) {
+export function WishSelectContainer({
+  searchParams,
+  fallback,
+}: {
+  searchParams: TowerSearchParams;
+  fallback: ReactNode;
+}) {
   const router = useRouter();
-  const { data: suggestions } = useListWishSuggestionsSuspense(readingId);
-  const wish = useFlowDraft((draft) => wishFor(draft, readingId));
+  const readingId = useReadingId(searchParams);
+  const wish = useFlowDraft((draft) => (readingId ? wishFor(draft, readingId) : undefined));
+  const { data: suggestions, error } = useListWishSuggestions(readingId ?? '', {
+    query: { enabled: Boolean(readingId) },
+  });
+
+  if (!readingId) return <MissingReading />;
+  if (!suggestions) {
+    if (error instanceof ApiError && error.code === 'READING_NOT_COMPLETED') {
+      return <ReadingNotCompleted />;
+    }
+    if (error) throw error;
+    return fallback;
+  }
 
   return (
     <>
       <div className="mt-[30px]">
         <WishOptions
-          label={`${name}님 사주로 추천하는 소원`}
+          label={`${suggestions.readingName}님 사주로 추천하는 소원`}
           suggestions={suggestions.recommended}
           selectedId={wish?.suggestionId ?? null}
           onSelect={({ id, text }) =>
