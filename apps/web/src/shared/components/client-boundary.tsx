@@ -3,6 +3,7 @@
 import { ApiError } from '@moun/api';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { catchError, type ErrorInfo } from 'next/error';
+import Link from 'next/link';
 import { type ReactNode, Suspense, use } from 'react';
 import { browser } from 'react-dom';
 
@@ -48,6 +49,21 @@ const QueryErrorBoundary = catchError(function QueryErrorFallback(
   { onRetry }: { onRetry: () => void },
   { error, reset }: ErrorInfo,
 ) {
+  // 세션이 없거나 만료되면 다시 시도해도 같으므로 처음으로 안내한다.
+  if (error instanceof ApiError && error.status === 401) {
+    return (
+      <StateMessage
+        role="alert"
+        title="로그인이 필요해요"
+        description={errorMessage(error)}
+        action={
+          <Link href="/" className="text-body-md-strong text-accent-cyan underline">
+            처음으로
+          </Link>
+        }
+      />
+    );
+  }
   return (
     <StateMessage
       role="alert"

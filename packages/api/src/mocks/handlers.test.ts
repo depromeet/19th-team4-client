@@ -5,10 +5,14 @@ import { ApiError } from '../http';
 import {
   createMissionRecord,
   createSajuReading,
+  deleteMe,
+  getMe,
   getMission,
+  logout,
   listWishSuggestions,
   getSajuReading,
   rerollMission,
+  updateNotificationSettings,
   getHealth,
 } from '../index';
 import { handlers, MOCK_ANALYSIS_MS, MOCK_IDS, resetMockState } from './handlers';
@@ -95,6 +99,30 @@ describe('개운 미션 목', () => {
     await expect(createMissionRecord(MOCK_IDS.mission, { memo: null })).rejects.toMatchObject({
       status: 409,
     });
+  });
+});
+
+describe('계정 목', () => {
+  it('로그아웃하면 내 정보는 401, 탈퇴도 같다', async () => {
+    expect((await getMe()).name).toBe('하늘');
+    await logout();
+    await expect(getMe()).rejects.toMatchObject({ status: 401 });
+    await expect(getMission(MOCK_IDS.mission)).rejects.toMatchObject({ status: 401 });
+    resetMockState();
+    await deleteMe();
+    await expect(getMe()).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('알림 설정 목', () => {
+  it('보낸 항목만 바꾸고 잘못된 값은 거절한다', async () => {
+    expect(await updateNotificationSettings({ eveningRecord: false })).toEqual({
+      morningFortune: true,
+      eveningRecord: false,
+    });
+    await expect(
+      updateNotificationSettings({ eveningRecord: 'no' } as never),
+    ).rejects.toMatchObject({ status: 400 });
   });
 });
 

@@ -36,7 +36,15 @@ export function MobileShell({ children, bloom = 'peach' }: MobileShellProps) {
  * 셸 배경 블룸. 화면마다 다른 블룸이 필요하면 페이지에서 한 번 더 그린다.
  * (나중에 그린 쪽이 위에 깔려 기본 블룸을 덮는다.)
  */
-export function ShellBloom({ variant }: { variant: BloomVariant }) {
+export function ShellBloom({ variant }: { variant: BloomVariant | 'none' }) {
+  if (variant === 'none') {
+    return (
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-background-normal"
+      />
+    );
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 배경
     <img
