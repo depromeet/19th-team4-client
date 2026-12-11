@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info:
+  title: 19th Team4 API
+  version: 0.1.0
+  description: |
+    백엔드 구현 전 프론트엔드가 먼저 정의한 계약입니다. 응답 예시(example)는 MSW 목 데이터로도 쓰입니다.
+    오류는 RFC 9457 Problem Details(application/problem+json)로 응답합니다.
+servers:
+  - url: /
+tags:
+  - name: health
+    description: 서버 상태
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: 서버가 요청을 받을 수 있는지 확인합니다.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503': { $ref: '#/components/responses/Problem' }
+
+components:
+  responses:
+    Problem:
+      description: 오류
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required: [status, title]
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string, example: Not Found }
+        status: { type: integer, example: 404 }
+        detail: { type: string, example: 사주 분석을 찾을 수 없어요. }
+        code:
+          { type: string, description: 앱에서 분기할 때 쓰는 오류 코드, example: READING_NOT_FOUND }
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, example: UP }
