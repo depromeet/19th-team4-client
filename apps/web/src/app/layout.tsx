@@ -4,8 +4,6 @@ import localFont from 'next/font/local';
 import { MobileShell } from '@/shared/components/layout/mobile-shell';
 import { Providers } from '@/shared/containers/providers';
 
-import { MobileShell } from '@/shared/components/layout/mobile-shell';
-
 import './globals.css';
 
 // 디자인 기본 서체. pretendard 패키지의 한글 2,350자 서브셋을 굵기별로 받는다.
@@ -47,7 +45,6 @@ export const viewport: Viewport = {
   themeColor: '#000000',
 };
 
-// 화면 셸(MobileShell)은 배경 블룸이 화면 묶음마다 달라 (main)·(onboarding) 그룹 레이아웃에서 감싼다
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>

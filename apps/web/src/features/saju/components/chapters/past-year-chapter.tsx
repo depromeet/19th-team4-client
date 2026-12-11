@@ -4,7 +4,6 @@ import { Card } from '@/shared/components/ui/card';
 
 import { monthPeriod } from '../../utils/month-period';
 import { Chapter, ChapterLabel, ChapterTitle } from '../chapter';
-import { Divider } from '../divider';
 import { InfoRows } from '../info-rows';
 import { MonthlyBars } from '../monthly-bars';
 

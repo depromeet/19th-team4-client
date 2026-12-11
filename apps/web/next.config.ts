@@ -1,8 +1,6 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
 
-import { API_PROXY_TARGET, PROXIED_API_PATHS } from './src/shared/apis/proxy';
-
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -11,17 +9,6 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   // 앱(WebView)이 LAN IP / Android 에뮬레이터(10.0.2.2)로 개발 서버에 접근할 수 있도록 허용
   allowedDevOrigins: ['10.*.*.*', '172.*.*.*', '192.168.*.*'],
-  // 실제 백엔드가 구현한 API 만 같은 출처 경로에서 백엔드로 넘긴다. (페이지 라우트 /saju/[id] 보다 먼저)
-  rewrites: async () => ({
-    beforeFiles: API_PROXY_TARGET
-      ? PROXIED_API_PATHS.flatMap((path) => [
-          { source: path, destination: `${API_PROXY_TARGET}${path}` },
-          { source: `${path}/:rest*`, destination: `${API_PROXY_TARGET}${path}/:rest*` },
-        ])
-      : [],
-    afterFiles: [],
-    fallback: [],
-  }),
   turbopack: {
     rules: {
       '*.css': {

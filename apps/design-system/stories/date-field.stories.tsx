@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { DateField } from '@/shared/components/ui/date-field';
 
 import { Examples, Example } from './examples';
@@ -19,13 +19,14 @@ function DateExample({
   disabled?: boolean;
 }) {
   const [value, setValue] = useState(initial);
-  const [calendar, setCalendar] = useState<'solar' | 'lunar'>('solar');
+  const [calendarType, setCalendarType] =
+    useState<ComponentProps<typeof DateField>['calendarType']>('SOLAR');
   return (
     <DateField
       value={value}
       onChange={setValue}
-      calendar={calendar}
-      onCalendarChange={setCalendar}
+      calendarType={calendarType}
+      onCalendarTypeChange={setCalendarType}
       error={error}
       disabled={disabled}
       inputRef={focused ? (input) => input?.focus({ preventScroll: true }) : undefined}

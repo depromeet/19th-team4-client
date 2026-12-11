@@ -11,8 +11,6 @@ import {
   logout,
   listWishSuggestions,
   getSajuReading,
-  getSajuAnalysis,
-  requestSajuAnalysis,
   rerollMission,
   updateNotificationSettings,
   getHealth,
@@ -28,60 +26,6 @@ const profile = {
   gender: 'MALE',
   birth: { date: '2000-02-02', time: null, calendar: 'SOLAR' },
 } as const;
-
-const analysisRequest = {
-  requestKey: '3f2b6a1e-8c4d-4b7a-9e2f-1a2b3c4d5e6f',
-  name: '바다',
-  gender: 'FEMALE',
-  birthDate: '2001-01-18',
-  calendarType: 'SOLAR',
-  leapMonth: false,
-  birthTime: null,
-  concernCategory: 'WEALTH',
-} as const;
-
-describe('사주 분석 요청 목 (실제 서버 계약)', () => {
-  it('요청하면 PENDING 이다가 시간이 지나면 결과와 함께 COMPLETED 가 된다', async () => {
-    const created = await requestSajuAnalysis(analysisRequest);
-    expect(created.data).toMatchObject({
-      requestKey: analysisRequest.requestKey,
-      status: 'PENDING',
-    });
-
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + MOCK_ANALYSIS_MS);
-    const done = await getSajuAnalysis(analysisRequest.requestKey);
-    vi.restoreAllMocks();
-    expect(done.data?.status).toBe('COMPLETED');
-    expect(done.data?.result).toBeTruthy();
-  });
-
-  it('같은 requestKey 로 다시 요청하면 새로 만들지 않고 처음 입력을 유지한다', async () => {
-    await requestSajuAnalysis(analysisRequest);
-    await requestSajuAnalysis({ ...analysisRequest, name: '하늘' });
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + MOCK_ANALYSIS_MS);
-    const reading = await getSajuReading(analysisRequest.requestKey);
-    vi.restoreAllMocks();
-    // 결과 화면이 쓰는 목 API 에서도 같은 분석을 찾고, 재물(WEALTH)은 MONEY 로 바뀐다.
-    expect(reading).toMatchObject({ name: '바다', topic: 'MONEY' });
-  });
-
-  it('잘못된 입력은 400, 모르는 requestKey 는 404 로 서버 오류 형식(message)을 준다', async () => {
-    await expect(
-      requestSajuAnalysis({ ...analysisRequest, requestKey: 'not-uuid' }),
-    ).rejects.toMatchObject({ status: 400, code: 'INVALID_INPUT' });
-    await expect(
-      requestSajuAnalysis({
-        ...analysisRequest,
-        concernCategory: null as unknown as 'LOVE',
-      }),
-    ).rejects.toMatchObject({ status: 400, code: 'INVALID_INPUT' });
-    await expect(getSajuAnalysis('00000000-0000-0000-0000-000000000000')).rejects.toMatchObject({
-      status: 404,
-      code: 'SAJU_ANALYSIS_NOT_FOUND',
-      detail: '사주 분석을 찾을 수 없어요.',
-    });
-  });
-});
 
 describe('사주 분석 목', () => {
   it('분석 중이다가 시간이 지나면 요청한 이름으로 결과를 준다', async () => {

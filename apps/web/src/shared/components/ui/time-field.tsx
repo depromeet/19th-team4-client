@@ -32,6 +32,7 @@ export function TimeField({
         id={id}
         ref={inputRef}
         inputMode="numeric"
+        enterKeyHint="next"
         placeholder={unknown ? '--:--' : 'HH:MM'}
         value={unknown ? '' : value}
         onChange={(event) =>

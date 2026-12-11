@@ -56,7 +56,6 @@ function PublicResult({
   const analysis = data.data;
   const pending = analysis?.status === 'PENDING';
 
-  const pending = analysis?.status === 'PENDING';
   useEffect(() => {
     if (pending) router.replace('/saju/analyzing');
   }, [pending, router]);

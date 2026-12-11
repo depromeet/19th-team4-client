@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+
+test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요청한다', async ({ page }) => {
+  await page.goto('/terms');
+  await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
+  await page.getByRole('button', { name: '동의하기' }).click();
+
+  const name = page.getByRole('textbox', { name: '이름' });
+  await name.fill('하늘');
+  const clear = page.getByRole('button', { name: '이름 지우기' });
+  await clear.focus();
+  await expect(clear).toBeFocused();
+  await clear.press('Enter');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('');
+  await name.fill('김돌탑');
+  await page.getByRole('radio', { name: '여자' }).click();
+
+  const next = page.getByRole('button', { name: '다음' });
+  await next.click();
+  const date = page.getByRole('textbox', { name: '생년월일' });
+  await date.fill('19990230');
+  await expect(date).toHaveValue('1999.02.30');
+  await expect(page.getByText('존재하지 않는 날짜예요')).toBeVisible();
+  await expect(next).toBeDisabled();
+  await date.fill('19990228');
+  await next.click();
+
+  const time = page.getByRole('textbox', { name: '태어난 시간' });
+  await time.fill('2530');
+  await expect(time).toHaveValue('25:30');
+  await expect(next).toBeDisabled();
+  await page.getByRole('checkbox', { name: '시간 모름' }).check();
+  await expect(time).toBeDisabled();
+  await next.click();
+
+  const love = page.getByRole('radio', { name: /연애·인연/ });
+  await love.focus();
+  await love.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: /직장·취업/ })).toBeChecked();
+
+  const request = page.waitForRequest(
+    (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/saju/analyses',
+  );
+  await next.click();
+  expect((await request).postDataJSON()).toEqual({
+    requestKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    name: '김돌탑',
+    gender: 'FEMALE',
+    birthDate: '1999-02-28',
+    calendarType: 'SOLAR',
+    birthTime: null,
+    concernCategory: 'CAREER',
+  });
+  await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
+});

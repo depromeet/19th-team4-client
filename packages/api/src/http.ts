@@ -53,7 +53,6 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
       message?: unknown;
       errors?: unknown;
     };
-    const description = [detail, message].find((value) => typeof value === 'string');
     throw new ApiError(
       response.status,
       typeof code === 'string' ? code : undefined,

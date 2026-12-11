@@ -35,7 +35,6 @@ export function SajuResultView({
     : '/towers/new';
   const { calculation, cards } = result;
   const { count, index } = useActiveSection(containerRef);
-  const { calculation, cards } = result;
 
   return (
     <div ref={containerRef} className="flex flex-col">

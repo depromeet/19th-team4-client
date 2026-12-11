@@ -7,20 +7,15 @@ import {
 } from '../__generated__/me/me.msw';
 import { getGetMissionResponseMock } from '../__generated__/missions/missions.msw';
 import { getGetSajuReadingResponseSajuResultMock } from '../__generated__/saju/saju.msw';
-import { getGetSajuAnalysisResponseSajuAnalysisResultMock } from '../__generated__/saju-analysis/saju-analysis.msw';
 import { getListWishSuggestionsResponseMock } from '../__generated__/wishes/wishes.msw';
 import type {
   CreateMissionRecordRequest,
   CreateSajuReadingRequest,
-  ConcernCategory,
   Mission,
   MissionRecord,
   NotificationSettings,
-  SajuAnalysisRequest,
-  SajuAnalysisResponse,
   SajuReading,
   SajuResult,
-  Topic,
   UpdateNotificationSettingsRequest,
 } from '../__generated__/model';
 import type {
@@ -187,84 +182,6 @@ const sajuHandlers = [
     const reading = readingOf(params.readingId);
     if (!reading) return problem(404, 'READING_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
     return HttpResponse.json(reading);
-  }),
-];
-
-// ── 사주 분석 요청·조회 (실제 서버 계약) ─────────────────────
-// 결과 화면은 아직 /api/v1/saju-readings 를 쓰므로, 같은 저장소에 requestKey 를 id 로 넣어 함께 찾게 한다.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const CONCERN_TOPIC: Record<ConcernCategory, Topic> = {
-  LOVE: 'LOVE',
-  CAREER: 'CAREER',
-  WEALTH: 'MONEY',
-  STUDY: 'STUDY',
-  HEALTH: 'HEALTH',
-  RELATIONSHIP: 'RELATIONSHIP',
-};
-
-function serverError(status: number, code: string, message: string) {
-  return HttpResponse.json({ status, code, message, errors: [] }, { status });
-}
-
-function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
-  const reading = readingOf(requestKey);
-  if (!reading) return undefined;
-  if (reading.status === 'ANALYZING') return { requestKey, status: 'PENDING', result: null };
-  if (reading.status === 'FAILED') return { requestKey, status: 'FAILED', result: null };
-  return {
-    requestKey,
-    status: 'COMPLETED',
-    result: getGetSajuAnalysisResponseSajuAnalysisResultMock(),
-  };
-}
-
-function analysisResponse(analysis: SajuAnalysisResponse) {
-  const status = analysis.status === 'PENDING' ? 202 : 200;
-  return HttpResponse.json({ status, data: analysis }, { status });
-}
-
-const sajuAnalysisHandlers = [
-  http.post<never, SajuAnalysisRequest>('*/saju/analyses', async ({ request }) => {
-    await latency();
-    const body = await request.json();
-    if (
-      !UUID.test(body?.requestKey ?? '') ||
-      !body.name?.trim() ||
-      !body.birthDate ||
-      !Object.hasOwn(CONCERN_TOPIC, body.concernCategory ?? '')
-    ) {
-      return serverError(400, 'INVALID_INPUT', '입력값을 확인해 주세요.');
-    }
-    // 같은 requestKey 면 새로 만들지 않고 지금 상태를 준다.
-    const existing = analysisOf(body.requestKey);
-    if (existing) return analysisResponse(existing);
-
-    const state = load();
-    state.readings[body.requestKey] = {
-      request: {
-        name: body.name.trim(),
-        gender: body.gender,
-        birth: {
-          date: body.birthDate,
-          time: body.birthTime ?? null,
-          calendar: body.calendarType,
-        },
-        topic: CONCERN_TOPIC[body.concernCategory],
-      },
-      createdAt: Date.now(),
-    };
-    save();
-    return analysisResponse({ requestKey: body.requestKey, status: 'PENDING', result: null });
-  }),
-  http.get<{ requestKey: string }>('*/saju/analyses/:requestKey', async ({ params }) => {
-    await latency();
-    // 결과 화면의 예시 id(reading-1 등)도 같은 저장소에서 찾으므로 형식은 따로 검사하지 않는다.
-    const analysis = analysisOf(params.requestKey);
-    if (!analysis) {
-      return serverError(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
-    }
-    return HttpResponse.json({ status: 200, data: analysis });
   }),
 ];
 
