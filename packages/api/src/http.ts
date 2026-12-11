@@ -1,6 +1,6 @@
 import type { FieldErrorResponse } from './server/__generated__/model/field-error-response';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+const BASE_URL = typeof window === 'undefined' ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? '') : '';
 const SAJU_API_BASE_URL = process.env.NEXT_PUBLIC_SAJU_API_BASE_URL?.replace(/\/$/, '') ?? '';
 
 export const isLivePublicSaju = Boolean(SAJU_API_BASE_URL);

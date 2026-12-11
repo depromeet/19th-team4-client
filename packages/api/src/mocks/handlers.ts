@@ -21,6 +21,7 @@ import type {
 import type {
   CompleteMissionRequest,
   DailyMissionResponse,
+  MyPageResponse,
   SajuAnalysisRequest,
   SajuAnalysisResponse,
   StoneResponse,
@@ -461,6 +462,37 @@ const meHandlers = [
   ),
 ];
 
+const myPageHandlers = [
+  http.get('/me', async () => {
+    await latency();
+    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    return apiResponse<MyPageResponse>({
+      saju: {
+        name: '하늘',
+        birthDate: '2001-01-18',
+        birthTime: '21:05',
+        calendarType: 'SOLAR',
+        gender: 'FEMALE',
+        leapMonth: false,
+        gemstoneName: '흙 속에 묻힌 보석',
+      },
+      stackedStoneCount: 48,
+      fulfilledWishCount: 1,
+      longestStreakDays: 7,
+    });
+  }),
+  http.get('/me/saju/analysis', async () => {
+    await latency();
+    return load().signedIn
+      ? apiResponse<SajuAnalysisResponse>({
+          requestKey: '45925a31-4a6e-4b24-b4c9-2ba5a02dfa68',
+          status: 'COMPLETED',
+          result: sajuResult,
+        })
+      : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+  }),
+];
+
 const authHandlers = [
   http.post('*/api/v1/auth/logout', async () => {
     await latency();
@@ -478,5 +510,6 @@ export const handlers = [
   ...missionHandlers,
   ...todayMissionHandlers,
   ...meHandlers,
+  ...myPageHandlers,
   ...authHandlers,
 ];
