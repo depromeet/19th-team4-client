@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { FieldHelper } from '@/shared/components/ui/field';
+import { TextArea } from '@/shared/components/ui/text-area';
 import { textLength } from '@/shared/utils/text';
 
 import { MEMO_MAX_LENGTH } from '../utils/mission';
@@ -36,14 +37,13 @@ export function RecordForm({ onSubmit, pending, savingMemo, error }: RecordFormP
         오늘의 실천을 남겨볼까요?
       </h1>
       <div className="mt-6 flex flex-col gap-2">
-        <textarea
+        <TextArea
           aria-labelledby={titleId}
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="초록 펜 올려두고 미뤄둔 지원서 하나 냄"
           aria-invalid={tooLong || undefined}
           aria-describedby={helperId}
-          className="h-40 resize-none rounded-16 bg-surface-field p-4 text-body-lg text-label-strong caret-accent-cyan outline-none placeholder:text-label-assistive focus:ring-[1.5px] focus:ring-line-focus focus:ring-inset aria-invalid:ring-[1.5px] aria-invalid:ring-status-negative aria-invalid:ring-inset"
         />
         <FieldHelper
           id={helperId}
