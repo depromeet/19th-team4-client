@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./server": "./src/server/index.ts",
     "./mocks/browser": {
       "types": "./src/mocks/browser.ts",
       "browser": "./src/mocks/browser.ts",

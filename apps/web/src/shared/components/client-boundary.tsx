@@ -41,8 +41,7 @@ export function BrowserBoundary({
 }
 
 export function errorMessage(error: unknown) {
-  if (error instanceof ApiError && error.detail) return error.detail;
-  return '잠시 후 다시 시도해 주세요.';
+  return error instanceof ApiError ? error.message : '잠시 후 다시 시도해 주세요.';
 }
 
 const QueryErrorBoundary = catchError(function QueryErrorFallback(
