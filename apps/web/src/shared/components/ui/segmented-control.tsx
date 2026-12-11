@@ -19,6 +19,7 @@ type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
   'aria-label'?: string;
   disabled?: boolean;
+  'aria-invalid'?: boolean;
   variant?: SegmentedVariant;
   className?: string;
 };
@@ -44,7 +45,7 @@ export function SegmentedControl<T extends string>({
         if (next !== null) onChange(next);
       }}
       className={cn(
-        'items-center',
+        'group items-center',
         isSegment
           ? 'relative isolate grid w-fit shrink-0 auto-cols-fr grid-flow-col gap-(--segment-gap) [--segment-gap:calc(var(--spacing)*2)]'
           : 'flex gap-2.5',
@@ -61,7 +62,7 @@ export function SegmentedControl<T extends string>({
             disabled={option.disabled}
             className={cn(
               'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-              'flex items-center justify-center text-center whitespace-nowrap disabled:text-label-disabled aria-disabled:text-label-disabled motion-safe:transition-colors',
+              'flex items-center justify-center text-center whitespace-nowrap group-aria-invalid:ring-[1.5px] group-aria-invalid:ring-status-negative group-aria-invalid:ring-inset disabled:text-label-disabled aria-disabled:text-label-disabled motion-safe:transition-colors',
               isSegment
                 ? 'rounded-full px-2.5 py-1.5 text-body-sm font-semibold'
                 : 'h-14 flex-1 rounded-16 text-title-sm',
