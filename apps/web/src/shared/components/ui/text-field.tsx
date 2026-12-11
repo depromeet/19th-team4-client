@@ -1,39 +1,45 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
-type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
-  /** 입력 칸 오른쪽에 붙일 요소 (예: 양력/음력 Segment) */
+type TextFieldProps = ComponentPropsWithRef<'input'> & {
   trailing?: ReactNode;
   /** 넘기면 값이 있을 때 지우기 버튼을 보여준다 */
   onClear?: () => void;
 };
 
-/**
- * 56px 높이의 입력 칸 (Figma `Text Field` 의 Field).
- * Focused 는 line-focus 테두리, Error(aria-invalid) 는 status-negative 테두리다.
- */
-export function TextField({ trailing, onClear, className, value, ...props }: TextFieldProps) {
-  const showClear = onClear && value !== undefined && String(value).length > 0;
+export function TextField({
+  trailing,
+  onClear,
+  className,
+  value,
+  disabled,
+  ...props
+}: TextFieldProps) {
+  const showClear = !disabled && onClear && value !== undefined && String(value).length > 0;
 
   return (
     <div
       className={cn(
-        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-surface-field pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative',
+        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-surface-elevated pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative motion-safe:transition-shadow',
         className,
       )}
     >
       <input
         value={value}
-        className="min-w-0 flex-1 bg-transparent text-title-sm text-label-strong caret-accent-cyan outline-none placeholder:text-label-assistive"
+        disabled={disabled}
+        className="min-w-0 flex-1 bg-transparent text-title-sm text-label-strong caret-[#5cd7ff] outline-none placeholder:text-label-assistive disabled:cursor-not-allowed disabled:text-label-disabled"
         {...props}
       />
       {showClear && (
         <button
           type="button"
           aria-label="입력 내용 지우기"
-          onClick={onClear}
-          className="flex size-6 shrink-0 items-center justify-center"
+          onClick={(event) => {
+            event.currentTarget.parentElement?.querySelector('input')?.focus();
+            onClear();
+          }}
+          className="-mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-surface-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus motion-safe:transition-colors"
         >
           <svg
             width="17"
@@ -45,7 +51,7 @@ export function TextField({ trailing, onClear, className, value, ...props }: Tex
             <circle cx="9" cy="9" r="9" fill="currentColor" />
             <path
               d="M6.5 6.5l5 5m0-5l-5 5"
-              stroke="var(--color-surface-field)"
+              stroke="var(--color-surface-elevated)"
               strokeWidth="1.6"
               strokeLinecap="round"
             />
