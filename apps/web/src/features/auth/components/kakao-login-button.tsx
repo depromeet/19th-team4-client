@@ -16,7 +16,14 @@ export function KakaoLoginButton() {
     }
     try {
       const state = crypto.randomUUID();
-      sessionStorage.setItem('kakao-oauth-state', JSON.stringify({ state, createdAt: Date.now() }));
+      sessionStorage.setItem(
+        'kakao-oauth-state',
+        JSON.stringify({
+          state,
+          createdAt: Date.now(),
+          reading: new URLSearchParams(window.location.search).get('reading'),
+        }),
+      );
       if (sessionStorage.getItem('flow-draft') === null) throw new Error();
       const url = new URL('https://kauth.kakao.com/oauth/authorize');
       url.search = new URLSearchParams({

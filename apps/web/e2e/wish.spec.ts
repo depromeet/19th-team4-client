@@ -84,7 +84,7 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
   });
 
-  test('알림 선택은 새로고침해도 남고, 임시 로그인 버튼은 다음 단계로 넘어간다', async ({
+  test('알림 선택은 새로고침해도 남고, 카카오 로그인 완료 후 새로고침해도 완료 상태가 남는다', async ({
     page,
   }) => {
     await page.goto('/towers/new/wish?reading=reading-1');
@@ -98,7 +98,25 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
       'false',
     );
 
-    await page.getByRole('link', { name: '카카오로 시작하기' }).click();
+    await page.route('https://kauth.kakao.com/oauth/authorize?**', async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const callback = new URL(params.get('redirect_uri')!);
+      callback.searchParams.set('state', params.get('state')!);
+      callback.searchParams.set('code', 'demo-code');
+      await route.fulfill({ status: 302, headers: { location: callback.href } });
+    });
+    await page.route('**/auth/login', (route) =>
+      route.fulfill({
+        json: { data: { accessToken: 'demo-access', refreshToken: 'demo-refresh' } },
+      }),
+    );
+    await page.route('**/me/onboarding', (route) =>
+      route.fulfill({ json: { data: { hasSajuProfile: true, hasActiveWish: true } } }),
+    );
+    await page.getByRole('button', { name: '카카오로 시작하기' }).click();
+    await expect(page.getByText('로그인이 완료되었어요.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('로그인이 완료되었어요.')).toBeVisible();
     await expect(page).toHaveURL(/\/towers\/new\/complete$/);
   });
 
@@ -130,4 +148,28 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await page.goto('/towers/new/wish?reading=reading-1&reading=reading-failed');
     await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
   });
+});
+
+test('온보딩 조회 실패 시 선택한 소원의 로그인 안내로 돌아간다', async ({ page }) => {
+  await page.goto('/towers/new/wish?reading=reading-1');
+  await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'kakao-oauth-state',
+      JSON.stringify({ state: 'test-state', reading: 'reading-1', createdAt: Date.now() }),
+    ),
+  );
+  await page.route('**/auth/login', (route) =>
+    route.fulfill({ json: { data: { accessToken: 'demo-access', refreshToken: 'demo-refresh' } } }),
+  );
+  await page.route('**/me/onboarding', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/towers/new/complete?state=test-state&code=test-code');
+  await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+  await expect(page.getByRole('button', { name: '카카오로 시작하기' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('auth-tokens'))).toBeNull();
+});
+
+test('일반 완료 페이지 진입은 주춧돌 생성 화면을 표시한다', async ({ page }) => {
+  await page.goto('/towers/new/complete');
+  await expect(page.getByText('주춧돌 생성')).toBeVisible();
 });

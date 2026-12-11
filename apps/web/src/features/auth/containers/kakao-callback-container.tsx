@@ -1,19 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Tokens = { accessToken: string; refreshToken: string };
 type Onboarding = { hasSajuProfile: boolean; hasActiveWish: boolean };
 
-let processing: Promise<void> | undefined;
+type Status = 'loading' | 'complete' | 'ordinary';
 
-async function processCallback() {
+async function processCallback(): Promise<Status> {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   const state = params.get('state');
   const providerError = params.get('error');
-  window.history.replaceState(null, '', window.location.pathname);
+  if (!['code', 'state', 'error'].some((key) => params.has(key))) {
+    return window.history.state?.kakaoComplete && sessionStorage.getItem('auth-tokens')
+      ? 'complete'
+      : 'ordinary';
+  }
+  window.history.replaceState(window.history.state, '', window.location.pathname);
 
   const saved = sessionStorage.getItem('kakao-oauth-state');
   sessionStorage.removeItem('kakao-oauth-state');
@@ -45,38 +50,38 @@ async function processCallback() {
   const result: { data?: Partial<Tokens> } = await login.json();
   const { accessToken, refreshToken } = result.data ?? {};
   if (!accessToken || !refreshToken) throw new Error('로그인 응답을 확인할 수 없어요.');
-  sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken, refreshToken }));
-
-  async function request(path: string, body?: object) {
-    const response = await fetch(`${base}${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+  try {
+    const response = await fetch(base + '/me/onboarding', {
+      headers: { Authorization: 'Bearer ' + accessToken },
     });
-    if (!response.ok) throw new Error('정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
-    return response.json();
+    if (!response.ok) throw new Error();
+    const { data }: { data?: Onboarding } = await response.json();
+    if (typeof data?.hasSajuProfile !== 'boolean' || typeof data.hasActiveWish !== 'boolean')
+      throw new Error();
+    sessionStorage.setItem('onboarding-status', JSON.stringify(data));
+    sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken, refreshToken }));
+  } catch {
+    sessionStorage.removeItem('auth-tokens');
+    sessionStorage.removeItem('onboarding-status');
+    const reading =
+      'reading' in expected && typeof expected.reading === 'string' ? expected.reading : '';
+    window.location.replace(
+      '/towers/new/notify' + (reading ? '?' + new URLSearchParams({ reading }) : ''),
+    );
+    return 'loading';
   }
-
-  const onboarding: { data?: Onboarding } = await request('/me/onboarding');
-  if (
-    !onboarding.data ||
-    typeof onboarding.data.hasSajuProfile !== 'boolean' ||
-    typeof onboarding.data.hasActiveWish !== 'boolean'
-  )
-    throw new Error('온보딩 정보를 확인할 수 없어요.');
-  sessionStorage.setItem('onboarding-status', JSON.stringify(onboarding.data));
+  window.history.replaceState({ ...window.history.state, kakaoComplete: true }, '');
+  return 'complete';
 }
 
 export function KakaoCallbackContainer() {
   const [error, setError] = useState('');
-  const [complete, setComplete] = useState(false);
+  const [status, setStatus] = useState<Status>('loading');
+  const processing = useRef<Promise<Status> | null>(null);
   useEffect(() => {
-    processing ??= processCallback();
-    void processing
-      .then(() => setComplete(true))
+    processing.current ??= processCallback();
+    void processing.current
+      .then(setStatus)
       .catch((cause: unknown) =>
         setError(cause instanceof Error ? cause.message : '로그인에 실패했어요.'),
       );
@@ -92,7 +97,13 @@ export function KakaoCallbackContainer() {
           </Link>
         </>
       ) : (
-        <p>{complete ? '로그인이 완료되었어요.' : '로그인 정보를 확인하고 있어요.'}</p>
+        <p>
+          {status === 'ordinary'
+            ? '주춧돌 생성'
+            : status === 'complete'
+              ? '로그인이 완료되었어요.'
+              : '로그인 정보를 확인하고 있어요.'}
+        </p>
       )}
     </main>
   );

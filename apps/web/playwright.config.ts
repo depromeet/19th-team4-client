@@ -28,7 +28,13 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     // 백엔드 없이 MSW 목으로 테스트한다. (프로덕션 빌드는 명시적으로 켜야 한다)
-    env: { NEXT_PUBLIC_API_MOCKING: 'enabled', NEXT_PUBLIC_API_BASE_URL: '' },
+    env: {
+      NEXT_PUBLIC_API_MOCKING: 'enabled',
+      NEXT_PUBLIC_API_BASE_URL: '',
+      NEXT_PUBLIC_KAKAO_REST_API_KEY: 'e2e',
+      NEXT_PUBLIC_KAKAO_REDIRECT_URI: baseURL + '/towers/new/complete',
+      NEXT_PUBLIC_AUTH_API_BASE_URL: baseURL,
+    },
     timeout: 120_000,
   },
 });
