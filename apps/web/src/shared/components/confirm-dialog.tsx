@@ -14,9 +14,10 @@ type ConfirmDialogProps = {
   pending: boolean;
   error: string | null;
   destructive?: boolean;
+  alert?: boolean;
 };
 
-/** 확인 창 (Figma `Dialog`: Confirm, Destructive). 처리 중에는 닫히지 않는다. */
+// 처리 중에 닫으면 요청 결과를 보여줄 수 없다.
 export function ConfirmDialog({
   open,
   onClose,
@@ -27,6 +28,7 @@ export function ConfirmDialog({
   pending,
   error,
   destructive = false,
+  alert = false,
 }: ConfirmDialogProps) {
   return (
     <AlertDialog.Root
@@ -47,19 +49,22 @@ export function ConfirmDialog({
               {error}
             </p>
           )}
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <AlertDialog.Close
-              disabled={pending}
-              className="h-12 rounded-[14px] bg-surface-card-strong text-title-sm text-label-alternative disabled:opacity-40"
-            >
-              취소
-            </AlertDialog.Close>
+          <div className={cn('mt-4 grid gap-2', !alert && 'grid-cols-2')}>
+            {!alert && (
+              <AlertDialog.Close
+                disabled={pending}
+                className="h-12 cursor-pointer rounded-[14px] bg-surface-card-strong text-title-sm text-label-alternative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-surface-card disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed motion-safe:transition-colors"
+              >
+                취소
+              </AlertDialog.Close>
+            )}
             <button
               type="button"
               disabled={pending}
               onClick={onConfirm}
               className={cn(
-                'h-12 rounded-[14px] text-title-sm text-label-inverse disabled:opacity-40',
+                'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+                'h-12 rounded-[14px] text-title-sm text-label-inverse active:opacity-80 disabled:opacity-40 motion-safe:transition-opacity',
                 destructive ? 'bg-status-negative' : 'bg-primary-normal',
               )}
             >
