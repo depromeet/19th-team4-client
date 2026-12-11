@@ -1,5 +1,5 @@
-import { getTodayFortune } from '@/domains/fortune/api';
-import { TodayFortuneDetail } from '@/domains/fortune/components/TodayFortuneDetail';
+import { getTodayFortune } from '@/features/fortune/api';
+import { TodayFortuneDetail } from '@/features/fortune/containers/today-fortune-detail';
 
 export default async function TodayFortunePage() {
   const fortune = await getTodayFortune();

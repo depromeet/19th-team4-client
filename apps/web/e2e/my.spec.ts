@@ -1,0 +1,133 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('마이페이지', () => {
+  test('프로필·기록 요약을 보여주고, 내 사주 풀이로 이동한다', async ({ page }) => {
+    await page.goto('/my');
+    await expect(page.getByRole('heading', { name: '마이' })).toBeVisible();
+    await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
+    await expect(page.getByText('2001.01.18 21:05 · 양력 · 여성')).toBeVisible();
+    await expect(page.getByText('48개')).toBeVisible();
+    await expect(page.getByRole('link', { name: /로그인 정보\s*카카오/ })).toBeVisible();
+
+    await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
+    await expect(page).toHaveURL(/\/saju\/reading-1$/);
+  });
+
+  test('알림 스위치는 저장을 기다리지 않고 바뀌고, 저장되는 동안 잠기며, 새로고침해도 유지된다', async ({
+    page,
+  }) => {
+    await page.goto('/my');
+    const evening = page.getByRole('switch', { name: '밤 기록 알림' });
+    await expect(evening).toHaveAttribute('aria-checked', 'true');
+
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        response.url().endsWith('/api/v1/me/notification-settings'),
+    );
+    await evening.click();
+    await expect(evening).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('switch', { name: '아침 운세' })).toBeDisabled();
+    expect((await saved).ok()).toBe(true);
+    await expect(page.getByRole('switch', { name: '아침 운세' })).toBeEnabled();
+
+    await page.reload();
+    await expect(page.getByRole('switch', { name: '밤 기록 알림' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
+
+  test('알림 저장에 실패하면 표시가 원래 설정으로 돌아간다', async ({ page }) => {
+    await page.addInitScript(() => {
+      const failSave = new Promise<void>((resolve) => {
+        window.addEventListener('fail-save', () => resolve(), { once: true });
+      });
+      const fetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        if (
+          typeof input === 'string' &&
+          input.endsWith('/me/notification-settings') &&
+          init?.method === 'PATCH'
+        ) {
+          await failSave;
+          return new Response(null, { status: 500 });
+        }
+        return fetch(input, init);
+      };
+    });
+    await page.goto('/my');
+    const evening = page.getByRole('switch', { name: '밤 기록 알림' });
+    await expect(evening).toHaveAttribute('aria-checked', 'true');
+    await evening.click();
+    await expect(evening).toHaveAttribute('aria-checked', 'false');
+    await expect(evening).toBeDisabled();
+
+    await page.evaluate(() => window.dispatchEvent(new Event('fail-save')));
+    await expect(
+      page.getByRole('alert').filter({ hasText: '알림 설정을 바꾸지 못했어요' }),
+    ).toBeVisible();
+    await expect(evening).toHaveAttribute('aria-checked', 'true');
+    await expect(evening).toBeEnabled();
+  });
+
+  test('확인 창은 URL 로 열리고, 뒤로 가거나 취소하면 닫히며 다시 열리지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/my');
+    const dialog = page.getByRole('alertdialog', { name: '정말 탈퇴할까요?' });
+
+    await page.getByRole('button', { name: '회원 탈퇴' }).click();
+    await expect(page).toHaveURL(/\?dialog=withdraw$/);
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/my$/);
+
+    await page.getByRole('button', { name: '회원 탈퇴' }).click();
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/my$/);
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('로그아웃하면 초안을 지우고 처음으로 가며, 다시 들어오면 로그인을 안내한다', async ({
+    page,
+  }) => {
+    await page.goto('/my');
+    await page.evaluate(() =>
+      sessionStorage.setItem('flow-draft', JSON.stringify({ readingId: 'reading-1' })),
+    );
+    await page.getByRole('button', { name: '로그아웃' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: '로그아웃' }).click();
+
+    // 전체를 다시 불러오므로 넉넉히 기다린다.
+    await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
+    await page.goto('/my');
+    await expect(page.getByText('로그인이 필요해요').first()).toBeVisible();
+  });
+
+  test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {
+    await page.goto('/my');
+    await page.getByRole('button', { name: '회원 탈퇴' }).click();
+    const request = page.waitForRequest((req) => req.method() === 'DELETE');
+    await page.getByRole('button', { name: '탈퇴하기' }).click();
+    expect((await request).url()).toMatch(/\/api\/v1\/me$/);
+    // 전체를 다시 불러오므로 넉넉히 기다린다.
+    await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+  });
+
+  test('아직 없는 하위 화면은 준비 중으로 안내하고, 목록에 없는 경로는 404 다', async ({
+    page,
+  }) => {
+    await page.goto('/my');
+    await page.getByRole('link', { name: '공지사항' }).click();
+    await expect(page).toHaveURL(/\/my\/notices$/);
+    await expect(page.getByText('준비 중이에요.')).toBeVisible();
+
+    const response = await page.goto('/my/__proto__');
+    expect(response?.status()).toBe(404);
+  });
+});

@@ -1,20 +1,34 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist_Mono } from 'next/font/google';
 import localFont from 'next/font/local';
+
+import { MobileShell } from '@/shared/components/layout/mobile-shell';
+import { Providers } from '@/shared/containers/providers';
 
 import './globals.css';
 
-// Figma 기본 서체. 가변 폰트 하나로 Regular(400)·Medium(500)·SemiBold(600) 을 모두 쓴다
+// 디자인 기본 서체. pretendard 패키지의 한글 2,350자 서브셋을 굵기별로 받는다.
 const pretendard = localFont({
-  src: '../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2',
+  src: [
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2',
+      weight: '400',
+    },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Medium.subset.woff2',
+      weight: '500',
+    },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-SemiBold.subset.woff2',
+      weight: '600',
+    },
+    {
+      path: '../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2',
+      weight: '700',
+    },
+  ],
   variable: '--font-pretendard',
-  weight: '45 920',
   display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+  fallback: ['-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
@@ -31,11 +45,14 @@ export const viewport: Viewport = {
   themeColor: '#000000',
 };
 
-// 화면 셸(MobileShell)은 배경 블룸이 화면 묶음마다 달라 (main)·(onboarding) 그룹 레이아웃에서 감싼다
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="ko" className={`${pretendard.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans">
+        <Providers>
+          <MobileShell>{children}</MobileShell>
+        </Providers>
+      </body>
     </html>
   );
 }

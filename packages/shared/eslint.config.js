@@ -1,3 +1,3 @@
-import base from '@repo/eslint-config/base';
+import base from '@moun/eslint-config/base';
 
 export default base;

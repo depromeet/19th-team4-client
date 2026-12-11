@@ -15,3 +15,4 @@ next-env.d.ts
 expo-env.d.ts
 .agents/skills
 skills-lock.json
+mockServiceWorker.js
