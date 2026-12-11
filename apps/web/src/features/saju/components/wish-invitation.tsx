@@ -12,7 +12,7 @@ const EMPTY_STONES = [
 ] as const;
 
 type WishInvitationProps = {
-  href: `/towers/new?reading=${string}`;
+  href: '/towers/new' | `/towers/new?reading=${string}`;
 };
 
 export function WishInvitation({ href }: WishInvitationProps) {

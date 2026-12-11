@@ -18,6 +18,9 @@ import type {
   SajuResult,
   UpdateNotificationSettingsRequest,
 } from '../__generated__/model';
+import type { SajuAnalysisRequest, SajuAnalysisResponse } from '../server/__generated__/model';
+import { sajuResult } from './saju-result';
+import { apiProblem, apiResponse } from './server-response';
 
 /**
  * 상태가 필요한 API 의 목 핸들러.
@@ -52,16 +55,18 @@ type MockState = {
   /** 로그아웃·탈퇴하면 false. 이후 내 정보 API 는 401 로 응답한다. */
   signedIn: boolean;
   readings: Record<string, StoredReading>;
+  analysisStartedAt: Record<string, number>;
   missions: Record<string, Mission>;
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state';
+const STORAGE_KEY = 'mock-api-state-v2';
 
 const initialState = (): MockState => ({
   seq: 1,
   signedIn: true,
   readings: {},
+  analysisStartedAt: {},
   missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
   notificationSettings: getGetNotificationSettingsResponseMock(),
 });
@@ -170,6 +175,64 @@ const wishHandlers = [
         ...getListWishSuggestionsResponseMock(),
         readingName: reading.name,
       });
+    },
+  ),
+];
+
+function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
+  if (requestKey === MOCK_IDS.readingFailed) return { requestKey, status: 'FAILED', result: null };
+
+  const state = load();
+  const createdAt = Object.hasOwn(state.analysisStartedAt, requestKey)
+    ? state.analysisStartedAt[requestKey]
+    : undefined;
+  if (requestKey !== MOCK_IDS.reading && createdAt === undefined) return undefined;
+  return createdAt !== undefined && Date.now() - createdAt < MOCK_ANALYSIS_MS
+    ? { requestKey, status: 'PENDING', result: null }
+    : { requestKey, status: 'COMPLETED', result: sajuResult };
+}
+
+const publicSajuHandlers = [
+  http.post<never, SajuAnalysisRequest>('/saju/analyses', async ({ request }) => {
+    await latency();
+    const body = await request.json();
+    if (
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body?.requestKey) ||
+      !body.name?.trim() ||
+      !body.birthDate ||
+      !body.concernCategory
+    ) {
+      return apiProblem(400, 'INVALID_INPUT', '입력값을 확인해 주세요.');
+    }
+    const existing = analysisOf(body.requestKey);
+    if (existing) return apiResponse(existing, existing.status === 'PENDING' ? 202 : 200);
+
+    load().analysisStartedAt[body.requestKey] = Date.now();
+    save();
+    return apiResponse({ requestKey: body.requestKey, status: 'PENDING', result: null }, 202);
+  }),
+  http.get<{ requestKey: string }>('/saju/analyses/:requestKey', async ({ params }) => {
+    await latency();
+    const analysis = analysisOf(params.requestKey);
+    return analysis
+      ? apiResponse(analysis)
+      : apiProblem(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+  }),
+  http.get<{ requestKey: string }>(
+    '/saju/analyses/:requestKey/wish-suggestions',
+    async ({ params }) => {
+      await latency();
+      const analysis = analysisOf(params.requestKey);
+      if (!analysis)
+        return apiProblem(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+      if (analysis.status !== 'COMPLETED') {
+        return apiProblem(
+          409,
+          'SAJU_ANALYSIS_NOT_COMPLETED',
+          '사주 분석이 끝난 뒤에 소원을 추천할 수 있어요.',
+        );
+      }
+      return apiResponse(analysis.result?.wishSuggestions ?? null);
     },
   ),
 ];
@@ -312,6 +375,7 @@ const authHandlers = [
 export const handlers = [
   getGetHealthMockHandler(),
   ...sajuHandlers,
+  ...publicSajuHandlers,
   ...wishHandlers,
   ...missionHandlers,
   ...meHandlers,

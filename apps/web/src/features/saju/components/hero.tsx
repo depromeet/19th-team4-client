@@ -1,4 +1,4 @@
-import type { SajuResult } from '@moun/api';
+import type { CalculationResult, GemResult } from '@moun/api/server';
 import * as m from 'motion/react-m';
 import Image from 'next/image';
 
@@ -9,22 +9,23 @@ import { IconLink } from '@/shared/components/ui/icon-button';
 import { ELEMENT_NAME } from '@/shared/utils/element';
 import { riseIn } from '@/shared/utils/motion';
 
+import { monthPeriod } from '../utils/month-period';
 import chevronsDown from '../assets/chevrons-down.svg';
 
 type HeroProps = {
-  name: string;
-  stone: SajuResult['stone'];
-  highlights: SajuResult['highlights'];
-  nextYear: number;
+  name?: string;
+  gem?: GemResult | null;
+  calculation: CalculationResult;
   firstChapterId: string;
 };
 
-export function Hero({ name, stone, highlights, nextYear, firstChapterId }: HeroProps) {
+export function Hero({ name, gem, calculation, firstChapterId }: HeroProps) {
+  const { targetYear, lackingElement } = calculation;
   const tiles = [
-    { label: `${nextYear}년 흐름 점수`, value: `${highlights.flowScore}점` },
-    { label: '가장 좋은 달', value: `${highlights.bestMonth}월` },
-    { label: highlights.topicPeak.label, value: highlights.topicPeak.months },
-    { label: '비어 있는 기운', value: ELEMENT_NAME[highlights.lackingElement] },
+    { label: `${targetYear.year}년 흐름 점수`, value: `${targetYear.flowScore}점` },
+    { label: '가장 좋은 달', value: `${targetYear.bestMonth}월` },
+    { label: '가장 좋은 시기', value: monthPeriod(targetYear.bestPeriod) },
+    { label: '비어 있는 기운', value: ELEMENT_NAME[lackingElement] },
   ];
 
   return (
@@ -37,14 +38,16 @@ export function Hero({ name, stone, highlights, nextYear, firstChapterId }: Hero
         </m.div>
         <div className="flex flex-col gap-4 text-center">
           <m.p {...riseIn(1)} className="text-body-lg text-label-alternative">
-            {name}님의 원석은
+            {name ? `${name}님의 원석은` : '나의 원석은'}
           </m.p>
           <m.h1 {...riseIn(2)} className="text-display text-balance">
-            {stone.name}이에요
+            {gem ? `${gem.title}이에요` : '나의 사주 결과'}
           </m.h1>
-          <m.p {...riseIn(3)} className="text-body-lg text-label-alternative">
-            {stone.summary}
-          </m.p>
+          {gem && (
+            <m.p {...riseIn(3)} className="text-body-lg text-label-alternative">
+              {gem.summary}
+            </m.p>
+          )}
         </div>
       </div>
 
