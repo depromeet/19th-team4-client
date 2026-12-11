@@ -2,32 +2,56 @@ import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
-type ButtonVariant = 'primary' | 'ghost';
+type ButtonVariant = 'main' | 'sub';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** primary: 아이보리 배경의 주요 CTA (Figma `btn`, `cta`) / ghost: 배경 없는 보조 액션 (Figma `cta-skip`) */
+  /** main: 주요 CTA (Figma Bottom CTA `Main button`) / sub: 그 아래 글자 버튼 (`Sub button`) */
   variant?: ButtonVariant;
+  /** Loading 상태: 누를 수 없고 글자 대신 스피너를 보여준다 */
+  loading?: boolean;
 };
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  primary: 'bg-ivory text-ink disabled:opacity-40',
-  ghost: 'text-cream/60 disabled:opacity-40',
+  main: 'h-14 rounded-16 bg-primary-normal px-7 text-label-inverse active:bg-primary-pressed disabled:bg-primary-disabled disabled:text-label-disabled',
+  sub: 'h-10 text-label-alternative disabled:text-label-disabled',
 };
 
-/**
- * 화면 하단 등에 쓰는 가득 찬 폭의 버튼.
- * 좌우 24px 여백은 MobileShell 이 담당하므로 버튼 자체는 부모 폭을 그대로 채운다.
- */
-export function Button({ variant = 'primary', type = 'button', className, ...props }: ButtonProps) {
+/** 화면 폭을 채우는 버튼 (Figma `Bottom CTA`). 좌우 24px 여백은 MobileShell 이 담당한다. */
+export function Button({
+  variant = 'main',
+  loading = false,
+  type = 'button',
+  className,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
   return (
     <button
       type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        'flex w-full items-center justify-center overflow-hidden rounded-2xl px-7 py-4 text-base leading-normal font-semibold whitespace-nowrap transition-opacity active:opacity-80 disabled:cursor-not-allowed',
+        'flex w-full items-center justify-center overflow-hidden text-title-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed',
         VARIANT_CLASS[variant],
+        // Loading 은 Enabled 색을 유지한다.
+        loading && 'disabled:bg-primary-normal',
         className,
       )}
       {...props}
-    />
+    >
+      {loading ? (
+        <>
+          <span
+            aria-hidden
+            className="size-5.5 animate-spin rounded-full border-2 border-label-inverse/20 border-t-label-inverse motion-reduce:animate-none"
+          />
+          {/* 스피너만 보이는 동안에도 버튼 이름은 남긴다. */}
+          <span className="sr-only">{children}</span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
   );
 }

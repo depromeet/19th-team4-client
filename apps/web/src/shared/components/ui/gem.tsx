@@ -27,7 +27,7 @@ export function Gem({ width = 200, className }: GemProps) {
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- 정적 원석 이미지 */}
       <img
-        src="/images/gem/gem.png"
+        src="/images/gem/gem.webp"
         alt=""
         className="absolute max-w-none"
         style={{ left: '9.091%', top: '5.222%', width: '81.818%', height: '89.557%' }}

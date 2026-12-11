@@ -10,19 +10,14 @@ type FieldProps = {
   className?: string;
 };
 
-/** 입력 칸 위에 라벨을 붙이는 묶음 (Figma `Field / 이름`, `Field / 생년월일`, `Field / 성별`) */
+/** 입력 칸 위에 라벨을 붙이는 묶음 (Figma `Text Field` 의 Label) */
 export function Field({ label, htmlFor, children, className }: FieldProps) {
-  const labelClass = 'text-sm leading-[1.2] font-semibold text-cream/45';
-
+  const Label = htmlFor ? 'label' : 'p';
   return (
     <div className={cn('flex w-full flex-col gap-2', className)}>
-      {htmlFor ? (
-        <label htmlFor={htmlFor} className={labelClass}>
-          {label}
-        </label>
-      ) : (
-        <p className={labelClass}>{label}</p>
-      )}
+      <Label htmlFor={htmlFor} className="text-body-md-strong text-label-assistive">
+        {label}
+      </Label>
       {children}
     </div>
   );

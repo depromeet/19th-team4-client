@@ -13,7 +13,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
     <span className={cn('relative inline-flex size-4.5 shrink-0', className)}>
       <input
         type="checkbox"
-        className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[3px] border border-white/35 checked:border-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+        className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[3px] border border-common-white/35 checked:border-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label-strong"
         {...props}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘 */}
