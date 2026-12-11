@@ -1,7 +1,5 @@
 import * as m from 'motion/react-m';
-import Image from 'next/image';
 
-import sparkle from '@/shared/assets/sparkle.svg';
 import { EASE_OUT } from '@/shared/utils/motion';
 
 /** Figma 402px 프레임 기준 반짝이 위치(%)와 크기(px) */
@@ -23,7 +21,16 @@ export function Sparkles({ motion = 'pulse' }: SparklesProps) {
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {SPARKLES.map(({ left, top, size }, index) => {
         const position = { left: `${left}%`, top: `${top}%` };
-        const image = <Image src={sparkle} alt="" width={size} height={size} className="block" />;
+        const image = (
+          // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘
+          <img
+            src="/images/icons/sparkle.svg"
+            alt=""
+            width={size}
+            height={size}
+            className="block"
+          />
+        );
 
         if (motion === 'pulse') {
           return (
