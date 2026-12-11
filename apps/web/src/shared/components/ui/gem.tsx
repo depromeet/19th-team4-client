@@ -1,8 +1,8 @@
 import { cn } from '@/shared/utils/cn';
 
 type GemProps = {
-  /** 렌더링 폭(px). 높이는 디자인 비율(200:172.7)로 맞춘다 */
-  width?: number;
+  /** 렌더링 폭(px 또는 CSS 길이). 높이는 디자인 비율(200:172.7)로 맞춘다 */
+  width?: number | string;
   className?: string;
 };
 
@@ -27,7 +27,7 @@ export function Gem({ width = 200, className }: GemProps) {
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- 정적 원석 이미지 */}
       <img
-        src="/images/gem/gem.png"
+        src="/images/gem/gem.webp"
         alt=""
         className="absolute max-w-none"
         style={{ left: '9.091%', top: '5.222%', width: '81.818%', height: '89.557%' }}

@@ -36,6 +36,7 @@ Next.js(App Router) 웹과 React Native(Expo) 앱을 함께 관리하는 pnpm �
 └─ packages
    ├─ eslint-config           # @moun/eslint-config  (base / next / expo)
    ├─ typescript-config       # @moun/typescript-config
+   ├─ api                     # @moun/api (OpenAPI → orval 로 만든 react-query 훅·타입·MSW 목)
    ├─ tailwind-config         # @moun/tailwind-config (웹/앱 공용 디자인 토큰 theme.css)
    └─ shared                  # @moun/shared (플랫폼 무관 utils / types)
 ```
@@ -81,6 +82,18 @@ pnpm --filter web exec playwright install
 - 공통 버전(React, TypeScript, ESLint, Vitest, Tailwind 등)은 `pnpm-workspace.yaml` 의 `catalog` 에서 관리하고, 각 `package.json` 에서는 `"catalog:"` 로 참조합니다.
 - 앱(Expo)에 패키지를 추가할 때는 SDK 호환 버전을 받기 위해 `apps/mobile` 에서 `npx expo install <package>` 를 사용합니다.
 - `packages/shared` 는 빌드 없이 TS 소스를 그대로 export 합니다. 웹은 `next.config.ts` 의 `transpilePackages` 로, 앱은 Metro 가 직접 변환합니다.
+
+## API (`packages/api`)
+
+백엔드 구현 전이라 프론트엔드가 `packages/api/openapi.yaml` 에 REST 계약을 먼저 정의하고, [orval](https://orval.dev) 로 react-query 훅·타입·MSW 핸들러를 생성합니다.
+
+```bash
+pnpm --filter @moun/api codegen   # openapi.yaml → src/__generated__
+```
+
+- 응답 예시(`example`)가 그대로 목 데이터가 되고, 상태가 필요한 API 는 `src/mocks/handlers.ts` 에서 직접 다룹니다. 모든 목 응답은 400–600ms 지연됩니다.
+- 웹은 브라우저의 MSW 워커가 응답합니다. 개발 서버는 `NEXT_PUBLIC_API_BASE_URL` 이 없으면 자동으로 켜고(`NEXT_PUBLIC_API_MOCKING=disabled` 로 끔), 프로덕션 빌드는 `NEXT_PUBLIC_API_MOCKING=enabled` 일 때만 켭니다. Playwright 는 목을 켠 채로 실행합니다.
+- 예시 데이터: 사주 결과 `reading-1`, 개운 미션 `mission-1`. 그 밖의 id 는 404 로 응답하고, 목 상태는 탭의 sessionStorage 에 남아 새로고침해도 이어집니다.
 
 ## 주의 사항
 

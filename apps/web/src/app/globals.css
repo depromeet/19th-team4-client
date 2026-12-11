@@ -3,26 +3,21 @@
 /* 웹/앱 공용 디자인 토큰 */
 @import '@moun/tailwind-config/theme.css';
 
-:root {
-  /* 디자인은 라이트/다크 구분 없이 검정 바탕 */
-  --background: var(--color-surface);
-  --foreground: var(--color-cream);
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-pretendard);
-  --font-mono: var(--font-geist-mono);
 }
 
-/* 공통 컴포넌트 색 (Figma 12/6-핸드오프): 주요 버튼·선택 상태 배경(아이보리), 그 위 텍스트(잉크), 입력 칸 배경 */
-@theme {
-  --color-ivory: #e6e3de;
-  --color-ink: #111114;
-  --color-field: #191919;
+/* 디자인은 라이트/다크 구분 없이 검정 바탕이고, 글자는 따로 정하지 않으면 제목색(label-strong)이다. */
+body {
+  background: var(--color-background-normal);
+  color: var(--color-label-strong);
+  /* 한글은 어절 단위로 줄바꿈한다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 
-  /* 온보딩에서 새 입력칸이 위에 쌓일 때 */
+@theme {
+  /* 온보딩에서 새 입력칸·토스트가 위에서 내려오며 나타날 때 */
   --animate-field-in: field-in 0.4s ease-out;
 
   @keyframes field-in {
@@ -35,53 +30,4 @@
       transform: translateY(0);
     }
   }
-}
-
-/*
- * 디자인 시스템 토큰 (Figma '개발 핸드오프 (시스템 적용안)' 변수).
- * 예) text-label-strong, bg-surface-card, bg-primary-normal, text-headline
- */
-@theme {
-  --color-label-strong: #f6f3ee;
-  --color-label-normal: rgb(246 243 238 / 0.85);
-  --color-label-alternative: rgb(246 243 238 / 0.6);
-  --color-label-assistive: rgb(246 243 238 / 0.4);
-  --color-label-disabled: rgb(246 243 238 / 0.3);
-  --color-label-inverse: #15161a;
-
-  --color-surface-card: rgb(255 255 255 / 0.06);
-  --color-surface-card-strong: rgb(255 255 255 / 0.08);
-  --color-surface-field: #191919;
-  --color-surface-selected: #ebecee;
-  --color-surface-elevated: #1e1e22;
-
-  --color-primary-normal: #ebecee;
-  --color-primary-disabled: #141414;
-
-  --color-status-negative: #ff7a6e;
-
-  /* 타이포그래피: 자간은 Figma 기준 -1% (Headline 은 -2%) */
-  --text-headline: 24px;
-  --text-headline--line-height: 34px;
-  --text-headline--letter-spacing: -0.02em;
-  --text-title-sm: 16px;
-  --text-title-sm--line-height: 24px;
-  --text-title-sm--letter-spacing: -0.01em;
-  --text-body-lg: 15px;
-  --text-body-lg--line-height: 22px;
-  --text-body-lg--letter-spacing: -0.01em;
-  --text-body-md: 14px;
-  --text-body-md--line-height: 20px;
-  --text-body-md--letter-spacing: -0.01em;
-  --text-body-sm: 13px;
-  --text-body-sm--line-height: 18px;
-  --text-body-sm--letter-spacing: -0.01em;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-caption--letter-spacing: -0.01em;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
 }

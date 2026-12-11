@@ -1,3 +1,5 @@
+import type { Route } from 'next';
+import Link from 'next/link';
 import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '@/shared/utils/cn';
@@ -18,19 +20,36 @@ const ICON_SRC: Record<IconButtonIcon, string> = {
   mypage: '/images/icons/person.svg',
 };
 
-/** 헤더 좌우에 놓는 44px 원형 아이콘 버튼 (Figma `CircleButton`, `btn-back`, `btn-close` 등) */
+const ICON_BUTTON_CLASS =
+  'flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-card-strong transition-colors active:bg-surface-selected disabled:cursor-not-allowed disabled:*:opacity-30';
+
+function Icon({ icon }: { icon: IconButtonIcon }) {
+  // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘
+  return <img src={ICON_SRC[icon]} alt="" width={24} height={24} />;
+}
+
+/** 44px 원형 아이콘 버튼 (Figma `Icon Button`: Default, Pressed, Disabled) */
 export function IconButton({ icon, type = 'button', className, ...props }: IconButtonProps) {
   return (
-    <button
-      type={type}
-      className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-full bg-white/8 transition-colors active:bg-white/16',
-        className,
-      )}
-      {...props}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘 */}
-      <img src={ICON_SRC[icon]} alt="" aria-hidden width={24} height={24} className="size-6" />
+    <button type={type} className={cn(ICON_BUTTON_CLASS, className)} {...props}>
+      <Icon icon={icon} />
     </button>
+  );
+}
+
+/** 다른 화면으로 가는 아이콘 버튼 (모양은 IconButton 과 같다) */
+export function IconLink({
+  icon,
+  href,
+  'aria-label': label,
+}: {
+  icon: IconButtonIcon;
+  href: Route;
+  'aria-label': string;
+}) {
+  return (
+    <Link href={href} aria-label={label} className={ICON_BUTTON_CLASS}>
+      <Icon icon={icon} />
+    </Link>
   );
 }

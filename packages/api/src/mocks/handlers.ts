@@ -1,0 +1,319 @@
+import { delay, http, HttpResponse } from 'msw';
+
+import { getGetHealthMockHandler } from '../__generated__/health/health.msw';
+import {
+  getGetMeResponseMock,
+  getGetNotificationSettingsResponseMock,
+} from '../__generated__/me/me.msw';
+import { getGetMissionResponseMock } from '../__generated__/missions/missions.msw';
+import { getGetSajuReadingResponseSajuResultMock } from '../__generated__/saju/saju.msw';
+import { getListWishSuggestionsResponseMock } from '../__generated__/wishes/wishes.msw';
+import type {
+  CreateMissionRecordRequest,
+  CreateSajuReadingRequest,
+  Mission,
+  MissionRecord,
+  NotificationSettings,
+  SajuReading,
+  SajuResult,
+  UpdateNotificationSettingsRequest,
+} from '../__generated__/model';
+
+/**
+ * 상태가 필요한 API 의 목 핸들러.
+ * - 예시 id(MOCK_IDS)는 처음부터 있고, 그 밖의 모르는 id 는 404 로 응답한다.
+ * - 브라우저에서는 상태를 sessionStorage 에 두어 새로고침해도 이어진다. (Node 테스트는 메모리)
+ */
+export const MOCK_IDS = {
+  /** 완료된 예시 사주 분석 */
+  reading: 'reading-1',
+  /** 분석에 실패한 예시 */
+  readingFailed: 'reading-failed',
+  /** 오늘의 개운 미션 예시 */
+  mission: 'mission-1',
+} as const;
+
+/** 분석이 끝나기까지 걸리는 시간 */
+export const MOCK_ANALYSIS_MS = 3_000;
+
+const latency = () => delay(400 + Math.round(Math.random() * 200));
+
+function problem(status: number, code: string, detail: string) {
+  return HttpResponse.json(
+    { type: 'about:blank', title: code, status, code, detail },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+// ── 상태 ──────────────────────────────────────────────────
+type StoredReading = { request: CreateSajuReadingRequest; createdAt: number };
+type MockState = {
+  seq: number;
+  /** 로그아웃·탈퇴하면 false. 이후 내 정보 API 는 401 로 응답한다. */
+  signedIn: boolean;
+  readings: Record<string, StoredReading>;
+  missions: Record<string, Mission>;
+  notificationSettings: NotificationSettings;
+};
+
+const STORAGE_KEY = 'mock-api-state';
+
+const initialState = (): MockState => ({
+  seq: 1,
+  signedIn: true,
+  readings: {},
+  missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
+  notificationSettings: getGetNotificationSettingsResponseMock(),
+});
+
+function storage(): Storage | undefined {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+let memory: MockState | undefined;
+
+function load(): MockState {
+  if (memory) return memory;
+  try {
+    const raw = storage()?.getItem(STORAGE_KEY);
+    memory = raw ? (JSON.parse(raw) as MockState) : initialState();
+  } catch {
+    memory = initialState();
+  }
+  return memory;
+}
+
+function save() {
+  try {
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(memory));
+  } catch {
+    // 저장하지 못해도 이번 페이지 동안은 메모리 상태로 동작한다.
+  }
+}
+
+/** 테스트마다 처음 상태로 되돌린다. */
+export function resetMockState() {
+  memory = initialState();
+  save();
+}
+
+// ── 사주 분석 ──────────────────────────────────────────────
+/** 예시 결과 안의 이름(하늘)을 요청한 이름으로 바꾼다. 문자열 필드만 바꾸므로 특수문자에도 안전하다. */
+function personalize<T>(value: T, name: string): T {
+  if (typeof value === 'string') return value.replaceAll('하늘', () => name) as T;
+  if (Array.isArray(value)) return value.map((item) => personalize(item, name)) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, personalize(item, name)]),
+    ) as T;
+  }
+  return value;
+}
+
+function readingOf(id: string): SajuReading | undefined {
+  if (id === MOCK_IDS.readingFailed) {
+    return { id, status: 'FAILED', name: '하늘', topic: null, result: null };
+  }
+  const { readings } = load();
+  const created = Object.hasOwn(readings, id) ? readings[id] : undefined;
+  if (!created && id !== MOCK_IDS.reading) return undefined;
+  const name = created?.request.name ?? '하늘';
+  const topic = created ? created.request.topic : 'CAREER';
+  if (created && Date.now() - created.createdAt < MOCK_ANALYSIS_MS) {
+    return { id, status: 'ANALYZING', name, topic, result: null };
+  }
+  const result: SajuResult = personalize(getGetSajuReadingResponseSajuResultMock(), name);
+  return { id, status: 'COMPLETED', name, topic, result };
+}
+
+const sajuHandlers = [
+  http.post<never, CreateSajuReadingRequest>('*/api/v1/saju-readings', async ({ request }) => {
+    await latency();
+    const body = await request.json();
+    if (!body?.name?.trim() || !body.birth?.date) {
+      return problem(400, 'INVALID_PROFILE', '이름과 생년월일을 확인해 주세요.');
+    }
+    const state = load();
+    const id = `reading-new-${Date.now().toString(36)}-${state.seq++}`;
+    state.readings[id] = { request: body, createdAt: Date.now() };
+    save();
+    return HttpResponse.json({ id, status: 'ANALYZING' }, { status: 202 });
+  }),
+  http.get<{ readingId: string }>('*/api/v1/saju-readings/:readingId', async ({ params }) => {
+    await latency();
+    const reading = readingOf(params.readingId);
+    if (!reading) return problem(404, 'READING_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+    return HttpResponse.json(reading);
+  }),
+];
+
+// ── 소원 추천 ──────────────────────────────────────────────
+const wishHandlers = [
+  http.get<{ readingId: string }>(
+    '*/api/v1/saju-readings/:readingId/wish-suggestions',
+    async ({ params }) => {
+      await latency();
+      const reading = readingOf(params.readingId);
+      if (!reading) return problem(404, 'READING_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+      if (reading.status !== 'COMPLETED') {
+        return problem(
+          409,
+          'READING_NOT_COMPLETED',
+          '사주 분석이 끝난 뒤에 소원을 추천할 수 있어요.',
+        );
+      }
+      return HttpResponse.json({
+        ...getListWishSuggestionsResponseMock(),
+        readingName: reading.name,
+      });
+    },
+  ),
+];
+
+// ── 개운 미션 ──────────────────────────────────────────────
+const REROLL_POOL: Omit<Mission, 'id' | 'towerId' | 'rerollsRemaining' | 'completed'>[] = [
+  {
+    element: 'FIRE',
+    title: '빨간 펜으로 오늘 할 일 한 줄 적기',
+    durationMinutes: 1,
+    recommendedTime: 'AFTERNOON',
+    reason:
+      '빨강은 火의 기운을 깨우는 색이에요. 한낮(火의 시간)에 쓰면 미뤄둔 일을 꺼낼 힘이 붙어요.',
+    wishConnection: '적어 둔 한 줄이, 준비한 걸 먼저 꺼내 보이는 연습이 돼요.',
+    illustrationUrl: null,
+  },
+];
+
+const unauthorized = () => problem(401, 'UNAUTHORIZED', '다시 로그인해 주세요.');
+
+/** 등록된 미션만 찾는다. (상속된 객체 속성 이름과 겹치는 id 를 무시) */
+const findMission = (state: MockState, id: string) =>
+  Object.hasOwn(state.missions, id) ? state.missions[id] : undefined;
+
+const missionCompleted = () => problem(409, 'MISSION_COMPLETED', '이미 실천한 미션이에요.');
+const notFoundMission = () => problem(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+
+const missionHandlers = [
+  http.get<{ missionId: string }>('*/api/v1/missions/:missionId', async ({ params }) => {
+    await latency();
+    const state = load();
+    if (!state.signedIn) return unauthorized();
+    const mission = findMission(state, params.missionId);
+    return mission ? HttpResponse.json(mission) : notFoundMission();
+  }),
+  http.post<{ missionId: string }>('*/api/v1/missions/:missionId/rerolls', async ({ params }) => {
+    await latency();
+    const state = load();
+    if (!state.signedIn) return unauthorized();
+    const mission = findMission(state, params.missionId);
+    if (!mission) return notFoundMission();
+    if (mission.completed) return missionCompleted();
+    if (mission.rerollsRemaining <= 0) {
+      return problem(409, 'REROLL_LIMIT_REACHED', '오늘은 더 다시 뽑을 수 없어요.');
+    }
+    const next: Mission = {
+      ...REROLL_POOL[(state.seq - 1) % REROLL_POOL.length]!,
+      id: `mission-reroll-${state.seq++}`,
+      towerId: mission.towerId,
+      rerollsRemaining: mission.rerollsRemaining - 1,
+      completed: false,
+    };
+    // 다시 뽑은 미션이 기존 미션을 대체한다. 이전 id 는 더 이상 쓸 수 없다.
+    delete state.missions[mission.id];
+    state.missions[next.id] = next;
+    save();
+    return HttpResponse.json(next, { status: 201 });
+  }),
+  http.post<{ missionId: string }, CreateMissionRecordRequest>(
+    '*/api/v1/missions/:missionId/records',
+    async ({ params, request }) => {
+      await latency();
+      const { memo } = await request.json();
+      const state = load();
+      if (!state.signedIn) return unauthorized();
+      const mission = findMission(state, params.missionId);
+      if (!mission) return notFoundMission();
+      // 글자 수는 API 계약과 같이 코드 포인트로 센다.
+      if (
+        memo !== null &&
+        (typeof memo !== 'string' || !memo.trim() || Array.from(memo).length > 50)
+      ) {
+        return problem(400, 'INVALID_MEMO', '기록은 1–50자로 남겨 주세요.');
+      }
+      if (mission.completed) return missionCompleted();
+      mission.completed = true;
+      save();
+      const record: MissionRecord = {
+        id: `record-${mission.id}`,
+        missionId: mission.id,
+        towerId: mission.towerId,
+        stoneId: `stone-${mission.id}`,
+        memo,
+      };
+      return HttpResponse.json(record, { status: 201 });
+    },
+  ),
+];
+
+// ── 내 정보 ────────────────────────────────────────────────
+const meHandlers = [
+  http.get('*/api/v1/me', async () => {
+    await latency();
+    return load().signedIn ? HttpResponse.json(getGetMeResponseMock()) : unauthorized();
+  }),
+  http.delete('*/api/v1/me', async () => {
+    await latency();
+    const state = load();
+    if (!state.signedIn) return unauthorized();
+    // 탈퇴하면 이 계정의 목 데이터도 지운다.
+    memory = { ...initialState(), signedIn: false };
+    save();
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.get('*/api/v1/me/notification-settings', async () => {
+    await latency();
+    const state = load();
+    return state.signedIn ? HttpResponse.json(state.notificationSettings) : unauthorized();
+  }),
+  http.patch<never, UpdateNotificationSettingsRequest>(
+    '*/api/v1/me/notification-settings',
+    async ({ request }) => {
+      await latency();
+      const state = load();
+      if (!state.signedIn) return unauthorized();
+      const patch = await request.json();
+      const entries = Object.entries(patch ?? {});
+      const valid =
+        entries.length > 0 &&
+        entries.every(
+          ([key, value]) => key in state.notificationSettings && typeof value === 'boolean',
+        );
+      if (!valid) return problem(400, 'INVALID_SETTINGS', '알림 설정 값을 확인해 주세요.');
+      state.notificationSettings = { ...state.notificationSettings, ...patch };
+      save();
+      return HttpResponse.json(state.notificationSettings);
+    },
+  ),
+];
+
+const authHandlers = [
+  http.post('*/api/v1/auth/logout', async () => {
+    await latency();
+    load().signedIn = false;
+    save();
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
+export const handlers = [
+  getGetHealthMockHandler(),
+  ...sajuHandlers,
+  ...wishHandlers,
+  ...missionHandlers,
+  ...meHandlers,
+  ...authHandlers,
+];

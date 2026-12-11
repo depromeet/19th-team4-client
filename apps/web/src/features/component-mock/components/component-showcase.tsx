@@ -48,7 +48,7 @@ export function ComponentShowcase() {
     <main className="flex flex-1 flex-col gap-10 py-4 pb-10">
       <header className="flex items-center justify-between">
         <IconButton icon="back" aria-label="홈으로" onClick={() => router.push('/')} />
-        <h1 className="text-lg font-semibold">공통 컴포넌트 Mock</h1>
+        <h1 className="text-title-md">공통 컴포넌트 Mock</h1>
         <span className="size-11" aria-hidden />
       </header>
 
@@ -74,9 +74,9 @@ export function ComponentShowcase() {
 
       <Section title="Button">
         <div className="flex flex-col gap-3">
-          <Button onClick={() => setLastAction('Button: primary')}>다음</Button>
+          <Button onClick={() => setLastAction('Button: main')}>다음</Button>
           <Button disabled>비활성 (disabled)</Button>
-          <Button variant="ghost" onClick={() => setLastAction('Button: ghost')}>
+          <Button variant="sub" onClick={() => setLastAction('Button: sub')}>
             기록 없이 돌 받기
           </Button>
         </div>
@@ -93,7 +93,7 @@ export function ComponentShowcase() {
               onChange={(event) => setBirth(event.target.value)}
               trailing={
                 <SegmentedControl
-                  size="sm"
+                  variant="segment"
                   aria-label="양력 음력"
                   options={CALENDAR_OPTIONS}
                   value={calendar}
@@ -124,11 +124,11 @@ export function ComponentShowcase() {
 
       <Section title="Checkbox · Switch">
         <div className="flex flex-col gap-4">
-          <label className="flex cursor-pointer items-center gap-3 text-sm">
+          <label className="flex cursor-pointer items-center gap-3 text-body-md">
             <Checkbox checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
             서비스 이용약관 동의 (필수)
           </label>
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between text-body-md">
             <span id="mock-notification">알림 받기</span>
             <Switch
               aria-labelledby="mock-notification"
@@ -140,7 +140,7 @@ export function ComponentShowcase() {
       </Section>
 
       <Section title="현재 상태">
-        <pre className="overflow-x-auto rounded-2xl bg-field p-4 text-xs leading-relaxed text-cream/70">
+        <pre className="overflow-x-auto rounded-16 bg-surface-field p-4 text-body-sm text-label-alternative">
           {JSON.stringify(
             { name, birth, calendar, gender, agreed, notification, lastAction },
             null,
@@ -155,7 +155,9 @@ export function ComponentShowcase() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xs font-semibold tracking-wide text-cream/45 uppercase">{title}</h2>
+      <h2 className="text-body-sm font-semibold tracking-wide text-label-assistive uppercase">
+        {title}
+      </h2>
       {children}
     </section>
   );

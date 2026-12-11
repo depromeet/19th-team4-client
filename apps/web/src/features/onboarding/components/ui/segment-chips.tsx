@@ -29,7 +29,7 @@ export function SegmentChips<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               'rounded-full px-2.5 py-1.5 text-xs leading-[1.2] font-semibold tracking-[0.12px] whitespace-nowrap transition-colors',
-              selected ? 'bg-surface-selected text-label-inverse' : 'bg-white/7 text-cream/50',
+              selected ? 'bg-surface-selected text-label-inverse' : 'bg-white/7 text-cream-100/50',
             )}
           >
             {option.label}

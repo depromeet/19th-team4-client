@@ -1,0 +1,41 @@
+import { ApiError } from '@moun/api';
+import { QueryCache, QueryClient } from '@tanstack/react-query';
+
+/** 4xx 는 다시 보내도 결과가 같으므로 재시도하지 않는다. */
+function shouldRetry(failureCount: number, error: unknown) {
+  if (error instanceof ApiError && error.status < 500) return false;
+  return failureCount < 2;
+}
+
+function createQueryClient() {
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      // 세션이 끝났으면(401) 화면에 남은 이전 계정의 데이터를 지워, 로그인 안내가 보이게 한다.
+      // (Suspense 쿼리는 캐시가 있으면 백그라운드 실패를 오류로 던지지 않는다.)
+      onError: (error, query) => {
+        if (error instanceof ApiError && error.status === 401 && query.state.data !== undefined) {
+          void client.resetQueries({ queryKey: query.queryKey, exact: true });
+        }
+      },
+    }),
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        retry: shouldRetry,
+        // 웹뷰는 앱 전환마다 focus 이벤트가 와서 불필요한 재요청이 생긴다.
+        refetchOnWindowFocus: false,
+      },
+      mutations: { retry: false },
+    },
+  });
+  return client;
+}
+
+let browserQueryClient: QueryClient | undefined;
+
+/** 서버 렌더는 요청마다 새로 만들고, 브라우저에서는 하나를 계속 쓴다. */
+export function getQueryClient() {
+  if (typeof window === 'undefined') return createQueryClient();
+  browserQueryClient ??= createQueryClient();
+  return browserQueryClient;
+}

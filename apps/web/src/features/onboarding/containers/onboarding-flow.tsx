@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, type FormEvent, type ReactNode } from 'react';
 
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
-import { isOffline, requestSajuAnalysis } from '@/features/onboarding/api';
+import { updateFlowDraft } from '@/shared/stores/flow-draft';
+import { isOffline } from '@/features/onboarding/api';
 import { ConcernField } from '@/features/onboarding/components/concern-field';
 import { BirthDateField } from '@/features/onboarding/components/fields/birth-date-field';
 import { BirthTimeField } from '@/features/onboarding/components/fields/birth-time-field';
@@ -21,6 +22,7 @@ import {
   type OnboardingStep,
 } from '@/features/onboarding/constants';
 import { useToast } from '@/features/onboarding/hooks/use-toast';
+import { getAnalyzingHref, toFlowProfile } from '@/features/onboarding/utils/flow-profile';
 import {
   hasAgreedRequiredTerms,
   isStepComplete,
@@ -55,7 +57,7 @@ const STACKED_FIELDS: Record<Exclude<OnboardingStep, 'concern'>, readonly Stacke
 };
 
 function getStepHref(step: OnboardingStep) {
-  return step === ONBOARDING_STEPS[0] ? '/onboarding' : `/onboarding?step=${step}`;
+  return step === ONBOARDING_STEPS[0] ? '/onboarding' : (`/onboarding?step=${step}` as const);
 }
 
 export function OnboardingFlow() {
@@ -63,7 +65,6 @@ export function OnboardingFlow() {
   const searchParams = useSearchParams();
   const { form, updateForm } = useOnboardingForm();
   const { toastMessage, showToast } = useToast();
-  const [isRequesting, setIsRequesting] = useState(false);
 
   const hasAgreed = hasAgreedRequiredTerms(form.agreements);
   const requestedStep = parseOnboardingStep(searchParams.get('step'));
@@ -85,27 +86,26 @@ export function OnboardingFlow() {
     return null;
   }
 
-  // 사주 분석을 요청하고 로딩 화면으로 이동한다. 실패하면 화면과 입력값을 그대로 두고 Toast 로 알린다
-  const requestAnalysis = async (concern: typeof form.concern) => {
+  // 입력값을 흐름 초안에 넣고 사주 분석 로딩 화면으로 이동한다. (분석 요청과 실패 안내는 그 화면이 맡는다)
+  const requestAnalysis = (concern: typeof form.concern) => {
     if (isOffline()) {
       showToast(TOAST_MESSAGES.offline);
       return;
     }
 
-    setIsRequesting(true);
-    try {
-      await requestSajuAnalysis({ ...form, concern });
-      router.push('/analyzing');
-    } catch {
+    const profile = toFlowProfile({ ...form, concern });
+    if (!profile) {
       showToast(TOAST_MESSAGES.analysisRequestFailed);
-    } finally {
-      setIsRequesting(false);
+      return;
     }
+
+    updateFlowDraft({ profile, readingId: undefined });
+    router.push(getAnalyzingHref(concern));
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canProceed || isRequesting) {
+    if (!canProceed) {
       return;
     }
 
@@ -113,13 +113,13 @@ export function OnboardingFlow() {
     if (nextStep) {
       router.push(getStepHref(nextStep));
     } else {
-      void requestAnalysis(form.concern);
+      requestAnalysis(form.concern);
     }
   };
 
   const handleSkipConcern = () => {
     updateForm({ concern: null });
-    void requestAnalysis(null);
+    requestAnalysis(null);
   };
 
   const renderField = (field: StackedField): ReactNode => {
@@ -191,11 +191,11 @@ export function OnboardingFlow() {
       </div>
 
       <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
-        <CtaButton type="submit" disabled={!canProceed} loading={isRequesting}>
+        <CtaButton type="submit" disabled={!canProceed}>
           다음
         </CtaButton>
         {step === 'concern' && (
-          <CtaButton variant="sub" disabled={isRequesting} onClick={handleSkipConcern}>
+          <CtaButton variant="sub" onClick={handleSkipConcern}>
             건너뛰기
           </CtaButton>
         )}
