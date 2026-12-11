@@ -18,7 +18,13 @@ import type {
   SajuResult,
   UpdateNotificationSettingsRequest,
 } from '../__generated__/model';
-import type { SajuAnalysisRequest, SajuAnalysisResponse } from '../server/__generated__/model';
+import type {
+  CompleteMissionRequest,
+  DailyMissionResponse,
+  SajuAnalysisRequest,
+  SajuAnalysisResponse,
+  StoneResponse,
+} from '../server/__generated__/model';
 import { sajuResult } from './saju-result';
 import { apiProblem, apiResponse } from './server-response';
 
@@ -57,16 +63,38 @@ type MockState = {
   readings: Record<string, StoredReading>;
   analysisStartedAt: Record<string, number>;
   missions: Record<string, Mission>;
+  todayMission: DailyMissionResponse;
+  receivedStone?: StoneResponse;
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state-v2';
+const STORAGE_KEY = 'mock-api-state-v3';
+
+function initialTodayMission(): DailyMissionResponse {
+  const fixture = getGetMissionResponseMock();
+  return {
+    id: 1,
+    name: fixture.title,
+    missionDate: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }),
+    status: 'ASSIGNED',
+    drawNo: 1,
+    remainingRedraws: 1,
+    element: fixture.element,
+    description: '책상 위에 초록색 물건을 하나 올려두세요.',
+    durationMinutes: fixture.durationMinutes,
+    recommendedTime: '오전 추천',
+    illustrationUrl: fixture.illustrationUrl,
+    sajuReason: fixture.reason,
+    wishReason: fixture.wishConnection,
+  };
+}
 
 const initialState = (): MockState => ({
   seq: 1,
   signedIn: true,
   readings: {},
   analysisStartedAt: {},
+  todayMission: initialTodayMission(),
   missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
   notificationSettings: getGetNotificationSettingsResponseMock(),
 });
@@ -322,6 +350,76 @@ const missionHandlers = [
   ),
 ];
 
+const todayMissionHandlers = [
+  http.get('/daily-missions/today', async () => {
+    await latency();
+    const state = load();
+    return state.signedIn
+      ? apiResponse(state.todayMission)
+      : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+  }),
+  http.post<{ id: string }>('/daily-missions/:id/redraw', async ({ params }) => {
+    await latency();
+    const state = load();
+    const mission = state.todayMission;
+    if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    if (params.id === '1' && mission.drawNo === 2) return apiResponse(mission);
+    if (String(mission.id) !== params.id)
+      return apiProblem(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+    if (mission.remainingRedraws === 0 || mission.status !== 'ASSIGNED') {
+      return apiProblem(409, 'MISSION_REDRAW_NOT_ALLOWED', '미션을 다시 뽑을 수 없어요.');
+    }
+    const next: DailyMissionResponse = {
+      ...mission,
+      id: 2,
+      name: '빨간 펜으로 오늘 할 일 한 줄 적기',
+      description: '오늘 할 일 하나를 빨간 펜으로 적어보세요.',
+      drawNo: 2,
+      remainingRedraws: 0,
+      element: 'FIRE',
+      durationMinutes: 1,
+      recommendedTime: '오후 추천',
+      sajuReason: '붉은 색으로 부족한 불의 기운을 채울 수 있어요.',
+      wishReason: '적어 둔 한 줄을 먼저 실천해 봐요.',
+    };
+    state.todayMission = next;
+    save();
+    return apiResponse(next);
+  }),
+  http.post<{ id: string }, CompleteMissionRequest>(
+    '/daily-missions/:id/complete',
+    async ({ params, request }) => {
+      await latency();
+      const state = load();
+      const mission = state.todayMission;
+      if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+      if (String(mission.id) !== params.id)
+        return apiProblem(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+      if (state.receivedStone) return apiResponse(state.receivedStone);
+      const { record } = await request.json();
+      if (
+        record != null &&
+        (typeof record !== 'string' || !record.trim() || Array.from(record).length > 50)
+      ) {
+        return apiProblem(400, 'INVALID_INPUT', '기록은 1–50자로 남겨 주세요.');
+      }
+      const stone: StoneResponse = {
+        id: 100 + mission.id,
+        wishId: 1,
+        type: 'MISSION',
+        status: 'RECEIVED',
+        element: mission.element,
+        stoneDate: mission.missionDate,
+        dailyMissionId: mission.id,
+      };
+      state.todayMission = { ...mission, status: 'COMPLETED' };
+      state.receivedStone = stone;
+      save();
+      return apiResponse(stone);
+    },
+  ),
+];
+
 // ── 내 정보 ────────────────────────────────────────────────
 const meHandlers = [
   http.get('*/api/v1/me', async () => {
@@ -378,6 +476,7 @@ export const handlers = [
   ...publicSajuHandlers,
   ...wishHandlers,
   ...missionHandlers,
+  ...todayMissionHandlers,
   ...meHandlers,
   ...authHandlers,
 ];

@@ -2,11 +2,10 @@
 
 import {
   ApiError,
-  getGetMissionQueryKey,
-  type Mission,
-  useCreateMissionRecord,
-  useGetMissionSuspense,
-} from '@moun/api';
+  type ApiResultDailyMissionResponse,
+  useCompleteMission,
+  useGetTodayMissionSuspense,
+} from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,39 +15,41 @@ import { errorMessage } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
 
 import { RecordForm } from '../components/record-form';
-import { missionPath } from '../utils/mission';
+import { missionPath, requireMission } from '../utils/mission';
 
 export function RecordContainer({ params }: { params: Promise<{ id: string }> }) {
   const { id: missionId } = use(params);
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: mission } = useGetMissionSuspense(missionId);
-  const missionKey = getGetMissionQueryKey(missionId);
+  const { data: response, queryKey } = useGetTodayMissionSuspense();
+  const mission = requireMission(response.data, missionId);
 
-  const record = useCreateMissionRecord({
+  const completeMission = useCompleteMission({
     mutation: {
-      onSuccess: async ({ towerId, stoneId }) => {
+      onSuccess: async (response) => {
+        const stone = response.data;
+        if (!stone) return;
         // 저장 중에 다른 화면으로 떠났으면 데려가지 않는다.
         if (window.location.pathname === `${missionPath(missionId)}/record`) {
-          router.replace(
-            `/towers/${encodeURIComponent(towerId)}/lift?stone=${encodeURIComponent(stoneId)}`,
-          );
+          router.replace(`/towers/${stone.wishId}/lift?stone=${stone.id}`);
         }
         // 진행 중인 조회가 완료 상태를 되돌리지 않게 먼저 취소한다.
-        await queryClient.cancelQueries({ queryKey: missionKey });
-        queryClient.setQueryData<Mission>(missionKey, (current) =>
-          current ? { ...current, completed: true } : current,
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData<ApiResultDailyMissionResponse>(queryKey, (current) =>
+          current?.data?.id === mission.id
+            ? { ...current, data: { ...current.data, status: 'COMPLETED' } }
+            : current,
         );
       },
       onError: (error) => {
-        if (error instanceof ApiError && error.code === 'MISSION_COMPLETED') {
-          void queryClient.invalidateQueries({ queryKey: missionKey });
+        if (error instanceof ApiError && error.code === 'MISSION_NOT_TODAY') {
+          void queryClient.invalidateQueries({ queryKey });
         }
       },
     },
   });
 
-  if (mission.completed) {
+  if (mission.status === 'COMPLETED') {
     return (
       <StateMessage
         title="이미 오늘의 돌을 받았어요"
@@ -66,10 +67,10 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
 
   return (
     <RecordForm
-      pending={record.isPending}
-      savingMemo={record.isPending && record.variables.data.memo !== null}
-      error={record.error ? errorMessage(record.error) : null}
-      onSubmit={(memo) => record.mutate({ missionId: mission.id, data: { memo } })}
+      pending={completeMission.isPending}
+      savingRecord={completeMission.isPending && !!completeMission.variables.data?.record}
+      error={completeMission.error ? errorMessage(completeMission.error) : null}
+      onSubmit={(data) => completeMission.mutate({ id: mission.id, data })}
     />
   );
 }

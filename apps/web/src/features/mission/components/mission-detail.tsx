@@ -1,4 +1,4 @@
-import type { Mission } from '@moun/api';
+import type { DailyMissionResponse } from '@moun/api/server';
 import * as m from 'motion/react-m';
 import Image from 'next/image';
 
@@ -7,12 +7,13 @@ import { riseIn } from '@/shared/utils/motion';
 import { missionCaption } from '../utils/mission';
 
 /** 미션 본문. 새 미션이 오면(다시 뽑기 포함) 차례로 떠오른다. */
-export function MissionDetail({ mission }: { mission: Mission }) {
+export function MissionDetail({ mission }: { mission: DailyMissionResponse }) {
   return (
     <article className="flex flex-col gap-6 pt-3.5">
       <m.header {...riseIn(0)} className="flex flex-col gap-2">
         <p className="text-body-sm text-label-alternative">{missionCaption(mission)}</p>
-        <h1 className="text-headline font-bold whitespace-pre-line">{mission.title}</h1>
+        <h1 className="text-headline font-bold whitespace-pre-line">{mission.name}</h1>
+        <p className="text-body-lg text-label-normal">{mission.description}</p>
       </m.header>
 
       <m.div
@@ -30,8 +31,8 @@ export function MissionDetail({ mission }: { mission: Mission }) {
 
       <m.dl {...riseIn(2)} className="flex flex-col gap-5 rounded-16 border border-line-strong p-5">
         {[
-          { term: '오늘 내 사주', description: mission.reason },
-          { term: '소원과의 연결', description: mission.wishConnection },
+          { term: '오늘 내 사주', description: mission.sajuReason },
+          { term: '소원과의 연결', description: mission.wishReason },
         ].map(({ term, description }) => (
           <div key={term} className="flex flex-col gap-1.5 text-body-lg">
             <dt>{term}</dt>

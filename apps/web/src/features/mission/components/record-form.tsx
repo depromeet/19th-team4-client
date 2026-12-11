@@ -1,3 +1,4 @@
+import type { CompleteMissionRequest } from '@moun/api/server';
 import { useId, useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
@@ -5,24 +6,24 @@ import { FieldHelper } from '@/shared/components/ui/field';
 import { TextArea } from '@/shared/components/ui/text-area';
 import { textLength } from '@/shared/utils/text';
 
-import { MEMO_MAX_LENGTH } from '../utils/mission';
+import { RECORD_MAX_LENGTH } from '../utils/mission';
 
 type RecordFormProps = {
-  onSubmit: (memo: string | null) => void;
+  onSubmit: (data: CompleteMissionRequest) => void;
   pending: boolean;
-  savingMemo: boolean;
+  savingRecord: boolean;
   error: string | null;
 };
 
 /** 15 실천 기록 (Figma `Text Area` + `Bottom CTA` Sub button). 50자를 넘기면 Error 로 알리고 기록할 수 없다. */
-export function RecordForm({ onSubmit, pending, savingMemo, error }: RecordFormProps) {
+export function RecordForm({ onSubmit, pending, savingRecord, error }: RecordFormProps) {
   const titleId = useId();
   const helperId = useId();
   const [text, setText] = useState('');
-  const memo = text.trim();
+  const record = text.trim();
   const length = textLength(text);
-  const tooLong = length > MEMO_MAX_LENGTH;
-  const canSubmit = !!memo && !tooLong && !pending;
+  const tooLong = length > RECORD_MAX_LENGTH;
+  const canSubmit = !!record && !tooLong && !pending;
 
   return (
     <form
@@ -30,7 +31,7 @@ export function RecordForm({ onSubmit, pending, savingMemo, error }: RecordFormP
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSubmit) return;
-        onSubmit(memo);
+        onSubmit({ record });
       }}
     >
       <h1 id={titleId} className="pt-6 text-headline">
@@ -48,15 +49,15 @@ export function RecordForm({ onSubmit, pending, savingMemo, error }: RecordFormP
         <FieldHelper
           id={helperId}
           invalid={tooLong || !!error}
-          helper={tooLong ? `기록은 ${MEMO_MAX_LENGTH}자까지 쓸 수 있어요` : error}
-          counter={`${length}/${MEMO_MAX_LENGTH}`}
+          helper={tooLong ? `기록은 ${RECORD_MAX_LENGTH}자까지 쓸 수 있어요` : error}
+          counter={`${length}/${RECORD_MAX_LENGTH}`}
         />
       </div>
       <div className="mt-auto flex flex-col gap-2 pt-8 pb-2">
-        <Button type="submit" disabled={!canSubmit} loading={savingMemo}>
+        <Button type="submit" disabled={!canSubmit} loading={savingRecord}>
           기록하고 행운돌 받기
         </Button>
-        <Button variant="sub" disabled={pending} onClick={() => onSubmit(null)}>
+        <Button variant="sub" disabled={pending} onClick={() => onSubmit({})}>
           기록 안하기
         </Button>
       </div>
