@@ -11,6 +11,7 @@ import { riseIn } from '@/shared/utils/motion';
 
 import { monthPeriod } from '../utils/month-period';
 import chevronsDown from '../assets/chevrons-down.svg';
+import { formatMonthPeriod } from '../utils/month-period';
 
 type HeroProps = {
   name?: string;

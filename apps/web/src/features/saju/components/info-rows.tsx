@@ -2,6 +2,8 @@ import { Fragment, type ReactNode } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
+import { Divider } from './divider';
+
 type InfoRow = { label: string; value: ReactNode; accent?: boolean };
 
 const GAP = { normal: 'gap-3.5', compact: 'gap-3' } as const;
@@ -14,7 +16,7 @@ export function InfoRows({ rows, density = 'normal' }: InfoRowsProps) {
     <dl className={cn('flex flex-col', GAP[density])}>
       {rows.map(({ label, value, accent }, index) => (
         <Fragment key={label}>
-          {index > 0 && <div aria-hidden className="h-px bg-line-normal" />}
+          {index > 0 && <Divider />}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-body-md text-label-alternative">{label}</dt>
             <dd

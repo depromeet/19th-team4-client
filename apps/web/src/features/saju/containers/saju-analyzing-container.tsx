@@ -15,11 +15,13 @@ import { errorMessage } from '@/shared/components/client-boundary';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
+import { AnalysisFailure } from '../components/analysis-failure';
 import { AnalyzingSteps } from '../components/analyzing-steps';
 import { AnalyzingTitle } from '../components/analyzing-view';
 import { useAnalysisProgress } from '../hooks/use-analysis-progress';
+import { useRetryAnalysis } from '../hooks/use-retry-analysis';
 import { useSajuAnalysisPolling } from '../hooks/use-saju-analysis-polling';
-import { toAnalysisRequest } from '../utils/analysis-request';
+import { useStartAnalysis } from '../hooks/use-start-analysis';
 import { analyzingSearchParams } from '../utils/search-params';
 import { analysisSteps, concernCategoryFromSlug } from '../utils/topic';
 
@@ -141,18 +143,5 @@ function AnalysisAttempt() {
           : `${steps[progress.completed]} 중`}
       </p>
     </>
-  );
-}
-
-type FailureProps = { title?: string; description: string; action: string; onAction: () => void };
-
-function Failure({ title = '돌을 읽지 못했어요', description, action, onAction }: FailureProps) {
-  return (
-    <StateMessage
-      role="alert"
-      title={title}
-      description={description}
-      action={<StateMessageButton onClick={onAction}>{action}</StateMessageButton>}
-    />
   );
 }

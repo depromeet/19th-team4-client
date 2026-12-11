@@ -259,9 +259,7 @@ const sajuAnalysisHandlers = [
   }),
   http.get<{ requestKey: string }>('*/saju/analyses/:requestKey', async ({ params }) => {
     await latency();
-    if (!UUID.test(params.requestKey)) {
-      return serverError(400, 'INVALID_INPUT', '요청 키 형식이 올바르지 않아요.');
-    }
+    // 결과 화면의 예시 id(reading-1 등)도 같은 저장소에서 찾으므로 형식은 따로 검사하지 않는다.
     const analysis = analysisOf(params.requestKey);
     if (!analysis) {
       return serverError(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
