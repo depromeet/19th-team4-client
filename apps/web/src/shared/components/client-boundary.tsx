@@ -10,10 +10,33 @@ import { apiReady } from '@/shared/apis/mocking';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 function BrowserOnly({ children }: { children: ReactNode }) {
-  // 서버(프리렌더)에서는 fallback 을 그리고, 브라우저에서 API 목이 준비된 뒤 데이터를 요청한다.
-  use(browser('API 데이터는 브라우저에서 불러옵니다.'));
+  // 서버(프리렌더)에서는 fallback 을 그린다.
+  use(browser('브라우저 상태(초안·URL)를 읽는 영역입니다.'));
+  return children;
+}
+
+function ApiReady({ children }: { children: ReactNode }) {
+  // API 목(MSW 워커)이 준비된 뒤 데이터를 요청한다.
   use(apiReady());
   return children;
+}
+
+/**
+ * 브라우저에서만 그리는 영역의 경계 (sessionStorage 초안 등). API 를 기다리지 않는다.
+ * fallback 은 정적 셸에 들어간다.
+ */
+export function BrowserBoundary({
+  fallback,
+  children,
+}: {
+  fallback: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={fallback}>
+      <BrowserOnly>{children}</BrowserOnly>
+    </Suspense>
+  );
 }
 
 export function errorMessage(error: unknown) {
@@ -44,25 +67,19 @@ const QueryErrorBoundary = catchError(function QueryErrorFallback(
   );
 });
 
-/**
- * 클라이언트에서 API 데이터를 불러오는 영역의 경계.
- * - 로딩: fallback 이 정적 셸에 들어가고, 안쪽은 브라우저에서만 렌더링한다.
- * - 오류: 다시 시도를 누르면 실패한 쿼리를 다시 요청한다.
- */
-export function ClientBoundary({
-  fallback,
-  children,
-}: {
+type ClientBoundaryProps = {
   fallback: ReactNode;
   children: ReactNode;
-}) {
+};
+
+export function ClientBoundary({ fallback, children }: ClientBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <QueryErrorBoundary onRetry={reset}>
-          <Suspense fallback={fallback}>
-            <BrowserOnly>{children}</BrowserOnly>
-          </Suspense>
+          <BrowserBoundary fallback={fallback}>
+            <ApiReady>{children}</ApiReady>
+          </BrowserBoundary>
         </QueryErrorBoundary>
       )}
     </QueryErrorResetBoundary>

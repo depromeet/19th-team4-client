@@ -4,7 +4,7 @@ import { BackButton } from '@/shared/components/back-button';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Gem } from '@/shared/components/ui/gem';
 
-import { Sparkles } from './sparkles';
+import { Sparkles } from '@/shared/components/ui/sparkles';
 
 /** 사주 분석 로딩 화면의 틀. 원석과 반짝이는 정적으로 그리고, 안내 문구는 children 으로 받는다. */
 export function AnalyzingView({ children }: { children: ReactNode }) {

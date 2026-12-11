@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw';
 
 import { getGetHealthMockHandler } from '../__generated__/health/health.msw';
 import { getGetSajuReadingResponseSajuResultMock } from '../__generated__/saju/saju.msw';
+import { getListWishSuggestionsResponseMock } from '../__generated__/wishes/wishes.msw';
 import type { CreateSajuReadingRequest, SajuReading, SajuResult } from '../__generated__/model';
 
 /**
@@ -124,4 +125,24 @@ const sajuHandlers = [
   }),
 ];
 
-export const handlers = [getGetHealthMockHandler(), ...sajuHandlers];
+// ── 소원 추천 ──────────────────────────────────────────────
+const wishHandlers = [
+  http.get<{ readingId: string }>(
+    '*/api/v1/saju-readings/:readingId/wish-suggestions',
+    async ({ params }) => {
+      await latency();
+      const reading = readingOf(params.readingId);
+      if (!reading) return problem(404, 'READING_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+      if (reading.status !== 'COMPLETED') {
+        return problem(
+          409,
+          'READING_NOT_COMPLETED',
+          '사주 분석이 끝난 뒤에 소원을 추천할 수 있어요.',
+        );
+      }
+      return HttpResponse.json(getListWishSuggestionsResponseMock());
+    },
+  ),
+];
+
+export const handlers = [getGetHealthMockHandler(), ...sajuHandlers, ...wishHandlers];

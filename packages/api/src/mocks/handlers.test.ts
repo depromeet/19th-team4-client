@@ -1,7 +1,7 @@
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSajuReading, getSajuReading, getHealth } from '../index';
+import { createSajuReading, listWishSuggestions, getSajuReading, getHealth } from '../index';
 import { handlers, MOCK_ANALYSIS_MS, MOCK_IDS, resetMockState } from './handlers';
 
 const server = setupServer(...handlers);
@@ -43,6 +43,15 @@ describe('사주 분석 목', () => {
       code: 'READING_NOT_FOUND',
     });
     await expect(getSajuReading('constructor')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('소원 추천 목', () => {
+  it('끝난 분석에만 추천하고, 분석 중이거나 없는 분석은 거절한다', async () => {
+    expect((await listWishSuggestions(MOCK_IDS.reading)).recommended).toHaveLength(3);
+    const { id } = await createSajuReading({ ...profile, name: '바다', topic: null });
+    await expect(listWishSuggestions(id)).rejects.toMatchObject({ status: 409 });
+    await expect(listWishSuggestions('reading-unknown')).rejects.toMatchObject({ status: 404 });
   });
 });
 

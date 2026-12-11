@@ -25,7 +25,7 @@ const ICON_BUTTON_CLASS =
 
 function Icon({ icon }: { icon: IconButtonIcon }) {
   // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘
-  return <img src={ICON_SRC[icon]} alt="" aria-hidden width={24} height={24} className="size-6" />;
+  return <img src={ICON_SRC[icon]} alt="" width={24} height={24} />;
 }
 
 /** 44px 원형 아이콘 버튼 (Figma `Icon Button`: Default, Pressed, Disabled) */

@@ -1,0 +1,137 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/** 소원 선택 화면에서 추천 소원을 골라 알림 안내로 간다 */
+async function chooseRecommendedWish(page: Page, text: string) {
+  await page.getByRole('radio', { name: text }).check();
+  await page.getByRole('button', { name: '소원 빌러가기' }).click();
+  await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+}
+
+test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
+  test('소개는 스스로 넘어가지 않고, 화면을 누르면 소원 선택으로 간다', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/towers/new?reading=reading-1');
+    // 소개 조작부가 붙은 뒤에 시간을 보낸다.
+    await expect(page.getByRole('link', { name: /소원 고르러 가기/ })).toBeAttached();
+    await page.clock.fastForward(5_000);
+    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
+    // 화면 위쪽 빈 곳을 눌러도 넘어간다.
+    await page.locator('main').click({ position: { x: 80, y: 20 }, force: true });
+    await expect(page).toHaveURL(/\/towers\/new\/wish\?reading=reading-1$/);
+  });
+
+  test('결과에서 넘어온 소개에서 뒤로 가면 결과로 돌아가고, 다시 넘어가지 않는다', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.goto('/saju/reading-1');
+    await expect(page.locator('[data-section]').nth(1)).toBeAttached();
+    const countdown = page.getByText(/초 뒤에 소원을 빌러가요/);
+    await expect
+      .poll(
+        async () => {
+          if (await countdown.isVisible()) return true;
+          await page.keyboard.press('PageDown');
+          await page.waitForTimeout(900);
+          return countdown.isVisible();
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/, { timeout: 10_000 });
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/saju\/reading-1$/);
+    await page.waitForTimeout(4_000);
+    await expect(page).toHaveURL(/\/saju\/reading-1$/);
+  });
+
+  test('추천 소원을 골라 알림 안내로 가고, 돌아와도 선택이 남아 있다', async ({ page }) => {
+    await page.goto('/towers/new/wish?reading=reading-1');
+    await expect(page.getByRole('button', { name: '소원 빌러가기' })).toBeDisabled();
+    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
+    await page.goBack();
+    await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
+  });
+
+  test('추천을 고른 뒤 직접 입력하면 직접 입력한 소원이 이긴다', async ({ page }) => {
+    await page.goto('/towers/new/wish?reading=reading-1');
+    await page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' }).check();
+    await page.getByRole('link', { name: '직접 입력하기' }).click();
+    await expect(page).toHaveURL(/\/towers\/new\/wish\/custom\?reading=reading-1$/);
+
+    const submit = page.getByRole('button', { name: '소원 빌러가기' });
+    await expect(submit).toBeDisabled();
+    const input = page.getByRole('textbox', { name: '소원' });
+    // 20자를 넘겨도 입력은 막지 않고, 에러로 알리며 다음으로 갈 수 없다.
+    await input.fill('🍀'.repeat(25));
+    await expect(input).toHaveValue('🍀'.repeat(25));
+    await expect(page.getByText('25/20')).toBeVisible();
+    await expect(page.getByText('소원은 20자까지 쓸 수 있어요')).toBeVisible();
+    await expect(submit).toBeDisabled();
+    await page.getByRole('button', { name: '자격증 하나 따기' }).click();
+    await expect(input).toHaveValue('자격증 하나 따기');
+    await submit.click();
+    await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+
+    // 알림 → 직접 입력 → 소원 선택으로 돌아오면, 이전 추천이 아니라 직접 입력한 소원이 선택돼 있다.
+    await page.goBack();
+    await page.goBack();
+    await expect(
+      page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' }),
+    ).not.toBeChecked();
+    await expect(page.getByRole('link', { name: /자격증 하나 따기/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await page.getByRole('button', { name: '소원 빌러가기' }).click();
+    await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+  });
+
+  test('알림 선택은 새로고침해도 남고, 임시 로그인 버튼은 다음 단계로 넘어간다', async ({
+    page,
+  }) => {
+    await page.goto('/towers/new/wish?reading=reading-1');
+    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
+    const evening = page.getByRole('switch', { name: '저녁 기록' });
+    await expect(evening).toHaveAttribute('aria-checked', 'true');
+    await evening.click();
+    await page.reload();
+    await expect(page.getByRole('switch', { name: '저녁 기록' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    await page.getByRole('link', { name: '카카오로 시작하기' }).click();
+    await expect(page).toHaveURL(/\/towers\/new\/complete$/);
+  });
+
+  test('소원 없이 알림 안내에 들어오거나 분석 없이 소원 선택에 들어오면 안내한다', async ({
+    page,
+  }) => {
+    await page.goto('/towers/new/notify');
+    await expect(page.getByText('소원을 먼저 골라 주세요')).toBeVisible();
+    // 다른 분석에서 고른 소원으로는 진행할 수 없다.
+    await page.goto('/towers/new/wish?reading=reading-1');
+    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
+    await page.goto('/towers/new/notify?reading=reading-other');
+    await expect(page.getByText('소원을 먼저 골라 주세요')).toBeVisible();
+    await page.goto('/towers/new/wish?reading=reading-failed');
+    await expect(page.getByText('사주 분석이 끝나지 않았어요')).toBeVisible();
+    await page.goto('/towers/new/wish/custom?reading=reading-failed');
+    await expect(page.getByText('사주 분석이 끝나지 않았어요')).toBeVisible();
+    await page.goto('/towers/new/wish');
+    await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
+  });
+
+  test('URL에 분석 ID가 없을 때만 초안의 분석을 사용한다', async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem('flow-draft', JSON.stringify({ readingId: 'reading-1' }));
+    });
+    await page.goto('/towers/new/wish');
+    await expect(page.getByRole('radio').first()).toBeVisible();
+
+    await page.goto('/towers/new/wish?reading=reading-1&reading=reading-failed');
+    await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
+  });
+});
