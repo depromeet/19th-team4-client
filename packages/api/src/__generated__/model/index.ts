@@ -13,11 +13,14 @@
 
 export * from './birth';
 export * from './calendar-type';
+export * from './create-mission-record-request';
 export * from './create-saju-reading-request';
 export * from './element-energy';
 export * from './element';
 export * from './gender';
 export * from './health';
+export * from './mission-record';
+export * from './mission';
 export * from './monthly-scores';
 export * from './period';
 export * from './problem-response';
@@ -41,6 +44,7 @@ export * from './saju-result-past-year';
 export * from './saju-result-stone';
 export * from './saju-result-topic-fortune';
 export * from './saju-result';
+export * from './time-of-day';
 export * from './topic';
 export * from './wish-suggestion';
 export * from './wish-suggestions';

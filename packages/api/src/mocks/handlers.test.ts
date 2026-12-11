@@ -1,7 +1,16 @@
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSajuReading, listWishSuggestions, getSajuReading, getHealth } from '../index';
+import { ApiError } from '../http';
+import {
+  createMissionRecord,
+  createSajuReading,
+  getMission,
+  listWishSuggestions,
+  getSajuReading,
+  rerollMission,
+  getHealth,
+} from '../index';
 import { handlers, MOCK_ANALYSIS_MS, MOCK_IDS, resetMockState } from './handlers';
 
 const server = setupServer(...handlers);
@@ -43,6 +52,7 @@ describe('사주 분석 목', () => {
       code: 'READING_NOT_FOUND',
     });
     await expect(getSajuReading('constructor')).rejects.toMatchObject({ status: 404 });
+    await expect(getMission('toString')).rejects.toMatchObject({ status: 404 });
   });
 });
 
@@ -59,6 +69,32 @@ describe('소원 추천 목', () => {
     vi.restoreAllMocks();
     expect(suggestions.readingName).toBe('바다');
     await expect(listWishSuggestions('reading-unknown')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('개운 미션 목', () => {
+  it('다시 뽑기는 남은 횟수만큼만 되고, 바뀐 미션의 이전 id 는 쓸 수 없다', async () => {
+    const first = await getMission(MOCK_IDS.mission);
+    const next = await rerollMission(first.id);
+    expect(next.id).not.toBe(first.id);
+    expect(next.rerollsRemaining).toBe(first.rerollsRemaining - 1);
+    await expect(rerollMission(next.id)).rejects.toBeInstanceOf(ApiError);
+    await expect(getMission(first.id)).rejects.toMatchObject({ status: 404 });
+    await expect(createMissionRecord(first.id, { memo: null })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('실천은 한 번만 기록하고, 50자를 넘는 메모는 거절한다', async () => {
+    await expect(
+      createMissionRecord(MOCK_IDS.mission, { memo: 'a'.repeat(51) }),
+    ).rejects.toMatchObject({ status: 400 });
+    const record = await createMissionRecord(MOCK_IDS.mission, { memo: null });
+    expect(record).toMatchObject({ missionId: MOCK_IDS.mission, memo: null });
+    expect((await getMission(MOCK_IDS.mission)).completed).toBe(true);
+    await expect(createMissionRecord(MOCK_IDS.mission, { memo: null })).rejects.toMatchObject({
+      status: 409,
+    });
   });
 });
 

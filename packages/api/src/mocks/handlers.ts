@@ -1,9 +1,17 @@
 import { delay, http, HttpResponse } from 'msw';
 
 import { getGetHealthMockHandler } from '../__generated__/health/health.msw';
+import { getGetMissionResponseMock } from '../__generated__/missions/missions.msw';
 import { getGetSajuReadingResponseSajuResultMock } from '../__generated__/saju/saju.msw';
 import { getListWishSuggestionsResponseMock } from '../__generated__/wishes/wishes.msw';
-import type { CreateSajuReadingRequest, SajuReading, SajuResult } from '../__generated__/model';
+import type {
+  CreateMissionRecordRequest,
+  CreateSajuReadingRequest,
+  Mission,
+  MissionRecord,
+  SajuReading,
+  SajuResult,
+} from '../__generated__/model';
 
 /**
  * 상태가 필요한 API 의 목 핸들러.
@@ -15,6 +23,8 @@ export const MOCK_IDS = {
   reading: 'reading-1',
   /** 분석에 실패한 예시 */
   readingFailed: 'reading-failed',
+  /** 오늘의 개운 미션 예시 */
+  mission: 'mission-1',
 } as const;
 
 /** 분석이 끝나기까지 걸리는 시간 */
@@ -34,11 +44,16 @@ type StoredReading = { request: CreateSajuReadingRequest; createdAt: number };
 type MockState = {
   seq: number;
   readings: Record<string, StoredReading>;
+  missions: Record<string, Mission>;
 };
 
 const STORAGE_KEY = 'mock-api-state';
 
-const initialState = (): MockState => ({ seq: 1, readings: {} });
+const initialState = (): MockState => ({
+  seq: 1,
+  readings: {},
+  missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
+});
 
 function storage(): Storage | undefined {
   try {
@@ -148,4 +163,88 @@ const wishHandlers = [
   ),
 ];
 
-export const handlers = [getGetHealthMockHandler(), ...sajuHandlers, ...wishHandlers];
+// ── 개운 미션 ──────────────────────────────────────────────
+const REROLL_POOL: Omit<Mission, 'id' | 'towerId' | 'rerollsRemaining' | 'completed'>[] = [
+  {
+    element: 'FIRE',
+    title: '빨간 펜으로 오늘 할 일 한 줄 적기',
+    durationMinutes: 1,
+    recommendedTime: 'AFTERNOON',
+    reason:
+      '빨강은 火의 기운을 깨우는 색이에요. 한낮(火의 시간)에 쓰면 미뤄둔 일을 꺼낼 힘이 붙어요.',
+    wishConnection: '적어 둔 한 줄이, 준비한 걸 먼저 꺼내 보이는 연습이 돼요.',
+    illustrationUrl: null,
+  },
+];
+
+/** 등록된 미션만 찾는다. (상속된 객체 속성 이름과 겹치는 id 를 무시) */
+const findMission = (state: MockState, id: string) =>
+  Object.hasOwn(state.missions, id) ? state.missions[id] : undefined;
+
+const missionCompleted = () => problem(409, 'MISSION_COMPLETED', '이미 실천한 미션이에요.');
+const notFoundMission = () => problem(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+
+const missionHandlers = [
+  http.get<{ missionId: string }>('*/api/v1/missions/:missionId', async ({ params }) => {
+    await latency();
+    const mission = findMission(load(), params.missionId);
+    return mission ? HttpResponse.json(mission) : notFoundMission();
+  }),
+  http.post<{ missionId: string }>('*/api/v1/missions/:missionId/rerolls', async ({ params }) => {
+    await latency();
+    const state = load();
+    const mission = findMission(state, params.missionId);
+    if (!mission) return notFoundMission();
+    if (mission.completed) return missionCompleted();
+    if (mission.rerollsRemaining <= 0) {
+      return problem(409, 'REROLL_LIMIT_REACHED', '오늘은 더 다시 뽑을 수 없어요.');
+    }
+    const next: Mission = {
+      ...REROLL_POOL[(state.seq - 1) % REROLL_POOL.length]!,
+      id: `mission-reroll-${state.seq++}`,
+      towerId: mission.towerId,
+      rerollsRemaining: mission.rerollsRemaining - 1,
+      completed: false,
+    };
+    // 다시 뽑은 미션이 기존 미션을 대체한다. 이전 id 는 더 이상 쓸 수 없다.
+    delete state.missions[mission.id];
+    state.missions[next.id] = next;
+    save();
+    return HttpResponse.json(next, { status: 201 });
+  }),
+  http.post<{ missionId: string }, CreateMissionRecordRequest>(
+    '*/api/v1/missions/:missionId/records',
+    async ({ params, request }) => {
+      await latency();
+      const { memo } = await request.json();
+      const state = load();
+      const mission = findMission(state, params.missionId);
+      if (!mission) return notFoundMission();
+      // 글자 수는 API 계약과 같이 코드 포인트로 센다.
+      if (
+        memo !== null &&
+        (typeof memo !== 'string' || !memo.trim() || Array.from(memo).length > 50)
+      ) {
+        return problem(400, 'INVALID_MEMO', '기록은 1–50자로 남겨 주세요.');
+      }
+      if (mission.completed) return missionCompleted();
+      mission.completed = true;
+      save();
+      const record: MissionRecord = {
+        id: `record-${mission.id}`,
+        missionId: mission.id,
+        towerId: mission.towerId,
+        stoneId: `stone-${mission.id}`,
+        memo,
+      };
+      return HttpResponse.json(record, { status: 201 });
+    },
+  ),
+];
+
+export const handlers = [
+  getGetHealthMockHandler(),
+  ...sajuHandlers,
+  ...wishHandlers,
+  ...missionHandlers,
+];

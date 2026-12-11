@@ -17,6 +17,8 @@ tags:
     description: 사주 분석
   - name: wishes
     description: 소원
+  - name: missions
+    description: 개운 미션과 실천 기록
 
 paths:
   /api/v1/health:
@@ -85,13 +87,91 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /api/v1/missions/{missionId}:
+    parameters:
+      - $ref: '#/components/parameters/MissionId'
+    get:
+      tags: [missions]
+      operationId: getMission
+      summary: 개운 미션을 조회합니다.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mission' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/v1/missions/{missionId}/rerolls:
+    parameters:
+      - $ref: '#/components/parameters/MissionId'
+    post:
+      tags: [missions]
+      operationId: rerollMission
+      summary: 오늘의 미션을 다시 뽑습니다. 새 미션이 기존 미션을 대체합니다.
+      security: [{ session: [] }]
+      responses:
+        '201':
+          description: 새로 뽑은 미션
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mission' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: 남은 다시 뽑기 횟수가 없거나 이미 실천한 미션입니다.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/v1/missions/{missionId}/records:
+    parameters:
+      - $ref: '#/components/parameters/MissionId'
+    post:
+      tags: [missions]
+      operationId: createMissionRecord
+      summary: 미션 실천을 기록하고 돌을 받습니다. 메모 없이도 기록할 수 있습니다.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateMissionRecordRequest' }
+      responses:
+        '201':
+          description: 기록과 함께 받은 돌
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MissionRecord' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: 이미 실천을 기록한 미션입니다.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+
   parameters:
     ReadingId:
       name: readingId
       in: path
       required: true
       schema: { type: string, example: reading-1 }
+    MissionId:
+      name: missionId
+      in: path
+      required: true
+      schema: { type: string, example: mission-1 }
 
   responses:
     Problem:
@@ -502,3 +582,69 @@ components:
           - { id: wish-2, text: 3월 전에 서류 합격 3곳 받기 }
           - { id: wish-3, text: 면접에서 준비한 만큼 말하기 }
         examples: [첫 면접 보러 가기, 포트폴리오 완성하기, 자격증 하나 따기]
+
+    TimeOfDay:
+      type: string
+      enum: [MORNING, AFTERNOON, EVENING, ANYTIME]
+
+    Mission:
+      type: object
+      required:
+        [
+          id,
+          towerId,
+          element,
+          title,
+          durationMinutes,
+          recommendedTime,
+          reason,
+          wishConnection,
+          illustrationUrl,
+          rerollsRemaining,
+          completed,
+        ]
+      properties:
+        id: { type: string, example: mission-1 }
+        towerId: { type: string, example: tower-1 }
+        element: { $ref: '#/components/schemas/Element' }
+        title: { type: string, example: 책상 위에 초록색 물건 하나 올려두기 }
+        durationMinutes: { type: integer, minimum: 1, example: 1 }
+        recommendedTime: { $ref: '#/components/schemas/TimeOfDay' }
+        reason: { type: string }
+        wishConnection: { type: string }
+        illustrationUrl: { type: [string, 'null'], format: uri }
+        rerollsRemaining: { type: integer, minimum: 0, example: 1 }
+        completed: { type: boolean, example: false }
+      example:
+        id: mission-1
+        towerId: tower-1
+        element: WOOD
+        title: "책상 위에 초록색 물건\n하나 올려두기"
+        durationMinutes: 1
+        recommendedTime: MORNING
+        reason: 초록색은 木의 기운을 채우는 가장 쉬운 개운법이에요. 오전(木의 시간)에 올려두면 하루 내내 기운이 머물러요.
+        wishConnection: 눈길 닿는 곳에 木이 있으면, 미뤄둔 지원서를 꺼낼 힘이 생겨요.
+        illustrationUrl: null
+        rerollsRemaining: 1
+        completed: false
+
+    CreateMissionRecordRequest:
+      type: object
+      required: [memo]
+      properties:
+        memo:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 50
+          description: 기록 없이 돌을 받으면 null
+          example: 초록 펜 올려두고 미뤄둔 지원서 하나 냄
+
+    MissionRecord:
+      type: object
+      required: [id, missionId, towerId, stoneId, memo]
+      properties:
+        id: { type: string, example: record-1 }
+        missionId: { type: string, example: mission-1 }
+        towerId: { type: string, example: tower-1 }
+        stoneId: { type: string, example: stone-1 }
+        memo: { type: [string, 'null'], example: 초록 펜 올려두고 미뤄둔 지원서 하나 냄 }
