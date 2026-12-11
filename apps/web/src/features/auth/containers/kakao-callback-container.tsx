@@ -1,0 +1,99 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+type Tokens = { accessToken: string; refreshToken: string };
+type Onboarding = { hasSajuProfile: boolean; hasActiveWish: boolean };
+
+let processing: Promise<void> | undefined;
+
+async function processCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const state = params.get('state');
+  const providerError = params.get('error');
+  window.history.replaceState(null, '', window.location.pathname);
+
+  const saved = sessionStorage.getItem('kakao-oauth-state');
+  sessionStorage.removeItem('kakao-oauth-state');
+  if (providerError) throw new Error('카카오 로그인이 취소되었어요. 다시 시도해 주세요.');
+  if (!saved || !code || !state) throw new Error('로그인 요청이 만료되었어요. 다시 시도해 주세요.');
+  const expected: unknown = JSON.parse(saved);
+  if (
+    !expected ||
+    typeof expected !== 'object' ||
+    !('state' in expected) ||
+    !('createdAt' in expected) ||
+    expected.state !== state ||
+    typeof expected.createdAt !== 'number' ||
+    Date.now() - expected.createdAt > 600_000 ||
+    Date.now() < expected.createdAt
+  ) {
+    throw new Error('로그인 요청을 확인할 수 없어요. 다시 시도해 주세요.');
+  }
+
+  const base = process.env.NEXT_PUBLIC_AUTH_API_BASE_URL;
+  const redirectUri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
+  if (!base || !redirectUri) throw new Error('로그인 서버 설정을 확인해 주세요.');
+  const login = await fetch(`${base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'KAKAO', code, redirectUri, state }),
+  });
+  if (!login.ok) throw new Error('로그인에 실패했어요. 다시 시도해 주세요.');
+  const result: { data?: Partial<Tokens> } = await login.json();
+  const { accessToken, refreshToken } = result.data ?? {};
+  if (!accessToken || !refreshToken) throw new Error('로그인 응답을 확인할 수 없어요.');
+  sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken, refreshToken }));
+
+  async function request(path: string, body?: object) {
+    const response = await fetch(`${base}${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    if (!response.ok) throw new Error('정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    return response.json();
+  }
+
+  const onboarding: { data?: Onboarding } = await request('/me/onboarding');
+  if (
+    !onboarding.data ||
+    typeof onboarding.data.hasSajuProfile !== 'boolean' ||
+    typeof onboarding.data.hasActiveWish !== 'boolean'
+  )
+    throw new Error('온보딩 정보를 확인할 수 없어요.');
+  sessionStorage.setItem('onboarding-status', JSON.stringify(onboarding.data));
+}
+
+export function KakaoCallbackContainer() {
+  const [error, setError] = useState('');
+  const [complete, setComplete] = useState(false);
+  useEffect(() => {
+    processing ??= processCallback();
+    void processing
+      .then(() => setComplete(true))
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : '로그인에 실패했어요.'),
+      );
+  }, []);
+
+  return (
+    <main className="flex flex-1 flex-col items-center justify-center gap-4">
+      {error ? (
+        <>
+          <p role="alert">{error}</p>
+          <Link href="/towers/new/notify" className="underline">
+            돌아가서 다시 시도하기
+          </Link>
+        </>
+      ) : (
+        <p>{complete ? '로그인이 완료되었어요.' : '로그인 정보를 확인하고 있어요.'}</p>
+      )}
+    </main>
+  );
+}
