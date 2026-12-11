@@ -9,6 +9,8 @@ export function SectionDots({ count, index }: { count: number; index: number }) 
         {Array.from({ length: count }, (_, i) => (
           <i
             key={i}
+            data-section-dot={i}
+            data-active={i === index ? true : undefined}
             className={cn(
               'block w-1 rounded-full transition-[height,background-color] duration-350 motion-reduce:transition-none',
               i === index ? 'h-3.5 bg-label-normal' : 'h-1 bg-label-disabled',

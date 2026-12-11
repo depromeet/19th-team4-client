@@ -72,47 +72,17 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
   });
 
-  test('장 끝에서 한 번 더 내리면 다음 장의 처음으로 넘어간다', async ({ page, isMobile }) => {
-    test.skip(isMobile, '모바일 WebKit 은 마우스 휠을 지원하지 않는다');
+  test('앵커로 첫 장에 가고 마지막 장에서는 버튼을 눌러 돌탑으로 간다', async ({ page }) => {
     await page.goto('/saju/reading-1');
-    const chapter = page.locator('[data-section]').nth(1);
-    await expect(chapter).toBeAttached();
-    const chapterTop = await chapter.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    await page.getByRole('link', { name: '내려서 하나씩 확인해 보세요' }).click();
+    await expect(page.locator('[data-section-dot="1"]')).toHaveAttribute('data-active');
 
-    await page.mouse.move(200, 400);
-    // 첫 장 안에서 끝까지 내린 뒤, 끝에서 새로 밀면 다음 장으로 넘어간다.
-    await page.mouse.wheel(0, 2000);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(chapterTop);
-    await page.waitForTimeout(300);
-    await page.mouse.wheel(0, 100);
-    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(Math.round(chapterTop));
-  });
-
-  test('스크롤이 복원되어 마지막 안내에 놓인 것만으로는 넘어가지 않는다', async ({ page }) => {
-    await page.goto('/saju/reading-1');
-    await expect(page.locator('[data-section]').nth(1)).toBeAttached();
-    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
-    await page.waitForTimeout(1_000);
-    await expect(page).toHaveURL(/\/saju\/reading-1$/);
-  });
-
-  test('마지막 안내에 닿으면 카운트다운 뒤 돌탑 소개로 넘어간다', async ({ page }) => {
-    await page.goto('/saju/reading-1');
-    await expect(page.locator('[data-section]').nth(1)).toBeAttached();
-    const countdown = page.getByText(/초 뒤에 소원을 빌러가요/);
-    // 마지막 안내에 닿을 때까지 한 장씩 넘긴다. 닿으면 더 누르지 않는다.
-    await expect
-      .poll(
-        async () => {
-          if (await countdown.isVisible()) return true;
-          await page.keyboard.press('PageDown');
-          await page.waitForTimeout(900);
-          return countdown.isVisible();
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/, { timeout: 10_000 });
+    const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
+    await invitation.scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-section-dot="6"]')).toHaveAttribute('data-active');
+    await expect(page).toHaveURL(/\/saju\/reading-1(?:#.*)?$/);
+    await invitation.getByRole('link', { name: '소원 빌러 가기' }).click();
+    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
   });
 
   test('없는 결과는 오류를 알리고 다시 시도 버튼을 보여준다', async ({ page }) => {
