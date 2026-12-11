@@ -13,6 +13,7 @@ type TextFieldProps = ComponentPropsWithRef<'input'> & {
 export function TextField({
   trailing,
   onClear,
+  clearLabel = '입력 내용 지우기',
   className,
   value,
   disabled,
@@ -36,7 +37,7 @@ export function TextField({
       {showClear && (
         <button
           type="button"
-          aria-label="입력 내용 지우기"
+          aria-label={clearLabel}
           onClick={(event) => {
             event.currentTarget.parentElement?.querySelector('input')?.focus();
             onClear();
