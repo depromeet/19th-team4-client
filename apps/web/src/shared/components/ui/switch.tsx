@@ -9,7 +9,6 @@ type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'c
   onCheckedChange: (checked: boolean) => void;
 };
 
-/** 52×32 토글 (Figma `Switch`: On 은 강조색 트랙, Off 는 흰색 16% 트랙, 노브는 흰색) */
 export function Switch({ checked, onCheckedChange, className, disabled, ...props }: SwitchProps) {
   return (
     <button
@@ -19,8 +18,9 @@ export function Switch({ checked, onCheckedChange, className, disabled, ...props
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-8 w-13 shrink-0 items-center rounded-full p-0.75 transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        checked ? 'bg-accent-cyan' : 'bg-common-white/16',
+        'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+        'relative inline-flex h-8 w-13 shrink-0 items-center rounded-full p-0.75 disabled:opacity-40 motion-safe:transition-[background-color,box-shadow]',
+        checked ? 'bg-[#5cd7ff] shadow-[0_0_12px_#5cd7ff66]' : 'bg-common-white/16',
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ export function Switch({ checked, onCheckedChange, className, disabled, ...props
       <span
         aria-hidden
         className={cn(
-          'size-6.5 rounded-full bg-common-white transition-transform',
+          'size-6.5 rounded-full bg-common-white motion-safe:transition-transform',
           checked && 'translate-x-5',
         )}
       />
