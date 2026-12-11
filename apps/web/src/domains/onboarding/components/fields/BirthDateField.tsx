@@ -44,7 +44,9 @@ export function BirthDateField({
       error={error}
       paddingRight="pr-2"
       trailing={
-        <SegmentChips
+        <SegmentedControl
+          variant="segment"
+          className="shrink-0"
           aria-label="양력 음력"
           options={CALENDAR_OPTIONS}
           value={calendarType}

@@ -10,14 +10,13 @@ type GenderFieldProps = {
 
 export function GenderField({ value, onChange }: GenderFieldProps) {
   return (
-    <div className="flex w-full flex-col gap-2">
-      <FieldLabel id="onboarding-gender-label">성별</FieldLabel>
-      <ChoiceButtonGroup
+    <Field label="성별" labelId="onboarding-gender-label">
+      <SegmentedControl
         aria-labelledby="onboarding-gender-label"
         options={GENDER_OPTIONS}
         value={value}
         onChange={onChange}
       />
-    </div>
+    </Field>
   );
 }

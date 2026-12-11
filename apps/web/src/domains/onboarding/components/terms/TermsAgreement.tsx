@@ -87,9 +87,9 @@ export function TermsAgreement() {
       </ul>
 
       <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
-        <CtaButton disabled={!canProceed} loading={isSaving} onClick={handleAgree}>
+        <Button disabled={!canProceed} loading={isSaving} onClick={handleAgree}>
           동의하기
-        </CtaButton>
+        </Button>
       </BottomActions>
     </div>
   );

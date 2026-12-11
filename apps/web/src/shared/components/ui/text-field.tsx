@@ -6,6 +6,8 @@ type TextFieldProps = ComponentPropsWithRef<'input'> & {
   trailing?: ReactNode;
   /** 넘기면 값이 있을 때 지우기 버튼을 보여준다 */
   onClear?: () => void;
+  /** 지우기 버튼의 스크린 리더용 이름 */
+  clearLabel?: string;
 };
 
 export function TextField({

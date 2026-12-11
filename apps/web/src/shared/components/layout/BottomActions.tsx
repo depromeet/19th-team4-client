@@ -16,7 +16,7 @@ type BottomActionsProps = {
  */
 export function BottomActions({ children, overlay }: BottomActionsProps) {
   return (
-    <div className="sticky bottom-0 mt-auto -mb-[env(safe-area-inset-bottom)] flex shrink-0 flex-col items-stretch gap-2 bg-[linear-gradient(to_top,var(--color-background)_calc(100%-0.5rem),transparent)] pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
+    <div className="sticky bottom-0 mt-auto -mb-[env(safe-area-inset-bottom)] flex shrink-0 flex-col items-stretch gap-2 bg-[linear-gradient(to_top,var(--color-background-normal)_calc(100%-0.5rem),transparent)] pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
       {overlay && <div className="absolute inset-x-0 bottom-full mb-1">{overlay}</div>}
       {children}
     </div>

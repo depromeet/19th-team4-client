@@ -154,7 +154,12 @@ export function OnboardingFlow() {
   return (
     <form noValidate onSubmit={handleSubmit} className="relative flex flex-1 flex-col">
       {/* Top Bar (Sub): 상태바 아래 56px, 좌우 20px 여백 */}
-      <BackButton onClick={() => router.back()} className="absolute top-1.5 -left-1 z-10" />
+      <IconButton
+        icon="back"
+        aria-label="뒤로 가기"
+        onClick={() => router.back()}
+        className="absolute top-1.5 -left-1 z-10 backdrop-blur-[10px]"
+      />
 
       <OnboardingHero />
 
@@ -190,11 +195,11 @@ export function OnboardingFlow() {
       <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
         <CtaButton type="submit" disabled={!canProceed} loading={isRequesting}>
           다음
-        </CtaButton>
+        </Button>
         {step === 'concern' && (
           <CtaButton variant="sub" disabled={isRequesting} onClick={handleSkipConcern}>
             건너뛰기
-          </CtaButton>
+          </Button>
         )}
       </BottomActions>
     </form>
