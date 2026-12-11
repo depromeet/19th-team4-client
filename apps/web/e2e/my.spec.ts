@@ -7,10 +7,35 @@ test.describe('마이페이지', () => {
     await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
     await expect(page.getByText('2001.01.18 21:05 · 양력 · 여성')).toBeVisible();
     await expect(page.getByText('48개')).toBeVisible();
-    await expect(page.getByRole('link', { name: /로그인 정보\s*카카오/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
 
     await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
-    await expect(page).toHaveURL(/\/saju\/reading-1$/);
+    await expect(page).toHaveURL(/\/saju\/me$/);
+    await expect(page.getByRole('heading', { name: '지난 한 해' })).toBeVisible();
+  });
+
+  test('사주가 없는 계정도 마이의 통계를 볼 수 있다', async ({ page }) => {
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = (input, init) =>
+        input === '/me'
+          ? Promise.resolve(
+              Response.json({
+                status: 200,
+                data: {
+                  saju: null,
+                  stackedStoneCount: 0,
+                  fulfilledWishCount: 0,
+                  longestStreakDays: 0,
+                },
+              }),
+            )
+          : fetch(input, init);
+    });
+    await page.goto('/my');
+    await expect(page.getByText('아직 사주 정보가 없어요')).toBeVisible();
+    await expect(page.getByText('쌓은 돌')).toBeVisible();
+    await expect(page.getByRole('link', { name: '내 사주 풀이 다시 보기' })).toHaveCount(0);
   });
 
   test('알림 스위치는 저장을 기다리지 않고 바뀌고, 저장되는 동안 잠기며, 새로고침해도 유지된다', async ({

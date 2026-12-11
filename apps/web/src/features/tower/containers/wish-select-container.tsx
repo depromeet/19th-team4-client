@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, useListWishSuggestions } from '@moun/api';
+import { ApiError, useGetSajuWishSuggestions } from '@moun/api/server';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -10,7 +10,12 @@ import { updateFlowDraft, useFlowDraft, wishFor } from '@/shared/stores/flow-dra
 import { MissingReading } from '../components/missing-reading';
 import { ReadingNotCompleted } from '../components/reading-not-completed';
 import { WishOptions } from '../components/wish-options';
-import { notifyHref, type TowerSearchParams, useReadingId } from '../hooks/use-reading-id';
+import {
+  demoReadingQuery,
+  notifyHref,
+  type TowerSearchParams,
+  useSajuRequestKey,
+} from '../hooks/use-saju-request-key';
 
 export function WishSelectContainer({
   searchParams,
@@ -20,15 +25,16 @@ export function WishSelectContainer({
   fallback: ReactNode;
 }) {
   const router = useRouter();
-  const readingId = useReadingId(searchParams);
-  const wish = useFlowDraft((draft) => (readingId ? wishFor(draft, readingId) : undefined));
-  const { data: suggestions, error } = useListWishSuggestions(readingId ?? '', {
-    query: { enabled: Boolean(readingId) },
+  const requestKey = useSajuRequestKey(searchParams);
+  const wish = useFlowDraft((draft) => wishFor(draft, requestKey));
+  const name = useFlowDraft((draft) => draft.profile?.name);
+  const { data: response, error } = useGetSajuWishSuggestions(requestKey ?? '', {
+    query: { enabled: Boolean(requestKey) },
   });
 
-  if (!readingId) return <MissingReading />;
-  if (!suggestions) {
-    if (error instanceof ApiError && error.code === 'READING_NOT_COMPLETED') {
+  if (!requestKey) return <MissingReading />;
+  if (!response) {
+    if (error instanceof ApiError && error.code === 'SAJU_ANALYSIS_NOT_COMPLETED') {
       return <ReadingNotCompleted />;
     }
     if (error) throw error;
@@ -39,18 +45,18 @@ export function WishSelectContainer({
     <>
       <div className="mt-[30px]">
         <WishOptions
-          label={`${suggestions.readingName}님 사주로 추천하는 소원`}
-          suggestions={suggestions.recommended}
-          selectedId={wish?.suggestionId ?? null}
-          onSelect={({ id, text }) =>
-            updateFlowDraft({ wish: { readingId, text, suggestionId: id } })
+          label={name ? `${name}님 사주로 추천하는 소원` : '사주로 추천하는 소원'}
+          suggestions={[...new Set(response.data?.main)]}
+          selectedContent={wish?.source === 'suggestion' ? wish.content : null}
+          onSelect={(content) =>
+            updateFlowDraft({ wish: { requestKey, content, source: 'suggestion' } })
           }
-          customWish={wish && !wish.suggestionId ? wish.text : null}
-          customHref={`/towers/new/wish/custom?reading=${encodeURIComponent(readingId)}`}
+          customWish={wish?.source === 'custom' ? wish.content : null}
+          customHref={`/towers/new/wish/custom${demoReadingQuery(requestKey)}`}
         />
       </div>
       <div className="mt-auto pt-8 pb-2">
-        <Button disabled={!wish} onClick={() => router.push(notifyHref(readingId))}>
+        <Button disabled={!wish} onClick={() => router.push(notifyHref(requestKey))}>
           소원 빌러가기
         </Button>
       </div>

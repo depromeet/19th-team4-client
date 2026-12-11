@@ -1,33 +1,67 @@
 'use client';
 
-import { useGetSajuReadingSuspense } from '@moun/api';
+import {
+  isLivePublicSaju,
+  useGetMyPage,
+  useGetMySajuAnalysisSuspense,
+  useGetSajuAnalysisSuspense,
+} from '@moun/api/server';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect } from 'react';
 
 import { StateMessage } from '@/shared/components/state-message';
+import { useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { SajuResultSkeleton } from '../components/saju-result-skeleton';
 import { SajuResultView } from '../components/saju-result-view';
 
-type SajuResultContainerProps = {
-  /** 페이지의 params. 숨겨진 이전 화면이 현재 URL 의 값을 읽지 않도록 이 화면의 값을 받는다. */
-  params: Promise<{ id: string }>;
-};
+export function SajuResultContainer({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const activeRequestKey = useFlowDraft((draft) => draft.requestKey);
+  const profile = useFlowDraft((draft) => draft.profile);
+  const demoId = !isLivePublicSaju && id.startsWith('reading-') ? id : undefined;
+  const requestKey = id === 'result' ? activeRequestKey : demoId;
 
-export function SajuResultContainer({ params }: SajuResultContainerProps) {
-  const { id: readingId } = use(params);
+  if (id === 'me') return <MyResult />;
+
+  if (!requestKey) {
+    return (
+      <StateMessage
+        title="먼저 사주를 읽어주세요"
+        action={
+          <Link href="/" className="underline">
+            처음으로
+          </Link>
+        }
+      />
+    );
+  }
+  return (
+    <PublicResult requestKey={requestKey} demoId={demoId} name={demoId ? '하늘' : profile?.name} />
+  );
+}
+
+function PublicResult({
+  requestKey,
+  demoId,
+  name,
+}: {
+  requestKey: string;
+  demoId?: string;
+  name?: string;
+}) {
   const router = useRouter();
-  const { data: reading } = useGetSajuReadingSuspense(readingId);
+  const { data } = useGetSajuAnalysisSuspense(requestKey);
+  const analysis = data.data;
+  const pending = analysis?.status === 'PENDING';
 
   useEffect(() => {
-    // 아직 분석 중인 결과로 바로 들어오면 로딩 화면에서 기다린다.
-    if (reading.status !== 'ANALYZING') return;
-    const topic = reading.topic ? `&topic=${reading.topic.toLowerCase()}` : '';
-    router.replace(`/saju/analyzing?reading=${encodeURIComponent(reading.id)}${topic}`);
-  }, [reading, router]);
+    if (pending) router.replace('/saju/analyzing');
+  }, [pending, router]);
 
-  if (reading.status === 'ANALYZING') return <SajuResultSkeleton />;
-  if (reading.status === 'FAILED' || !reading.result) {
+  if (pending) return <SajuResultSkeleton />;
+  if (analysis?.status !== 'COMPLETED' || !analysis.result) {
     return (
       <StateMessage
         role="alert"
@@ -36,5 +70,22 @@ export function SajuResultContainer({ params }: SajuResultContainerProps) {
       />
     );
   }
-  return <SajuResultView readingId={reading.id} name={reading.name} result={reading.result} />;
+  return <SajuResultView demoId={demoId} name={name} result={analysis.result} />;
+}
+
+function MyResult() {
+  const { data: myPage } = useGetMyPage();
+  const {
+    data: { data: analysis },
+  } = useGetMySajuAnalysisSuspense();
+  if (analysis?.status !== 'COMPLETED' || !analysis.result) {
+    return <StateMessage title="아직 사주 정보가 없어요" />;
+  }
+  return (
+    <SajuResultView
+      name={myPage?.data?.saju?.name}
+      result={analysis.result}
+      canChooseWish={false}
+    />
+  );
 }

@@ -1,4 +1,4 @@
-import type { Element, SajuResultElementsCounts } from '@moun/api';
+import type { Element } from '@moun/api';
 
 import { ELEMENT_NAME, ELEMENT_ORDER } from '@/shared/utils/element';
 import { cn } from '@/shared/utils/cn';
@@ -8,16 +8,16 @@ export function ElementBars({
   counts,
   lacking,
 }: {
-  counts: SajuResultElementsCounts;
+  counts: Partial<Record<Element, number>>;
   lacking: Element;
 }) {
-  const max = Math.max(...ELEMENT_ORDER.map((element) => counts[element]));
+  const max = Math.max(...ELEMENT_ORDER.map((element) => counts[element] ?? 0));
   // 기본 4칸, 더 많은 기운이 있으면 그만큼 늘린다.
   const segments = Math.max(4, max);
   return (
     <ul aria-label="오행 분포" className="flex gap-2.5">
       {ELEMENT_ORDER.map((element) => {
-        const count = counts[element];
+        const count = counts[element] ?? 0;
         const isLacking = element === lacking;
         const isDominant = count === max && count > 0;
         return (

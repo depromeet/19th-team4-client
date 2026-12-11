@@ -18,6 +18,16 @@ import type {
   SajuResult,
   UpdateNotificationSettingsRequest,
 } from '../__generated__/model';
+import type {
+  CompleteMissionRequest,
+  DailyMissionResponse,
+  MyPageResponse,
+  SajuAnalysisRequest,
+  SajuAnalysisResponse,
+  StoneResponse,
+} from '../server/__generated__/model';
+import { sajuResult } from './saju-result';
+import { apiProblem, apiResponse } from './server-response';
 
 /**
  * 상태가 필요한 API 의 목 핸들러.
@@ -52,16 +62,40 @@ type MockState = {
   /** 로그아웃·탈퇴하면 false. 이후 내 정보 API 는 401 로 응답한다. */
   signedIn: boolean;
   readings: Record<string, StoredReading>;
+  analysisStartedAt: Record<string, number>;
   missions: Record<string, Mission>;
+  todayMission: DailyMissionResponse;
+  receivedStone?: StoneResponse;
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state';
+const STORAGE_KEY = 'mock-api-state-v3';
+
+function initialTodayMission(): DailyMissionResponse {
+  const fixture = getGetMissionResponseMock();
+  return {
+    id: 1,
+    name: fixture.title,
+    missionDate: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }),
+    status: 'ASSIGNED',
+    drawNo: 1,
+    remainingRedraws: 1,
+    element: fixture.element,
+    description: '책상 위에 초록색 물건을 하나 올려두세요.',
+    durationMinutes: fixture.durationMinutes,
+    recommendedTime: '오전 추천',
+    illustrationUrl: fixture.illustrationUrl,
+    sajuReason: fixture.reason,
+    wishReason: fixture.wishConnection,
+  };
+}
 
 const initialState = (): MockState => ({
   seq: 1,
   signedIn: true,
   readings: {},
+  analysisStartedAt: {},
+  todayMission: initialTodayMission(),
   missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
   notificationSettings: getGetNotificationSettingsResponseMock(),
 });
@@ -174,6 +208,64 @@ const wishHandlers = [
   ),
 ];
 
+function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
+  if (requestKey === MOCK_IDS.readingFailed) return { requestKey, status: 'FAILED', result: null };
+
+  const state = load();
+  const createdAt = Object.hasOwn(state.analysisStartedAt, requestKey)
+    ? state.analysisStartedAt[requestKey]
+    : undefined;
+  if (requestKey !== MOCK_IDS.reading && createdAt === undefined) return undefined;
+  return createdAt !== undefined && Date.now() - createdAt < MOCK_ANALYSIS_MS
+    ? { requestKey, status: 'PENDING', result: null }
+    : { requestKey, status: 'COMPLETED', result: sajuResult };
+}
+
+const publicSajuHandlers = [
+  http.post<never, SajuAnalysisRequest>('/saju/analyses', async ({ request }) => {
+    await latency();
+    const body = await request.json();
+    if (
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body?.requestKey) ||
+      !body.name?.trim() ||
+      !body.birthDate ||
+      !body.concernCategory
+    ) {
+      return apiProblem(400, 'INVALID_INPUT', '입력값을 확인해 주세요.');
+    }
+    const existing = analysisOf(body.requestKey);
+    if (existing) return apiResponse(existing, existing.status === 'PENDING' ? 202 : 200);
+
+    load().analysisStartedAt[body.requestKey] = Date.now();
+    save();
+    return apiResponse({ requestKey: body.requestKey, status: 'PENDING', result: null }, 202);
+  }),
+  http.get<{ requestKey: string }>('/saju/analyses/:requestKey', async ({ params }) => {
+    await latency();
+    const analysis = analysisOf(params.requestKey);
+    return analysis
+      ? apiResponse(analysis)
+      : apiProblem(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+  }),
+  http.get<{ requestKey: string }>(
+    '/saju/analyses/:requestKey/wish-suggestions',
+    async ({ params }) => {
+      await latency();
+      const analysis = analysisOf(params.requestKey);
+      if (!analysis)
+        return apiProblem(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
+      if (analysis.status !== 'COMPLETED') {
+        return apiProblem(
+          409,
+          'SAJU_ANALYSIS_NOT_COMPLETED',
+          '사주 분석이 끝난 뒤에 소원을 추천할 수 있어요.',
+        );
+      }
+      return apiResponse(analysis.result?.wishSuggestions ?? null);
+    },
+  ),
+];
+
 // ── 개운 미션 ──────────────────────────────────────────────
 const REROLL_POOL: Omit<Mission, 'id' | 'towerId' | 'rerollsRemaining' | 'completed'>[] = [
   {
@@ -259,6 +351,76 @@ const missionHandlers = [
   ),
 ];
 
+const todayMissionHandlers = [
+  http.get('/daily-missions/today', async () => {
+    await latency();
+    const state = load();
+    return state.signedIn
+      ? apiResponse(state.todayMission)
+      : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+  }),
+  http.post<{ id: string }>('/daily-missions/:id/redraw', async ({ params }) => {
+    await latency();
+    const state = load();
+    const mission = state.todayMission;
+    if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    if (params.id === '1' && mission.drawNo === 2) return apiResponse(mission);
+    if (String(mission.id) !== params.id)
+      return apiProblem(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+    if (mission.remainingRedraws === 0 || mission.status !== 'ASSIGNED') {
+      return apiProblem(409, 'MISSION_REDRAW_NOT_ALLOWED', '미션을 다시 뽑을 수 없어요.');
+    }
+    const next: DailyMissionResponse = {
+      ...mission,
+      id: 2,
+      name: '빨간 펜으로 오늘 할 일 한 줄 적기',
+      description: '오늘 할 일 하나를 빨간 펜으로 적어보세요.',
+      drawNo: 2,
+      remainingRedraws: 0,
+      element: 'FIRE',
+      durationMinutes: 1,
+      recommendedTime: '오후 추천',
+      sajuReason: '붉은 색으로 부족한 불의 기운을 채울 수 있어요.',
+      wishReason: '적어 둔 한 줄을 먼저 실천해 봐요.',
+    };
+    state.todayMission = next;
+    save();
+    return apiResponse(next);
+  }),
+  http.post<{ id: string }, CompleteMissionRequest>(
+    '/daily-missions/:id/complete',
+    async ({ params, request }) => {
+      await latency();
+      const state = load();
+      const mission = state.todayMission;
+      if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+      if (String(mission.id) !== params.id)
+        return apiProblem(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+      if (state.receivedStone) return apiResponse(state.receivedStone);
+      const { record } = await request.json();
+      if (
+        record != null &&
+        (typeof record !== 'string' || !record.trim() || Array.from(record).length > 50)
+      ) {
+        return apiProblem(400, 'INVALID_INPUT', '기록은 1–50자로 남겨 주세요.');
+      }
+      const stone: StoneResponse = {
+        id: 100 + mission.id,
+        wishId: 1,
+        type: 'MISSION',
+        status: 'RECEIVED',
+        element: mission.element,
+        stoneDate: mission.missionDate,
+        dailyMissionId: mission.id,
+      };
+      state.todayMission = { ...mission, status: 'COMPLETED' };
+      state.receivedStone = stone;
+      save();
+      return apiResponse(stone);
+    },
+  ),
+];
+
 // ── 내 정보 ────────────────────────────────────────────────
 const meHandlers = [
   http.get('*/api/v1/me', async () => {
@@ -300,6 +462,37 @@ const meHandlers = [
   ),
 ];
 
+const myPageHandlers = [
+  http.get('/me', async () => {
+    await latency();
+    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    return apiResponse<MyPageResponse>({
+      saju: {
+        name: '하늘',
+        birthDate: '2001-01-18',
+        birthTime: '21:05',
+        calendarType: 'SOLAR',
+        gender: 'FEMALE',
+        leapMonth: false,
+        gemstoneName: '흙 속에 묻힌 보석',
+      },
+      stackedStoneCount: 48,
+      fulfilledWishCount: 1,
+      longestStreakDays: 7,
+    });
+  }),
+  http.get('/me/saju/analysis', async () => {
+    await latency();
+    return load().signedIn
+      ? apiResponse<SajuAnalysisResponse>({
+          requestKey: '45925a31-4a6e-4b24-b4c9-2ba5a02dfa68',
+          status: 'COMPLETED',
+          result: sajuResult,
+        })
+      : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+  }),
+];
+
 const authHandlers = [
   http.post('*/api/v1/auth/logout', async () => {
     await latency();
@@ -312,8 +505,11 @@ const authHandlers = [
 export const handlers = [
   getGetHealthMockHandler(),
   ...sajuHandlers,
+  ...publicSajuHandlers,
   ...wishHandlers,
   ...missionHandlers,
+  ...todayMissionHandlers,
   ...meHandlers,
+  ...myPageHandlers,
   ...authHandlers,
 ];

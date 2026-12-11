@@ -1,14 +1,11 @@
 /**
  * 백엔드가 준비되기 전에는 브라우저의 MSW 워커가 API 에 응답한다.
  * - 프로덕션 빌드: NEXT_PUBLIC_API_MOCKING=enabled 일 때만 켠다. (설정 누락이 가짜 응답으로 가려지지 않게)
- * - 개발: API 주소(NEXT_PUBLIC_API_BASE_URL)가 없으면 켠다. NEXT_PUBLIC_API_MOCKING=disabled 로 끌 수 있다.
+ * - 개발: 기본으로 켠다. NEXT_PUBLIC_API_MOCKING=disabled 로 끌 수 있다.
  */
 const flag = process.env.NEXT_PUBLIC_API_MOCKING;
 const isApiMockingEnabled =
-  flag === 'enabled' ||
-  (process.env.NODE_ENV !== 'production' &&
-    flag !== 'disabled' &&
-    !process.env.NEXT_PUBLIC_API_BASE_URL);
+  flag === 'enabled' || (process.env.NODE_ENV !== 'production' && flag !== 'disabled');
 
 let ready: Promise<void> | undefined;
 

@@ -31,9 +31,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_API_MOCKING: 'enabled',
       NEXT_PUBLIC_API_BASE_URL: '',
-      NEXT_PUBLIC_KAKAO_REST_API_KEY: 'e2e',
-      NEXT_PUBLIC_KAKAO_REDIRECT_URI: baseURL + '/towers/new/complete',
-      NEXT_PUBLIC_AUTH_API_BASE_URL: baseURL,
+      NEXT_PUBLIC_SAJU_API_BASE_URL: '',
     },
     timeout: 120_000,
   },

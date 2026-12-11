@@ -1,6 +1,6 @@
 import { http as mswHttp, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, http } from './http';
 
@@ -33,6 +33,40 @@ describe('http', () => {
   it('실패 응답은 Problem Details 를 담은 ApiError 다', async () => {
     const error = await http('/problem').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 404, code: 'NOPE', detail: '없어요.' });
+    expect(error).toMatchObject({ status: 404, code: 'NOPE', message: '없어요.' });
   });
+});
+
+it('사주 공개 경로만 실서버에 보내고 실패 응답의 필드 오류를 보존한다', async () => {
+  vi.stubEnv('NEXT_PUBLIC_SAJU_API_BASE_URL', 'https://saju.example/');
+  vi.resetModules();
+  const { serverHttp } = await import('./http');
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json(
+      {
+        status: 400,
+        code: 'INVALID_INPUT',
+        message: '입력을 확인해 주세요.',
+        errors: [{ field: 'birthDate', reason: '날짜 형식' }],
+      },
+      { status: 400 },
+    ),
+  );
+  try {
+    await expect(serverHttp('/saju/analyses/key')).rejects.toMatchObject({
+      status: 400,
+      code: 'INVALID_INPUT',
+      message: '입력을 확인해 주세요.',
+      errors: [{ field: 'birthDate', reason: '날짜 형식' }],
+    });
+    await expect(serverHttp('/me/saju/analysis')).rejects.toMatchObject({ status: 400 });
+    expect(fetch.mock.calls).toEqual([
+      ['https://saju.example/saju/analyses/key', { credentials: 'omit' }],
+      ['/me/saju/analysis', { credentials: 'omit' }],
+    ]);
+  } finally {
+    fetch.mockRestore();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  }
 });

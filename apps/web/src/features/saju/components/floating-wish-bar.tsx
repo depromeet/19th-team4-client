@@ -8,8 +8,8 @@ import { WISH_TRANSITION } from '@/shared/components/wish-transition';
 import { EASE_OUT } from '@/shared/utils/motion';
 
 type FloatingWishBarProps = {
-  name: string;
-  href: `/towers/new?reading=${string}`;
+  name?: string;
+  href: '/towers/new' | `/towers/new?reading=${string}`;
   /** 첫 화면을 지나면 나타난다. */
   visible: boolean;
 };
@@ -27,7 +27,7 @@ export function FloatingWishBar({ name, href, visible }: FloatingWishBarProps) {
     >
       <div className="mx-6">
         <StickyResultBar
-          label={`${name}님의 돌탑 · 0층`}
+          label={`${name ? `${name}님의 돌탑` : '나의 돌탑'} · 0층`}
           action={
             <Link
               href={href}

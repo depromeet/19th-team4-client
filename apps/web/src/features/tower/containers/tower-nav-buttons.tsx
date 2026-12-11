@@ -4,7 +4,12 @@ import type { Route } from 'next';
 
 import { BackButton } from '@/shared/components/back-button';
 
-import { type TowerSearchParams, useReadingId, wishHref } from '../hooks/use-reading-id';
+import {
+  demoReadingQuery,
+  type TowerSearchParams,
+  useSajuRequestKey,
+  wishHref,
+} from '../hooks/use-saju-request-key';
 
 type TowerBackButtonProps = {
   searchParams: TowerSearchParams;
@@ -14,13 +19,15 @@ type TowerBackButtonProps = {
 
 /** 소원 흐름의 뒤로 가기 */
 export function TowerBackButton({ searchParams, fallback = 'wish' }: TowerBackButtonProps) {
-  const readingId = useReadingId(searchParams);
+  const requestKey = useSajuRequestKey(searchParams);
   return (
     <BackButton
       fallback={
-        fallback === 'result' && readingId
-          ? (`/saju/${encodeURIComponent(readingId)}` as Route)
-          : wishHref(readingId)
+        fallback === 'result' && requestKey
+          ? demoReadingQuery(requestKey)
+            ? (`/saju/${encodeURIComponent(requestKey)}` as Route)
+            : ('/saju/result' as Route)
+          : wishHref(requestKey)
       }
     />
   );

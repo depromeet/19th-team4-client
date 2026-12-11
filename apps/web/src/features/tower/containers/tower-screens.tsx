@@ -8,7 +8,7 @@ import { WishEnterTransition } from '@/shared/components/wish-transition';
 
 import { TowerIntro } from '../components/tower-intro';
 import { WishTitle } from '../components/wish-title';
-import type { TowerSearchParams } from '../hooks/use-reading-id';
+import type { TowerSearchParams } from '../hooks/use-saju-request-key';
 import { CustomWishContainer } from './custom-wish-container';
 import { IntroAdvance } from './intro-advance';
 import { NotifyContainer } from './notify-container';

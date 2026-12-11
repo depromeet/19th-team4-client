@@ -1,4 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+function savedRequestKey(page: Page) {
+  return page.evaluate(() => JSON.parse(sessionStorage.getItem('flow-draft') ?? '{}').requestKey);
+}
 
 test.describe('사주 분석 → 결과', () => {
   test('분석 단계를 보여준 뒤 결과로 바뀌고, 뒤로 가면 로딩이 아닌 이전 화면으로 간다', async ({
@@ -13,7 +17,7 @@ test.describe('사주 분석 → 결과', () => {
       page.getByRole('listitem').filter({ hasText: '취업운 먼저 살펴보기' }),
     ).toBeVisible();
 
-    await expect(page).toHaveURL(/\/saju\/reading-new-[\w-]+$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
     await expect(
       page.getByRole('heading', { name: '조용히 오래 준비하는 물의 돌이에요' }),
     ).toBeVisible();
@@ -22,29 +26,45 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test('분석 중에 새로고침해도 새로 만들지 않고 같은 분석을 이어서 기다린다', async ({ page }) => {
+  test('분석 접수 전에 새로고침하면 같은 키로 접수하고 결과를 기다린다', async ({ page }) => {
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        if (
+          input === '/saju/analyses' &&
+          init?.method === 'POST' &&
+          !sessionStorage.getItem('paused-analysis')
+        ) {
+          sessionStorage.setItem('paused-analysis', 'true');
+          return new Promise<Response>(() => {});
+        }
+        return fetch(input, init);
+      };
+    });
     await page.goto('/');
     await page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' }).click();
-    await expect(page).toHaveURL(/reading=reading-new-/);
-    const readingId = new URL(page.url()).searchParams.get('reading')!;
-
+    await expect.poll(() => savedRequestKey(page)).toMatch(/^[0-9a-f-]{36}$/);
+    const requestKey = await savedRequestKey(page);
+    await expect
+      .poll(() => page.evaluate(() => sessionStorage.getItem('paused-analysis')))
+      .toBe('true');
+    expect(page.url()).not.toContain(requestKey);
     await page.reload();
-    await expect(page).toHaveURL((url) => url.pathname === `/saju/${readingId}`, {
-      timeout: 15_000,
-    });
+    await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
+    expect(await savedRequestKey(page)).toBe(requestKey);
   });
 
   test('한 번 분석한 뒤 다시 분석하면 새 결과로 간다', async ({ page }) => {
     await page.goto('/');
     const analyze = page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' });
     await analyze.click();
-    await expect(page).toHaveURL(/\/saju\/reading-new-[\w-]+$/, { timeout: 15_000 });
-    const first = new URL(page.url()).pathname;
+    await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
+    const first = await savedRequestKey(page);
 
     await page.goBack();
     await analyze.click();
-    await expect(page).toHaveURL(/\/saju\/reading-new-[\w-]+$/, { timeout: 15_000 });
-    const second = new URL(page.url()).pathname;
+    await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
+    const second = await savedRequestKey(page);
     expect(second).not.toBe(first);
   });
 
