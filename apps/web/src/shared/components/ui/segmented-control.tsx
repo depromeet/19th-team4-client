@@ -1,10 +1,14 @@
 'use client';
 
+import { Radio } from '@base-ui/react/radio';
+import { RadioGroup } from '@base-ui/react/radio-group';
+
 import { cn } from '@/shared/utils/cn';
 
 type SegmentedOption<T extends string> = {
   value: T;
   label: string;
+  disabled?: boolean;
 };
 
 type SegmentedVariant = 'choice' | 'segment';
@@ -13,63 +17,76 @@ type SegmentedControlProps<T extends string> = {
   options: ReadonlyArray<SegmentedOption<T>>;
   value: T | null;
   onChange: (value: T) => void;
-  /** 그룹 이름 (보이는 라벨이 없을 때 스크린 리더용) */
   'aria-label'?: string;
-  /** choice: 56px 높이의 넓은 선택지 (Figma `Choice Button`) / segment: 작은 알약형 칩 (Figma `Segment`, 양력/음력) */
+  disabled?: boolean;
   variant?: SegmentedVariant;
   className?: string;
 };
 
-const VARIANT_CLASS: Record<SegmentedVariant, { group: string; item: string; unselected: string }> =
-  {
-    choice: {
-      group: 'gap-2.5',
-      item: 'h-14 flex-1 rounded-16 text-title-sm',
-      unselected: 'bg-surface-card text-label-assistive',
-    },
-    segment: {
-      group: 'gap-2',
-      item: 'rounded-full px-2.5 py-1.5 text-body-sm font-semibold',
-      unselected: 'bg-surface-card-strong text-label-alternative',
-    },
-  };
-
-/** 여러 선택지 중 하나를 고르는 버튼 묶음. 선택된 항목은 surface-selected 배경이다. */
 export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
   variant = 'choice',
+  disabled,
   className,
   ...props
 }: SegmentedControlProps<T>) {
-  const variantClass = VARIANT_CLASS[variant];
+  const isSegment = variant === 'segment';
+  const selectedIndex = options.findIndex((option) => option.value === value);
+  const segmentStep = `calc((100% + var(--segment-gap)) / ${options.length})`;
 
   return (
-    <div
-      role="radiogroup"
-      className={cn('flex items-center', variantClass.group, className)}
+    <RadioGroup<T | null>
+      value={value}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next !== null) onChange(next);
+      }}
+      className={cn(
+        'items-center',
+        isSegment
+          ? 'relative isolate grid w-fit shrink-0 auto-cols-fr grid-flow-col gap-(--segment-gap) [--segment-gap:calc(var(--spacing)*2)]'
+          : 'flex gap-2.5',
+        className,
+      )}
       {...props}
     >
       {options.map((option) => {
         const selected = option.value === value;
         return (
-          <button
+          <Radio.Root
             key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onChange(option.value)}
+            value={option.value}
+            disabled={option.disabled}
             className={cn(
-              'flex items-center justify-center text-center whitespace-nowrap transition-colors',
-              variantClass.item,
-              selected ? 'bg-surface-selected text-label-inverse' : variantClass.unselected,
+              'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+              'flex items-center justify-center text-center whitespace-nowrap disabled:text-label-disabled aria-disabled:text-label-disabled motion-safe:transition-colors',
+              isSegment
+                ? 'rounded-full px-2.5 py-1.5 text-body-sm font-semibold'
+                : 'h-14 flex-1 rounded-16 text-title-sm',
+              selected
+                ? cn('text-label-inverse', !isSegment && 'bg-surface-selected')
+                : isSegment
+                  ? 'bg-surface-card-strong text-label-alternative'
+                  : 'bg-surface-card text-label-assistive',
             )}
           >
-            {option.label}
-          </button>
+            {isSegment ? <span className="relative z-20">{option.label}</span> : option.label}
+          </Radio.Root>
         );
       })}
-    </div>
+      {isSegment && options.length > 0 && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 z-10 rounded-full bg-surface-selected motion-safe:transition-[inset-inline-start,opacity] motion-safe:duration-200 motion-safe:ease-out"
+          style={{
+            width: `calc(${segmentStep} - var(--segment-gap))`,
+            insetInlineStart: `calc(${segmentStep} * ${Math.max(0, selectedIndex)})`,
+            opacity: selectedIndex < 0 ? 0 : 1,
+          }}
+        />
+      )}
+    </RadioGroup>
   );
 }
