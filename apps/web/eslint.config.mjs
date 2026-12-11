@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 
 import next from '@moun/eslint-config/next';
-import { defineConfig } from 'eslint/config';
+import { defineConfig, globalIgnores } from 'eslint/config';
 
 const features = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -9,6 +9,8 @@ const features = readdirSync(new URL('./src/features', import.meta.url), { withF
 
 export default defineConfig([
   ...next,
+  // MSW 가 생성하는 워커 스크립트
+  globalIgnores(['public/mockServiceWorker.js']),
   {
     // 코드 배치 규칙 (AGENTS.md): shared 는 features 를 모르고, feature 끼리는 서로 import 하지 않는다.
     files: ['src/**/*.{ts,tsx}'],

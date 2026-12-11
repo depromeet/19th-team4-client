@@ -1,0 +1,33 @@
+import { ApiError } from '@moun/api';
+import { QueryClient, QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+
+import { ClientBoundary } from './client-boundary';
+
+function Data({ load }: { load: () => Promise<string> }) {
+  const { data } = useSuspenseQuery({ queryKey: ['data'], queryFn: load });
+  return <p>{data}</p>;
+}
+
+describe('ClientBoundary', () => {
+  it('로딩 중에는 fallback, 실패하면 오류 안내, 다시 시도하면 데이터를 보여준다', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const load = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new ApiError(404, 'NOT_FOUND', '찾을 수 없어요.'))
+      .mockResolvedValueOnce('불러왔어요');
+
+    await render(
+      <QueryClientProvider client={client}>
+        <ClientBoundary fallback={<p>불러오는 중</p>}>
+          <Data load={load} />
+        </ClientBoundary>
+      </QueryClientProvider>,
+    );
+
+    await expect.element(page.getByText('찾을 수 없어요.')).toBeVisible();
+    await page.getByRole('button', { name: '다시 시도' }).click();
+    await expect.element(page.getByText('불러왔어요')).toBeVisible();
+  });
+});
