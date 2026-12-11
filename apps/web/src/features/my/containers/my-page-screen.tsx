@@ -44,13 +44,9 @@ export function MyPageScreen() {
             <NotificationSettingsContainer />
           </m.div>
         </ClientBoundary>
-        <ClientBoundary
-          fallback={<Skeleton className="h-56 max-w-none rounded-16 bg-surface-card-strong" />}
-        >
-          <m.div {...riseIn(2)}>
-            <AccountMenuContainer />
-          </m.div>
-        </ClientBoundary>
+        <m.div {...riseIn(2)}>
+          <AccountMenuContainer />
+        </m.div>
         <BrowserBoundary fallback={null}>
           <m.div {...riseIn(3)}>
             <AccountActionsContainer />

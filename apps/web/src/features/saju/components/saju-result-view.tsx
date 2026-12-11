@@ -14,9 +14,19 @@ import { Hero } from './hero';
 import { SectionDots } from './section-dots';
 import { WishInvitation } from './wish-invitation';
 
-type SajuResultViewProps = { demoId?: string; name?: string; result: SajuAnalysisResult };
+type SajuResultViewProps = {
+  demoId?: string;
+  name?: string;
+  result: SajuAnalysisResult;
+  canChooseWish?: boolean;
+};
 
-export function SajuResultView({ demoId, name, result }: SajuResultViewProps) {
+export function SajuResultView({
+  demoId,
+  name,
+  result,
+  canChooseWish = true,
+}: SajuResultViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const idPrefix = useId();
   const chapterId = (key: string) => `${idPrefix}-${key}`;
@@ -55,9 +65,9 @@ export function SajuResultView({ demoId, name, result }: SajuResultViewProps) {
         calculation={calculation}
         card={cards?.lackingElement}
       />
-      <WishInvitation href={wishHref} />
+      {canChooseWish && <WishInvitation href={wishHref} />}
       <SectionDots count={count} index={index} />
-      <FloatingWishBar name={name} href={wishHref} visible={index > 0} />
+      {canChooseWish && <FloatingWishBar name={name} href={wishHref} visible={index > 0} />}
     </div>
   );
 }
