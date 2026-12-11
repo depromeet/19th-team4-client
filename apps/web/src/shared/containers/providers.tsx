@@ -27,7 +27,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </LazyMotion>
       </MotionConfig>
       <Suspense>
-        <ReactQueryDevtools buttonPosition="top-right" />
+        <ReactQueryDevtools buttonPosition="bottom-right" />
       </Suspense>
     </QueryClientProvider>
   );

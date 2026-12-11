@@ -15,6 +15,8 @@ tags:
     description: 서버 상태
   - name: saju
     description: 사주 분석
+  - name: wishes
+    description: 소원
 
 paths:
   /api/v1/health:
@@ -62,6 +64,26 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SajuReading' }
         '404': { $ref: '#/components/responses/Problem' }
+
+  /api/v1/saju-readings/{readingId}/wish-suggestions:
+    parameters:
+      - $ref: '#/components/parameters/ReadingId'
+    get:
+      tags: [wishes]
+      operationId: listWishSuggestions
+      summary: 사주 결과로 추천하는 소원과 직접 입력 예시를 조회합니다.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WishSuggestions' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: 사주 분석이 아직 끝나지 않았습니다.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
 components:
   parameters:
@@ -450,3 +472,33 @@ components:
               한 만큼 인정받지 못한다고 느끼기 쉬워요,
             ]
           remedies: null
+
+    WishSuggestion:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string, example: wish-1 }
+        text: { type: string, maxLength: 20, example: 상반기 안에 원하는 회사 합격하기 }
+
+    WishSuggestions:
+      type: object
+      required: [readingName, recommended, examples]
+      properties:
+        readingName:
+          type: string
+          description: 이 분석에 사용한 이름
+        recommended:
+          type: array
+          description: 사주로 추천하는 소원 (선택 목록)
+          items: { $ref: '#/components/schemas/WishSuggestion' }
+        examples:
+          type: array
+          description: 직접 입력 화면에서 보여줄 예시
+          items: { type: string, maxLength: 20 }
+      example:
+        readingName: 하늘
+        recommended:
+          - { id: wish-1, text: 상반기 안에 원하는 회사 합격하기 }
+          - { id: wish-2, text: 3월 전에 서류 합격 3곳 받기 }
+          - { id: wish-3, text: 면접에서 준비한 만큼 말하기 }
+        examples: [첫 면접 보러 가기, 포트폴리오 완성하기, 자격증 하나 따기]

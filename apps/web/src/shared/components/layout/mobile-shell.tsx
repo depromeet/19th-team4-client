@@ -25,15 +25,25 @@ export function MobileShell({ children, bloom = 'peach' }: MobileShellProps) {
   return (
     <div className="flex min-h-dvh justify-center">
       <div className="relative isolate flex min-h-dvh w-full max-w-120 flex-col overflow-clip bg-background-normal pt-[env(safe-area-inset-top)] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1.5rem,env(safe-area-inset-left))]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 배경 */}
-        <img
-          src={BLOOM_SRC[bloom]}
-          alt=""
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover select-none"
-        />
+        <ShellBloom variant={bloom} />
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * 셸 배경 블룸. 화면마다 다른 블룸이 필요하면 페이지에서 한 번 더 그린다.
+ * (나중에 그린 쪽이 위에 깔려 기본 블룸을 덮는다.)
+ */
+export function ShellBloom({ variant }: { variant: BloomVariant }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 배경
+    <img
+      src={BLOOM_SRC[variant]}
+      alt=""
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover select-none"
+    />
   );
 }

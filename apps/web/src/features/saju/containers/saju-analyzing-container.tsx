@@ -37,7 +37,7 @@ function AnalysisAttempt({ onRestart }: { onRestart: () => void }) {
   const [{ topic: topicSlug, reading }, setParams] = useQueryStates(analyzingSearchParams, {
     history: 'replace',
   });
-  const { profile } = useFlowDraft();
+  const profile = useFlowDraft((draft) => draft.profile);
   const [createdReadingId, setCreatedReadingId] = useState<string>();
   const started = useRef(false);
 

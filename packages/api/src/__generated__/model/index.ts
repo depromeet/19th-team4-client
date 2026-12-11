@@ -42,3 +42,5 @@ export * from './saju-result-stone';
 export * from './saju-result-topic-fortune';
 export * from './saju-result';
 export * from './topic';
+export * from './wish-suggestion';
+export * from './wish-suggestions';

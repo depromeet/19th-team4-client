@@ -22,3 +22,33 @@ export function Field({ label, htmlFor, children, className }: FieldProps) {
     </div>
   );
 }
+
+type FieldHelperProps = {
+  /** 왼쪽 안내 (Error 상태면 에러 문구) */
+  helper?: ReactNode;
+  /** 오른쪽 글자 수 (예: 13/20) */
+  counter?: ReactNode;
+  invalid?: boolean;
+  id?: string;
+};
+
+/** 입력 칸 아래 안내와 글자 수 줄 (Figma `Text Field`, `Text Area` 의 Helper row) */
+export function FieldHelper({ helper, counter, invalid, id }: FieldHelperProps) {
+  return (
+    <div
+      className={cn(
+        'flex justify-between gap-1 text-caption',
+        invalid ? 'text-status-negative' : 'text-label-assistive',
+      )}
+    >
+      <p id={id} role={invalid ? 'alert' : undefined}>
+        {helper}
+      </p>
+      {counter !== undefined && (
+        <span aria-live="polite" className="shrink-0">
+          {counter}
+        </span>
+      )}
+    </div>
+  );
+}
