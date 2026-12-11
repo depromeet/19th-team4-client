@@ -14,7 +14,9 @@ tags:
   - name: health
     description: 서버 상태
   - name: saju
-    description: 사주 분석
+    description: 사주 분석 (프론트 선정의 계약. 결과 화면이 아직 사용)
+  - name: saju-analysis
+    description: 사주 분석 요청·조회 (실제 서버 계약)
   - name: wishes
     description: 소원
   - name: missions
@@ -90,6 +92,68 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+
+  /saju/analyses:
+    post:
+      tags: [saju-analysis]
+      operationId: requestSajuAnalysis
+      summary: 사주 분석을 요청합니다. 로그인 없이 부릅니다.
+      description: |
+        새 requestKey 면 분석을 시작하고, 같은 requestKey 면 새로 만들지 않고 지금 상태를 줍니다.
+        실패했거나 멈춘 분석은 같은 requestKey 로 다시 요청하면 처음 보낸 입력으로 다시 시작합니다.
+        입력을 바꾸려면 새 requestKey 를 만듭니다.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SajuAnalysisRequest' }
+      responses:
+        '200':
+          description: 이미 끝났거나(COMPLETED, result 포함) 실패함(FAILED)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiResultSajuAnalysisResponse' }
+        '202':
+          description: 분석 중(PENDING). GET 으로 1~2초마다 조회합니다.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiResultSajuAnalysisResponse' }
+        '400':
+          description: INVALID_INPUT - 필수 값이 없거나 형식이 다름, 없는 날짜, 1900년 전이나 오늘 뒤의 생년월일 등
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
+        '404':
+          description: SAJU_ANALYSIS_NOT_FOUND - 회원이 이미 가져간 분석
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
+
+  /saju/analyses/{requestKey}:
+    parameters:
+      - $ref: '#/components/parameters/RequestKey'
+    get:
+      tags: [saju-analysis]
+      operationId: getSajuAnalysis
+      summary: 사주 분석 상태와, 끝났으면 결과를 조회합니다. 로그인 없이 부릅니다.
+      security: []
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiResultSajuAnalysisResponse' }
+        '400':
+          description: INVALID_INPUT - requestKey 가 UUID 형식이 아님
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
+        '404':
+          description: SAJU_ANALYSIS_NOT_FOUND - 없는 requestKey 이거나 회원이 이미 가져간 분석
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
 
   /api/v1/missions/{missionId}:
     parameters:
@@ -229,6 +293,15 @@ components:
       name: session
 
   parameters:
+    RequestKey:
+      name: requestKey
+      in: path
+      required: true
+      description: 프론트가 만든 UUID
+      schema:
+        type: string
+        pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+        example: 3f2b6a1e-8c4d-4b7a-9e2f-1a2b3c4d5e6f
     ReadingId:
       name: readingId
       in: path
@@ -248,6 +321,224 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+    # ── 사주 분석 (실제 서버 계약) ────────────────────────────
+    ApiErrorResponse:
+      type: object
+      properties:
+        status: { type: integer, format: int32 }
+        code: { type: string, example: INVALID_INPUT }
+        message: { type: string, example: 입력값을 확인해 주세요. }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+    ConcernCategory:
+      type: string
+      description: 고민 분야
+      enum: [LOVE, CAREER, WEALTH, STUDY, HEALTH, RELATIONSHIP]
+
+    SajuAnalysisRequest:
+      type: object
+      required: [requestKey, name, gender, birthDate, calendarType, concernCategory]
+      properties:
+        requestKey:
+          type: string
+          description: 프론트가 만든 UUID. 같은 요청을 다시 보낼 때 같은 값을 씁니다.
+          pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+          example: 3f2b6a1e-8c4d-4b7a-9e2f-1a2b3c4d5e6f
+        name:
+          type: string
+          description: 앞뒤 공백을 빼고 1~10자. 한글(완성형)과 영문만, 공백은 단어 사이에 하나씩
+          minLength: 1
+          example: 김하늘
+        gender: { $ref: '#/components/schemas/Gender' }
+        birthDate:
+          type: string
+          description: yyyy-MM-dd. 음력이면 음력 날짜 그대로 보냅니다(예 음력 2월 30일).
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2001-01-18'
+        calendarType: { $ref: '#/components/schemas/CalendarType' }
+        leapMonth:
+          type: boolean
+          default: false
+          description: 음력 윤달이면 true. 양력이면 false 여야 합니다.
+        birthTime:
+          type: [string, 'null']
+          description: HH:mm. 모르면 null
+          example: '21:05'
+        concernCategory: { $ref: '#/components/schemas/ConcernCategory' }
+
+    SajuAnalysisStatus:
+      type: string
+      description: PENDING 이면 1~2초 뒤 다시 조회하고, FAILED 면 같은 requestKey 로 다시 요청합니다.
+      enum: [PENDING, COMPLETED, FAILED]
+
+    ApiResultSajuAnalysisResponse:
+      type: object
+      required: [status]
+      properties:
+        status: { type: integer, format: int32, example: 200 }
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/SajuAnalysisResponse'
+            - type: 'null'
+
+    SajuAnalysisResponse:
+      type: object
+      required: [requestKey, status]
+      properties:
+        requestKey: { type: string, example: 3f2b6a1e-8c4d-4b7a-9e2f-1a2b3c4d5e6f }
+        status: { $ref: '#/components/schemas/SajuAnalysisStatus' }
+        result:
+          description: COMPLETED 일 때만 있습니다.
+          oneOf:
+            - $ref: '#/components/schemas/SajuAnalysisResult'
+            - type: 'null'
+
+    SajuAnalysisResult:
+      type: object
+      required: [calculation]
+      properties:
+        calculation: { $ref: '#/components/schemas/SajuCalculation' }
+        gem:
+          oneOf:
+            - type: object
+              required: [title, summary]
+              properties:
+                title: { type: string }
+                summary: { type: string }
+            - type: 'null'
+        cards:
+          oneOf:
+            - $ref: '#/components/schemas/SajuInterpretationCards'
+            - type: 'null'
+        wishSuggestions:
+          oneOf:
+            - type: object
+              required: [main, more]
+              properties:
+                main: { type: array, items: { type: string } }
+                more: { type: array, items: { type: string } }
+            - type: 'null'
+
+    HeavenlyStem:
+      type: string
+      enum: [GAP, EUL, BYEONG, JEONG, MU, GI, GYEONG, SIN, IM, GYE]
+
+    EarthlyBranch:
+      type: string
+      enum: [JA, CHUK, IN, MYO, JIN, SA, O, MI, SIN, YU, SUL, HAE]
+
+    SajuPillar:
+      type: object
+      required: [stem, branch]
+      properties:
+        stem: { $ref: '#/components/schemas/HeavenlyStem' }
+        branch: { $ref: '#/components/schemas/EarthlyBranch' }
+
+    SajuMonthPeriod:
+      type: object
+      required: [startMonth, endMonth]
+      properties:
+        startMonth: { type: integer, format: int32 }
+        endMonth: { type: integer, format: int32 }
+
+    SajuYearFlow:
+      type: object
+      required:
+        [
+          year,
+          flowScore,
+          monthlyScores,
+          bestMonth,
+          lowestMonth,
+          ganji,
+          quarterScores,
+          bestPeriod,
+          lowestPeriod,
+        ]
+      properties:
+        year: { type: integer, format: int32 }
+        flowScore: { type: integer, format: int32 }
+        monthlyScores: { type: array, items: { type: integer, format: int32 } }
+        bestMonth: { type: integer, format: int32 }
+        lowestMonth: { type: integer, format: int32 }
+        ganji: { $ref: '#/components/schemas/SajuPillar' }
+        quarterScores: { type: array, items: { type: integer, format: int32 } }
+        bestPeriod: { $ref: '#/components/schemas/SajuMonthPeriod' }
+        lowestPeriod: { $ref: '#/components/schemas/SajuMonthPeriod' }
+
+    SajuCalculation:
+      type: object
+      required: [engines, pillars, dayMaster, fiveElements, lackingElement, pastYear, targetYear]
+      properties:
+        engines: { type: object, additionalProperties: { type: string } }
+        pillars:
+          type: object
+          required: [year, month, day]
+          properties:
+            year: { $ref: '#/components/schemas/SajuPillar' }
+            month: { $ref: '#/components/schemas/SajuPillar' }
+            day: { $ref: '#/components/schemas/SajuPillar' }
+            hour:
+              oneOf:
+                - $ref: '#/components/schemas/SajuPillar'
+                - type: 'null'
+        dayMaster: { $ref: '#/components/schemas/HeavenlyStem' }
+        fiveElements: { type: object, additionalProperties: { type: integer, format: int32 } }
+        lackingElement: { $ref: '#/components/schemas/Element' }
+        pastYear: { $ref: '#/components/schemas/SajuYearFlow' }
+        targetYear: { $ref: '#/components/schemas/SajuYearFlow' }
+
+    SajuInterpretationCards:
+      type: object
+      required: [pastYear, basic, targetYear, concern, lackingElement]
+      properties:
+        pastYear:
+          type: object
+          required: [title, description]
+          properties:
+            title: { type: string }
+            description: { type: string }
+        basic:
+          type: object
+          required: [personality, strength, challenge, impression]
+          properties:
+            personality: { type: string }
+            strength: { type: string }
+            challenge: { type: string }
+            impression: { type: string }
+            weakness: { type: [string, 'null'] }
+        targetYear:
+          type: object
+          required: [summary, firstHalf, secondHalf, changeFromPastYear]
+          properties:
+            summary: { type: string }
+            firstHalf: { type: string }
+            secondHalf: { type: string }
+            changeFromPastYear: { type: string }
+            description: { type: [string, 'null'] }
+            motto: { type: [string, 'null'] }
+        concern:
+          type: object
+          required: [overview, quarterlyGuidance, pursue, avoid]
+          properties:
+            overview: { type: string }
+            quarterlyGuidance: { type: array, items: { type: string } }
+            pursue: { type: string }
+            avoid: { type: string }
+        lackingElement:
+          type: object
+          required: [effect, action]
+          properties:
+            effect: { type: string }
+            action: { type: string }
+
+    # ── 프론트 선정의 계약 ─────────────────────────────────────
     # 화면에 그대로 보여주는 문구의 줄바꿈은 \n 으로 표시합니다.
     Problem:
       type: object

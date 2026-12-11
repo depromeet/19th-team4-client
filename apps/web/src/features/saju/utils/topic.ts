@@ -17,6 +17,20 @@ export function concernCategoryFromSlug(slug: TopicSlug | null) {
   return slug ? CONCERN_CATEGORIES[slug] : null;
 }
 
+/** 화면의 고민 분야(Topic) → 사주 분석 요청의 고민 분야. 재물운만 이름이 다르다. */
+const TOPIC_CONCERN: Record<Topic, ConcernCategory> = {
+  LOVE: 'LOVE',
+  CAREER: 'CAREER',
+  MONEY: 'WEALTH',
+  STUDY: 'STUDY',
+  HEALTH: 'HEALTH',
+  RELATIONSHIP: 'RELATIONSHIP',
+};
+
+export function concernFromTopic(topic: Topic): ConcernCategory {
+  return TOPIC_CONCERN[topic];
+}
+
 /** 분석 로딩 마지막 단계에서 먼저 살펴볼 운 */
 const CONCERN_LABEL: Record<SajuAnalysisRequestConcernCategory, string> = {
   LOVE: '연애운',

@@ -12,6 +12,12 @@ const server = setupServer(
   mswHttp.get('*/problem', () =>
     HttpResponse.json({ status: 404, code: 'NOPE', detail: '없어요.' }, { status: 404 }),
   ),
+  mswHttp.get('*/server-error', () =>
+    HttpResponse.json(
+      { status: 400, code: 'INVALID_INPUT', message: '입력값을 확인해 주세요.', errors: [] },
+      { status: 400 },
+    ),
+  ),
 );
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterAll(() => server.close());
@@ -34,6 +40,15 @@ describe('http', () => {
     const error = await http('/problem').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 404, code: 'NOPE', message: '없어요.' });
+  });
+
+  it('서버 오류 응답({ code, message })의 message 를 설명으로 쓴다', async () => {
+    const error = await http('/server-error').catch((e: unknown) => e);
+    expect(error).toMatchObject({
+      status: 400,
+      code: 'INVALID_INPUT',
+      detail: '입력값을 확인해 주세요.',
+    });
   });
 });
 
