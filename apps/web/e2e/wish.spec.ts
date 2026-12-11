@@ -42,6 +42,9 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     expect([...requestedPaths].filter((path) => path.startsWith('/api/v1/saju-readings/'))).toEqual(
       ['/api/v1/saju-readings/reading-1/wish-suggestions'],
     );
+    await page.getByRole('radio', { name: '상반기 안에 원하는 회사 합격하기' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
     await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
     await page.goBack();
     await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
