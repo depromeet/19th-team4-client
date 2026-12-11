@@ -9,15 +9,15 @@ import { MEMO_MAX_LENGTH } from '../utils/mission';
 type RecordFormProps = {
   onSubmit: (memo: string | null) => void;
   pending: boolean;
+  savingMemo: boolean;
   error: string | null;
 };
 
 /** 15 실천 기록 (Figma `Text Area` + `Bottom CTA` Sub button). 50자를 넘기면 Error 로 알리고 기록할 수 없다. */
-export function RecordForm({ onSubmit, pending, error }: RecordFormProps) {
+export function RecordForm({ onSubmit, pending, savingMemo, error }: RecordFormProps) {
   const titleId = useId();
   const helperId = useId();
   const [text, setText] = useState('');
-  const [submitted, setSubmitted] = useState<'memo' | 'none' | null>(null);
   const memo = text.trim();
   const length = textLength(text);
   const tooLong = length > MEMO_MAX_LENGTH;
@@ -29,7 +29,6 @@ export function RecordForm({ onSubmit, pending, error }: RecordFormProps) {
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSubmit) return;
-        setSubmitted('memo');
         onSubmit(memo);
       }}
     >
@@ -54,17 +53,10 @@ export function RecordForm({ onSubmit, pending, error }: RecordFormProps) {
         />
       </div>
       <div className="mt-auto flex flex-col gap-2 pt-8 pb-2">
-        <Button type="submit" disabled={!canSubmit} loading={pending && submitted === 'memo'}>
+        <Button type="submit" disabled={!canSubmit} loading={savingMemo}>
           기록하고 행운돌 받기
         </Button>
-        <Button
-          variant="sub"
-          disabled={pending}
-          onClick={() => {
-            setSubmitted('none');
-            onSubmit(null);
-          }}
-        >
+        <Button variant="sub" disabled={pending} onClick={() => onSubmit(null)}>
           기록 안하기
         </Button>
       </div>

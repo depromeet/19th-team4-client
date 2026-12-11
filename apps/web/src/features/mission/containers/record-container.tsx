@@ -67,6 +67,7 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
   return (
     <RecordForm
       pending={record.isPending}
+      savingMemo={record.isPending && record.variables.data.memo !== null}
       error={record.error ? errorMessage(record.error) : null}
       onSubmit={(memo) => record.mutate({ missionId: mission.id, data: { memo } })}
     />
