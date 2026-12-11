@@ -7,7 +7,7 @@ import { type ReactNode, Suspense, use } from 'react';
 import { browser } from 'react-dom';
 
 import { apiReady } from '@/shared/apis/mocking';
-import { Button } from '@/shared/components/ui/button';
+import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 function BrowserOnly({ children }: { children: ReactNode }) {
   // 서버(프리렌더)에서는 fallback 을 그리고, 브라우저에서 API 목이 준비된 뒤 데이터를 요청한다.
@@ -26,22 +26,21 @@ const QueryErrorBoundary = catchError(function QueryErrorFallback(
   { error, reset }: ErrorInfo,
 ) {
   return (
-    <div
+    <StateMessage
       role="alert"
-      className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center"
-    >
-      <p className="text-title-sm">불러오지 못했어요</p>
-      <p className="text-body-md text-label-alternative">{errorMessage(error)}</p>
-      <Button
-        className="w-auto"
-        onClick={() => {
-          onRetry();
-          reset();
-        }}
-      >
-        다시 시도
-      </Button>
-    </div>
+      title="불러오지 못했어요"
+      description={errorMessage(error)}
+      action={
+        <StateMessageButton
+          onClick={() => {
+            onRetry();
+            reset();
+          }}
+        >
+          다시 시도
+        </StateMessageButton>
+      }
+    />
   );
 });
 

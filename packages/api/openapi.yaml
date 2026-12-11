@@ -5,11 +5,16 @@ info:
   description: |
     백엔드 구현 전 프론트엔드가 먼저 정의한 계약입니다. 응답 예시(example)는 MSW 목 데이터로도 쓰입니다.
     오류는 RFC 9457 Problem Details(application/problem+json)로 응답합니다.
+
+    보안: 로그인 전에 만든 사주 분석은 익명 세션 쿠키에 귀속하고, 조회·소원 추천은 같은 세션(또는
+    가입 후 같은 사용자)만 허용합니다. 개인정보가 담긴 응답에는 Cache-Control: private, no-store 를 붙입니다.
 servers:
   - url: /
 tags:
   - name: health
     description: 서버 상태
+  - name: saju
+    description: 사주 분석
 
 paths:
   /api/v1/health:
@@ -25,7 +30,47 @@ paths:
               schema: { $ref: '#/components/schemas/Health' }
         '503': { $ref: '#/components/responses/Problem' }
 
+  /api/v1/saju-readings:
+    post:
+      tags: [saju]
+      operationId: createSajuReading
+      summary: 사주 분석을 시작합니다. 로그인 전에도 호출할 수 있습니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSajuReadingRequest' }
+      responses:
+        '202':
+          description: 분석이 시작되었습니다. 완료될 때까지 GET 으로 조회합니다.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SajuReadingSummary' }
+        '400': { $ref: '#/components/responses/Problem' }
+
+  /api/v1/saju-readings/{readingId}:
+    parameters:
+      - $ref: '#/components/parameters/ReadingId'
+    get:
+      tags: [saju]
+      operationId: getSajuReading
+      summary: 사주 분석 상태와 결과를 조회합니다.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SajuReading' }
+        '404': { $ref: '#/components/responses/Problem' }
+
 components:
+  parameters:
+    ReadingId:
+      name: readingId
+      in: path
+      required: true
+      schema: { type: string, example: reading-1 }
+
   responses:
     Problem:
       description: 오류
@@ -34,6 +79,7 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+    # 화면에 그대로 보여주는 문구의 줄바꿈은 \n 으로 표시합니다.
     Problem:
       type: object
       description: RFC 9457 Problem Details
@@ -51,3 +97,356 @@ components:
       required: [status]
       properties:
         status: { type: string, example: UP }
+
+    Element:
+      type: string
+      description: 오행 (나무·불·흙·쇠·물)
+      enum: [WOOD, FIRE, EARTH, METAL, WATER]
+
+    Topic:
+      type: string
+      description: 고민 분야
+      enum: [LOVE, CAREER, MONEY, STUDY, HEALTH, RELATIONSHIP]
+
+    Gender:
+      type: string
+      enum: [FEMALE, MALE]
+
+    CalendarType:
+      type: string
+      enum: [SOLAR, LUNAR]
+
+    Birth:
+      type: object
+      required: [date, time, calendar]
+      properties:
+        date:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: YYYY-MM-DD. 음력이면 음력 날짜 그대로 보냅니다(예 2001-02-30).
+          example: '2001-01-18'
+        time:
+          type: [string, 'null']
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: 모르면 null
+          example: '21:05'
+        calendar: { $ref: '#/components/schemas/CalendarType' }
+
+    CreateSajuReadingRequest:
+      type: object
+      required: [name, gender, birth, topic]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 10, example: 하늘 }
+        gender: { $ref: '#/components/schemas/Gender' }
+        birth: { $ref: '#/components/schemas/Birth' }
+        topic:
+          description: 고민 분야를 건너뛰면 null
+          oneOf:
+            - $ref: '#/components/schemas/Topic'
+            - type: 'null'
+
+    SajuReadingStatus:
+      type: string
+      enum: [ANALYZING, COMPLETED, FAILED]
+
+    SajuReadingSummary:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, example: reading-1 }
+        status: { $ref: '#/components/schemas/SajuReadingStatus' }
+
+    SajuReading:
+      type: object
+      required: [id, status, name, topic, result]
+      properties:
+        id: { type: string, example: reading-1 }
+        status: { $ref: '#/components/schemas/SajuReadingStatus' }
+        name: { type: string, example: 하늘 }
+        topic:
+          oneOf:
+            - $ref: '#/components/schemas/Topic'
+            - type: 'null'
+        result:
+          description: status 가 COMPLETED 이면 항상 있고, 그 외에는 null 입니다.
+          oneOf:
+            - $ref: '#/components/schemas/SajuResult'
+            - type: 'null'
+
+    Period:
+      type: object
+      required: [label, months, description, highlighted]
+      properties:
+        label: { type: string, example: 다지는 시기 }
+        months: { type: string, example: 1 – 3월 }
+        description: { type: string, example: 포트폴리오를 한 번 더 다듬기 좋아요 }
+        highlighted: { type: boolean, description: 고민 분야의 운이 가장 강한 시기, example: false }
+
+    MonthlyScores:
+      type: array
+      description: 1월부터 12월까지의 점수 (0–100)
+      minItems: 12
+      maxItems: 12
+      items: { type: integer, minimum: 0, maximum: 100 }
+
+    ElementEnergy:
+      type: object
+      required: [element, name, description]
+      properties:
+        element: { $ref: '#/components/schemas/Element' }
+        name: { type: string, example: 누르는 쇠의 기운 }
+        description: { type: string }
+
+    SajuResult:
+      type: object
+      required: [stone, highlights, pastYear, nature, nextYear, topicFortune, elements]
+      properties:
+        stone:
+          type: object
+          required: [element, name, summary]
+          properties:
+            element: { $ref: '#/components/schemas/Element' }
+            name: { type: string, example: 조용히 오래 준비하는 물의 돌 }
+            summary: { type: string, example: 2027년엔 준비한 게 드디어 빛을 봐요. }
+        highlights:
+          type: object
+          required: [flowScore, bestMonth, topicPeak, lackingElement]
+          properties:
+            flowScore: { type: integer, minimum: 0, maximum: 100, example: 82 }
+            bestMonth: { type: integer, minimum: 1, maximum: 12, example: 6 }
+            topicPeak:
+              type: object
+              required: [label, months]
+              properties:
+                label: { type: string, example: 취업운이 열리는 때 }
+                months: { type: string, example: 4–6월 }
+            lackingElement: { $ref: '#/components/schemas/Element' }
+        pastYear:
+          type: object
+          required:
+            [
+              year,
+              title,
+              description,
+              moodByMonth,
+              lowestMonth,
+              moodNote,
+              energy,
+              heaviestPeriod,
+              easiestPeriod,
+            ]
+          properties:
+            year: { type: integer, example: 2026 }
+            title: { type: string }
+            description: { type: string }
+            moodByMonth: { $ref: '#/components/schemas/MonthlyScores' }
+            lowestMonth: { type: integer, minimum: 1, maximum: 12 }
+            moodNote: { type: string }
+            energy: { $ref: '#/components/schemas/ElementEnergy' }
+            heaviestPeriod: { type: string }
+            easiestPeriod: { type: string }
+        nature:
+          type: object
+          required:
+            [title, description, traits, hardship, dayMaster, strengths, weaknesses, othersView]
+          properties:
+            title: { type: string }
+            description: { type: string }
+            traits: { type: array, items: { type: string } }
+            hardship:
+              type: object
+              required: [title, description]
+              properties:
+                title: { type: string }
+                description: { type: string }
+            dayMaster:
+              type: object
+              required: [name, description]
+              properties:
+                name: { type: string }
+                description: { type: string }
+            strengths: { type: array, items: { type: string } }
+            weaknesses: { type: array, items: { type: string } }
+            othersView:
+              type: object
+              required: [quote, description]
+              properties:
+                quote: { type: string }
+                description: { type: string }
+        nextYear:
+          type: object
+          required:
+            [
+              year,
+              keyword,
+              keywordDescription,
+              flowByMonth,
+              peakMonth,
+              flowNote,
+              flowDescription,
+              energy,
+              halves,
+              changes,
+            ]
+          properties:
+            year: { type: integer, example: 2027 }
+            keyword: { type: string }
+            keywordDescription: { type: string }
+            flowByMonth: { $ref: '#/components/schemas/MonthlyScores' }
+            peakMonth: { type: integer, minimum: 1, maximum: 12 }
+            flowNote: { type: string }
+            flowDescription: { type: string }
+            energy: { $ref: '#/components/schemas/ElementEnergy' }
+            halves:
+              type: array
+              items:
+                type: object
+                required: [label, title, description]
+                properties:
+                  label: { type: string }
+                  title: { type: string }
+                  description: { type: string }
+            changes:
+              type: array
+              items:
+                type: object
+                required: [label, from, to]
+                properties:
+                  label: { type: string }
+                  from: { type: string }
+                  to: { type: string }
+        topicFortune:
+          type: object
+          required: [label, title, description, periods, goods, cautions]
+          properties:
+            label: { type: string, example: 취업운 }
+            title: { type: string }
+            description: { type: string }
+            periods: { type: array, items: { $ref: '#/components/schemas/Period' } }
+            goods: { type: array, items: { type: string } }
+            cautions: { type: array, items: { type: string } }
+        elements:
+          type: object
+          required: [title, description, counts, note, effects, remedies]
+          properties:
+            title: { type: string }
+            description: { type: string }
+            counts:
+              type: object
+              required: [WOOD, FIRE, EARTH, METAL, WATER]
+              properties:
+                WOOD: { type: integer, minimum: 0, maximum: 8 }
+                FIRE: { type: integer, minimum: 0, maximum: 8 }
+                EARTH: { type: integer, minimum: 0, maximum: 8 }
+                METAL: { type: integer, minimum: 0, maximum: 8 }
+                WATER: { type: integer, minimum: 0, maximum: 8 }
+            note: { type: string }
+            effects: { type: array, items: { type: string } }
+            remedies:
+              description: 부족한 기운을 채우는 법. 소원을 빌기 전에는 공개하지 않으므로 null 입니다.
+              oneOf:
+                - type: object
+                  required: [color, time, action]
+                  properties:
+                    color: { type: string }
+                    time: { type: string }
+                    action: { type: string }
+                - type: 'null'
+      example:
+        stone:
+          element: WATER
+          name: 조용히 오래 준비하는 물의 돌
+          summary: 2027년엔 준비한 게 드디어 빛을 봐요.
+        highlights:
+          flowScore: 82
+          bestMonth: 6
+          topicPeak: { label: 취업운이 열리는 때, months: 4–6월 }
+          lackingElement: FIRE
+        pastYear:
+          year: 2026
+          title: "2026년,\n많이 버거웠죠"
+          description: 서류에서 몇 번 미끄러지며 스스로를 의심한 해였어요. 잘하고 있는데도 결과가 따라오지 않아 더 지쳤을 거예요.
+          moodByMonth: [75, 70, 60, 65, 55, 48, 53, 43, 33, 13, 28, 38]
+          lowestMonth: 10
+          moodNote: 특히 10월엔 유독 마음이 복잡한 밤이 많았어요. 그래도 그때 버틴 시간이 돌에 단단한 결을 남겼어요.
+          energy:
+            element: METAL
+            name: 누르는 쇠의 기운
+            description: 올해는 평가와 압박을 뜻하는 쇠가 강하게 들어왔어요. 쇠는 물을 낳기도 하지만, 너무 많으면 물을 무겁게 가라앉혀요. 계속 누군가에게 평가받는 느낌이 들었던 이유예요.
+          heaviestPeriod: 9월 – 11월
+          easiestPeriod: 3월 – 4월
+        nature:
+          title: "그건 하늘님이 원래\n깊은 물이라서예요"
+          description: 물은 먼저 소리 내지 않아요. 안으로 깊어지는 대신, 바깥에선 잘 보이지 않죠.
+          traits:
+            [깊이 생각하고 오래 준비해요, 한번 정하면 끝까지 가요, 준비한 걸 드러내는 게 서툴러요]
+          hardship:
+            title: 그래서 힘들었어요
+            description: 그래서 준비는 끝났는데, 보여줄 타이밍을 자꾸 놓쳤던 거예요. 하늘님 탓이 아니라 원래 그런 결이에요.
+          dayMaster:
+            name: 큰 바다의 물, 임수
+            description: 작은 개울이 아니라 넓고 깊은 바다예요. 많이 담을 수 있는 대신, 한 번 움직이려면 시간이 걸려요. 쉽게 휩쓸리지 않는 단단함이 여기서 나와요.
+          strengths: [깊은 집중력, 끝까지 가는 끈기, 믿음직한 태도]
+          weaknesses: [먼저 드러내기, 빠른 결정, 도움 요청하기]
+          othersView:
+            quote: "차분하고 믿음직한데,\n속은 잘 모르겠어."
+            description: 그래서 하늘님이 얼마나 준비했는지, 주변은 생각보다 잘 몰라요.
+        nextYear:
+          year: 2027
+          keyword: 자리 잡기
+          keywordDescription: 준비해 온 것이 결과로 이어지는 해예요.
+          flowByMonth: [33, 38, 48, 58, 73, 90, 65, 55, 50, 28, 43, 50]
+          peakMonth: 6
+          flowNote: 6월에 가장 높이 오르고, 10월엔 한숨 돌려요
+          flowDescription: 올해 쌓아둔 것들이 내년엔 드디어 자리를 찾아가요. 흐름이 하늘님 편이에요.
+          energy:
+            element: WOOD
+            name: 길을 내는 나무의 기운
+            description: 물은 나무를 키우고, 나무는 물이 흘러갈 길이 돼요. 고여 있던 하늘님의 물이 드디어 쓰일 곳을 찾는 해예요.
+          halves:
+            - label: 상반기
+              title: 열리고 움직여요
+              description: 기회가 몰려와요. 망설이지 말고 지원하세요.
+            - label: 하반기
+              title: 자리를 다져요
+              description: 새로 얻은 자리에서 뿌리를 내려요.
+          changes:
+            - { label: 흐름, from: 막혀 있던, to: 열리는 }
+            - { label: 사람, from: 혼자 버티던, to: 연결되는 }
+            - { label: 마음, from: 나를 의심하던, to: 확신이 생기는 }
+        topicFortune:
+          label: 취업운
+          title: "2027년엔 자리가\n하늘님을 찾아와요"
+          description: 물은 그릇을 만나야 모양이 생겨요. 내년엔 하늘님을 담아줄 자리가 나타나는 흐름이에요.
+          periods:
+            - label: 다지는 시기
+              months: 1 – 3월
+              description: 포트폴리오를 한 번 더 다듬기 좋아요
+              highlighted: false
+            - label: 열리는 시기
+              months: 4 – 6월
+              description: 면접운이 가장 강해요. 크게 한 걸음 나아가요
+              highlighted: true
+            - label: 적응하는 시기
+              months: 7 – 9월
+              description: 새 자리에서 기반을 다져요
+              highlighted: false
+            - label: 숨 고르는 시기
+              months: 10 – 12월
+              description: 충동적인 이직 고민은 잠시 미뤄요
+              highlighted: false
+          goods:
+            [글·기획처럼 깊이 파고드는 일, 아는 사람의 추천으로 열리는 문, 작은 팀에서 맡는 큰 역할]
+          cautions: [완벽해질 때까지 지원을 미루기, 10월의 충동적인 이직, 혼자 다 끌어안고 버티기]
+        elements:
+          title: "하늘님에겐\n불이 하나도 없어요"
+          description: 불은 드러내는 힘이에요. 준비한 걸 보여주는 순간마다 불이 필요한데, 그게 비어 있어요.
+          counts: { WOOD: 1, FIRE: 0, EARTH: 2, METAL: 1, WATER: 4 }
+          note: 불은 하루아침에 채워지지 않아요. 돌탑에 돌을 하나씩 올릴 때마다 조금씩 채워져요.
+          effects:
+            [
+              준비한 만큼 말로 꺼내기가 어려울 수 있어요,
+              좋은 기회 앞에서 망설이기 쉬워요,
+              한 만큼 인정받지 못한다고 느끼기 쉬워요,
+            ]
+          remedies: null

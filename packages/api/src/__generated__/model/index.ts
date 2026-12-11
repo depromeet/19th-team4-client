@@ -5,9 +5,40 @@
  * 백엔드 구현 전 프론트엔드가 먼저 정의한 계약입니다. 응답 예시(example)는 MSW 목 데이터로도 쓰입니다.
  * 오류는 RFC 9457 Problem Details(application/problem+json)로 응답합니다.
  *
+ * 보안: 로그인 전에 만든 사주 분석은 익명 세션 쿠키에 귀속하고, 조회·소원 추천은 같은 세션(또는
+ * 가입 후 같은 사용자)만 허용합니다. 개인정보가 담긴 응답에는 Cache-Control: private, no-store 를 붙입니다.
+ *
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './birth';
+export * from './calendar-type';
+export * from './create-saju-reading-request';
+export * from './element-energy';
+export * from './element';
+export * from './gender';
 export * from './health';
+export * from './monthly-scores';
+export * from './period';
 export * from './problem-response';
 export * from './problem';
+export * from './saju-reading-status';
+export * from './saju-reading-summary';
+export * from './saju-reading';
+export * from './saju-result-elements-counts';
+export * from './saju-result-elements-remedies';
+export * from './saju-result-elements';
+export * from './saju-result-highlights-topic-peak';
+export * from './saju-result-highlights';
+export * from './saju-result-nature-day-master';
+export * from './saju-result-nature-hardship';
+export * from './saju-result-nature-others-view';
+export * from './saju-result-nature';
+export * from './saju-result-next-year-changes-item';
+export * from './saju-result-next-year-halves-item';
+export * from './saju-result-next-year';
+export * from './saju-result-past-year';
+export * from './saju-result-stone';
+export * from './saju-result-topic-fortune';
+export * from './saju-result';
+export * from './topic';

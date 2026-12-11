@@ -1,8 +1,8 @@
 import { cn } from '@/shared/utils/cn';
 
 type GemProps = {
-  /** 렌더링 폭(px). 높이는 디자인 비율(200:172.7)로 맞춘다 */
-  width?: number;
+  /** 렌더링 폭(px 또는 CSS 길이). 높이는 디자인 비율(200:172.7)로 맞춘다 */
+  width?: number | string;
   className?: string;
 };
 

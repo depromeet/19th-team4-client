@@ -1,7 +1,11 @@
 import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import next from '@moun/eslint-config/next';
 import { defineConfig, globalIgnores } from 'eslint/config';
+
+// 경로 규칙은 실행 위치(IDE·pnpm --filter)와 상관없이 이 설정 파일 기준으로 본다.
+const basePath = fileURLToPath(new URL('.', import.meta.url));
 
 const features = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -18,6 +22,7 @@ export default defineConfig([
       'import/no-restricted-paths': [
         'error',
         {
+          basePath,
           zones: [
             {
               target: './src/shared',

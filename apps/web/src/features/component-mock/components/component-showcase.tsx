@@ -48,7 +48,7 @@ export function ComponentShowcase() {
     <main className="flex flex-1 flex-col gap-10 py-4 pb-10">
       <header className="flex items-center justify-between">
         <IconButton icon="back" aria-label="홈으로" onClick={() => router.push('/')} />
-        <h1 className="text-lg font-semibold">공통 컴포넌트 Mock</h1>
+        <h1 className="text-title-md">공통 컴포넌트 Mock</h1>
         <span className="size-11" aria-hidden />
       </header>
 
@@ -140,7 +140,7 @@ export function ComponentShowcase() {
       </Section>
 
       <Section title="현재 상태">
-        <pre className="overflow-x-auto rounded-16 bg-surface-field p-4 text-caption text-label-alternative">
+        <pre className="overflow-x-auto rounded-16 bg-surface-field p-4 text-body-sm text-label-alternative">
           {JSON.stringify(
             { name, birth, calendar, gender, agreed, notification, lastAction },
             null,
@@ -155,7 +155,7 @@ export function ComponentShowcase() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-caption font-semibold tracking-wide text-label-assistive uppercase">
+      <h2 className="text-body-sm font-semibold tracking-wide text-label-assistive uppercase">
         {title}
       </h2>
       {children}

@@ -92,7 +92,8 @@ pnpm --filter @moun/api codegen   # openapi.yaml → src/__generated__
 ```
 
 - 응답 예시(`example`)가 그대로 목 데이터가 되고, 상태가 필요한 API 는 `src/mocks/handlers.ts` 에서 직접 다룹니다. 모든 목 응답은 400–600ms 지연됩니다.
-- 웹은 `NEXT_PUBLIC_API_MOCKING=enabled` 일 때 브라우저에서 MSW 워커로 응답합니다. 실제 서버를 쓰려면 끄고 `NEXT_PUBLIC_API_BASE_URL` 을 지정합니다.
+- 웹은 브라우저의 MSW 워커가 응답합니다. 개발 서버는 `NEXT_PUBLIC_API_BASE_URL` 이 없으면 자동으로 켜고(`NEXT_PUBLIC_API_MOCKING=disabled` 로 끔), 프로덕션 빌드는 `NEXT_PUBLIC_API_MOCKING=enabled` 일 때만 켭니다. Playwright 는 목을 켠 채로 실행합니다.
+- 예시 데이터: 사주 결과 `reading-1`, 개운 미션 `mission-1`. 그 밖의 id 는 404 로 응답하고, 목 상태는 탭의 sessionStorage 에 남아 새로고침해도 이어집니다.
 
 ## 주의 사항
 
