@@ -2,16 +2,17 @@ import { BackButton } from '@/shared/components/back-button';
 import { ClientBoundary } from '@/shared/components/client-boundary';
 import { ShellBloom } from '@/shared/components/layout/mobile-shell';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 
 import { MissionContainer } from './mission-container';
 
 function MissionSkeleton() {
   return (
     <div aria-busy aria-label="미션을 불러오는 중" className="flex flex-col gap-6 pt-3.5">
-      <div className="h-4 w-36 animate-pulse rounded bg-surface-card-strong motion-reduce:animate-none" />
-      <div className="h-16 w-64 animate-pulse rounded bg-surface-card-strong motion-reduce:animate-none" />
-      <div className="h-40 animate-pulse rounded-20 bg-surface-card-strong motion-reduce:animate-none" />
-      <div className="h-44 animate-pulse rounded-16 bg-surface-card motion-reduce:animate-none" />
+      <Skeleton className="w-36 rounded bg-surface-card-strong" />
+      <Skeleton className="h-16 w-64 max-w-none rounded bg-surface-card-strong" />
+      <Skeleton className="h-40 max-w-none rounded-20 bg-surface-card-strong" />
+      <Skeleton className="h-44 max-w-none rounded-16" />
     </div>
   );
 }
