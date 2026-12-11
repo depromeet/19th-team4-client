@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
 
+import { cn } from '@/shared/utils/cn';
+
+import styles from './mobile-shell.module.css';
+
 type BloomVariant = 'cobalt' | 'peach' | 'calm';
 
 type MobileShellProps = {
@@ -32,10 +36,8 @@ export function MobileShell({ children, bloom = 'peach' }: MobileShellProps) {
  */
 export function ShellBloom({ variant }: { variant: BloomVariant | 'none' }) {
   return (
-    <div
-      aria-hidden
-      data-shell-bloom={variant}
-      className="shell-background pointer-events-none absolute inset-0 -z-10 bg-background-normal bg-cover bg-center bg-no-repeat"
-    />
+    <div aria-hidden data-shell-bloom={variant} className={cn(styles.background, styles.bloom)}>
+      {variant !== 'none' && <div className={styles.artwork} />}
+    </div>
   );
 }

@@ -7,16 +7,29 @@ test('홈에서 확인용 화면으로 이동할 수 있다', async ({ page }) =
   await expect(page.getByRole('link', { name: '사주 결과 (예시)' })).toBeVisible();
 });
 
-test('넓은 화면에서는 배경이 본문 좌우까지 이어지고 모바일은 기존 배경을 쓴다', async ({
-  page,
-  isMobile,
-}) => {
-  const width = isMobile ? 402 : 1440;
-  await page.setViewportSize({ width, height: 874 });
+test('넓거나 긴 화면에서도 배경 SVG의 전체 구도를 유지한다', async ({ page }) => {
   await page.goto('/');
 
   const bloom = page.locator('[data-shell-bloom="peach"]');
-  await expect(bloom).toHaveCSS('width', `${width}px`);
-  await expect(bloom).toHaveCSS('background-image', isMobile ? /peach\.svg/ : /radial-gradient/);
-  await expect(page.getByRole('navigation')).toHaveCSS('width', isMobile ? '354px' : '432px');
+  const artwork = bloom.locator(':scope > div');
+  await expect(artwork).toHaveCSS('background-image', /peach\.svg/);
+
+  for (const { width, height } of [
+    { width: 402, height: 874 },
+    { width: 402, height: 1060 },
+    { width: 1440, height: 760 },
+  ]) {
+    await page.setViewportSize({ width, height });
+
+    await expect(bloom).toHaveCSS('width', `${width}px`);
+    await expect(bloom).toHaveCSS('background-image', /radial-gradient/);
+    await expect(page.getByRole('navigation')).toHaveCSS(
+      'width',
+      width === 402 ? '354px' : '432px',
+    );
+    const image = await artwork.boundingBox();
+    const scale = Math.min(width / 402, height / 874);
+    expect(image?.width).toBeCloseTo(402 * scale, 0);
+    expect(image?.height).toBeCloseTo(874 * scale, 0);
+  }
 });
