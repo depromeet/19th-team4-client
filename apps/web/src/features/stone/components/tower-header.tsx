@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { HomeResponse } from '@moun/api/server';
 import { IconButton } from '@/shared/components/ui/icon-button';
 
@@ -37,7 +38,7 @@ export function TowerHeader({ home, previewWish, homeState, fortune }: Props) {
           <IconButton icon="mypage" aria-label="마이페이지" className="bg-transparent" />
         </div>
       </header>
-      <div className="flex h-[84px] items-center justify-between">
+      <Link href="/fortune/today" className="flex h-[84px] items-center justify-between">
         <div>
           <p className="text-cream/55 text-body-md">오늘의 운세</p>
           <p className="mt-1.5 text-title-lg">
@@ -46,7 +47,7 @@ export function TowerHeader({ home, previewWish, homeState, fortune }: Props) {
           </p>
         </div>
         <img src="/images/stone/chevron.svg" alt="" width={20} height={20} />
-      </div>
+      </Link>
     </>
   );
 }

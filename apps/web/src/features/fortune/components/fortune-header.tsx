@@ -11,7 +11,7 @@ type FortuneHeaderProps = {
 export function FortuneHeader({ onShare }: FortuneHeaderProps) {
   return (
     <ScreenHeader
-      left={<BackButton fallback="/" />}
+      left={<BackButton fallback="/home" />}
       right={
         <IconButton icon="share" aria-label="공유하기" onClick={onShare} disabled={!onShare} />
       }
