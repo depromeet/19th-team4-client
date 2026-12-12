@@ -3,6 +3,7 @@
 import {
   ApiError,
   type ApiResultDailyMissionResponse,
+  getGetHomeQueryKey,
   useCompleteMission,
   useGetTodayMissionSuspense,
 } from '@moun/api/server';
@@ -34,6 +35,7 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
           router.replace(`/towers/${stone.wishId}/lift?stone=${stone.id}`);
         }
         // 진행 중인 조회가 완료 상태를 되돌리지 않게 먼저 취소한다.
+        void queryClient.invalidateQueries({ queryKey: getGetHomeQueryKey() });
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData<ApiResultDailyMissionResponse>(queryKey, (current) =>
           current?.data?.id === mission.id
