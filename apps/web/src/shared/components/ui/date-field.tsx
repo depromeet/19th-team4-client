@@ -7,17 +7,17 @@ import { SegmentedControl } from './segmented-control';
 import { TextField } from './text-field';
 
 const calendars = [
-  { value: 'solar', label: '양력' },
-  { value: 'lunar', label: '음력' },
+  { value: 'SOLAR', label: '양력' },
+  { value: 'LUNAR', label: '음력' },
 ] as const;
 
-type Calendar = (typeof calendars)[number]['value'];
+type CalendarType = (typeof calendars)[number]['value'];
 
 type DateFieldProps = {
   value: string;
   onChange: (value: string) => void;
-  calendar: Calendar;
-  onCalendarChange: (calendar: Calendar) => void;
+  calendarType: CalendarType;
+  onCalendarTypeChange: (calendarType: CalendarType) => void;
   disabled?: boolean;
   error?: string;
   inputRef?: Ref<HTMLInputElement>;
@@ -26,8 +26,8 @@ type DateFieldProps = {
 export function DateField({
   value,
   onChange,
-  calendar,
-  onCalendarChange,
+  calendarType,
+  onCalendarTypeChange,
   disabled,
   error,
   inputRef,
@@ -39,6 +39,8 @@ export function DateField({
         id={id}
         ref={inputRef}
         inputMode="numeric"
+        autoComplete="bday"
+        enterKeyHint="next"
         placeholder="YYYY.MM.DD"
         value={value}
         onChange={(event) =>
@@ -58,8 +60,8 @@ export function DateField({
             aria-label="달력 종류"
             variant="segment"
             options={calendars}
-            value={calendar}
-            onChange={onCalendarChange}
+            value={calendarType}
+            onChange={onCalendarTypeChange}
             disabled={disabled}
           />
         }

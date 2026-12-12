@@ -6,11 +6,14 @@ type TextFieldProps = ComponentPropsWithRef<'input'> & {
   trailing?: ReactNode;
   /** 넘기면 값이 있을 때 지우기 버튼을 보여준다 */
   onClear?: () => void;
+  /** 지우기 버튼의 스크린 리더용 이름 */
+  clearLabel?: string;
 };
 
 export function TextField({
   trailing,
   onClear,
+  clearLabel = '입력 내용 지우기',
   className,
   value,
   disabled,
@@ -34,7 +37,7 @@ export function TextField({
       {showClear && (
         <button
           type="button"
-          aria-label="입력 내용 지우기"
+          aria-label={clearLabel}
           onClick={(event) => {
             event.currentTarget.parentElement?.querySelector('input')?.focus();
             onClear();
