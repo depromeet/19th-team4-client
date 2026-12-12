@@ -8,7 +8,7 @@ test.describe('사주 분석 → 결과', () => {
   test('분석 단계를 보여준 뒤 결과로 바뀌고, 뒤로 가면 로딩이 아닌 이전 화면으로 간다', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/debug');
     await page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' }).click();
 
     await expect(page).toHaveURL(/\/saju\/analyzing\?topic=career/);
@@ -23,7 +23,7 @@ test.describe('사주 분석 → 결과', () => {
     ).toBeVisible();
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/debug$/);
   });
 
   test('분석 접수 전에 새로고침하면 같은 키로 접수하고 결과를 기다린다', async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe('사주 분석 → 결과', () => {
         return fetch(input, init);
       };
     });
-    await page.goto('/');
+    await page.goto('/debug');
     await page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' }).click();
     await expect.poll(() => savedRequestKey(page)).toMatch(/^[0-9a-f-]{36}$/);
     const requestKey = await savedRequestKey(page);
@@ -55,7 +55,7 @@ test.describe('사주 분석 → 결과', () => {
   });
 
   test('한 번 분석한 뒤 다시 분석하면 새 결과로 간다', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/debug');
     const analyze = page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' });
     await analyze.click();
     await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
@@ -73,7 +73,7 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page.getByText('먼저 정보를 알려주세요')).toBeVisible();
     await expect(page.getByRole('link', { name: '정보 입력하러 가기' })).toHaveAttribute(
       'href',
-      '/terms',
+      '/',
     );
   });
 

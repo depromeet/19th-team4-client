@@ -96,7 +96,7 @@ function AnalysisAttempt() {
         title="먼저 정보를 알려주세요"
         description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
         action={
-          <Link href="/terms" className="text-body-md-strong text-accent-cyan underline">
+          <Link href="/" className="text-body-md-strong text-accent-cyan underline">
             정보 입력하러 가기
           </Link>
         }
