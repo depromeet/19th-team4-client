@@ -1,4 +1,5 @@
 import { TIME_SEGMENTS } from '@/features/fortune/constants';
+import { clamp } from '@/features/fortune/utils/clamp';
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -13,7 +14,7 @@ export function getSegmentIndex(minutes: number): number {
  * 구간마다 길이(시간)가 달라도 라벨은 같은 간격으로 놓이므로, 각 구간을 같은 폭으로 보고 그 안에서 시간 비율만큼 옮긴다.
  */
 export function getTimeRatio(minutes: number): number {
-  const clamped = Math.min(Math.max(minutes, 0), MINUTES_PER_DAY - 1);
+  const clamped = clamp(minutes, 0, MINUTES_PER_DAY - 1);
   const index = getSegmentIndex(clamped);
   const segment = TIME_SEGMENTS[index];
   if (!segment) return 0;

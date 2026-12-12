@@ -4,6 +4,7 @@ import { useId } from 'react';
 
 import { TIME_SEGMENTS } from '@/features/fortune/constants';
 import { useNowMinutes } from '@/features/fortune/hooks/use-now-minutes';
+import { clamp } from '@/features/fortune/utils/clamp';
 import { createMonotoneCurve, type Point } from '@/features/fortune/utils/monotone-curve';
 import {
   getSegmentCenterRatio,
@@ -30,16 +31,22 @@ const LABEL_TOP = 212;
 const NOW_LABEL_OFFSET = 39;
 
 const toX = (ratio: number) => INSET_X + ratio * CONTENT_WIDTH;
-const toY = (score: number) =>
-  Y_BOTTOM - (Math.min(Math.max(score, 0), 100) / 100) * (Y_BOTTOM - Y_TOP);
+const toY = (score: number) => Y_BOTTOM - (clamp(score, 0, 100) / 100) * (Y_BOTTOM - Y_TOP);
 const toPercent = (x: number) => `${(x / WIDTH) * 100}%`;
+
+/** '지금' 점을 이루는 겹침 이미지 (뒤에서 앞 순서) */
+const NOW_MARKERS = [
+  { src: '/images/fortune/now-halo.svg', size: 56, className: 'size-14' },
+  { src: '/images/fortune/now-ring.svg', size: 20, className: 'size-5' },
+  { src: '/images/fortune/now-dot.svg', size: 26, className: 'size-6.5' },
+] as const;
 
 /** 구간 가운데마다 점을 두고, 화면 양 끝은 첫·마지막 기울기를 이어 자연스럽게 흘러나가게 한다 */
 function getCurvePoints(rhythm: number[]): Point[] {
   const centers = rhythm.map((score, i) => ({ x: toX(getSegmentCenterRatio(i)), y: toY(score) }));
   const extend = (from: Point, toward: Point, x: number): Point => {
     const slope = (from.y - toward.y) / (from.x - toward.x);
-    const y = Math.min(Math.max(from.y + slope * (x - from.x), Y_TOP), Y_BOTTOM);
+    const y = clamp(from.y + slope * (x - from.x), Y_TOP, Y_BOTTOM);
     return { x, y };
   };
   const [first, second] = centers;
@@ -190,33 +197,18 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
             className="absolute w-[1.5px] -translate-x-1/2 bg-linear-to-b from-[#5cd7ff] to-[rgb(127_212_240/0)]"
             style={{ left: toPercent(now.x), top: now.y, height: BASELINE - now.y }}
           />
-          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG */}
-          <img
-            src="/images/fortune/now-halo.svg"
-            alt=""
-            width={56}
-            height={56}
-            className="absolute size-14 -translate-1/2"
-            style={{ left: toPercent(now.x), top: now.y }}
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG */}
-          <img
-            src="/images/fortune/now-ring.svg"
-            alt=""
-            width={20}
-            height={20}
-            className="absolute size-5 -translate-1/2"
-            style={{ left: toPercent(now.x), top: now.y }}
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG */}
-          <img
-            src="/images/fortune/now-dot.svg"
-            alt=""
-            width={26}
-            height={26}
-            className="absolute size-6.5 -translate-1/2"
-            style={{ left: toPercent(now.x), top: now.y }}
-          />
+          {NOW_MARKERS.map(({ src, size, className }) => (
+            // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG
+            <img
+              key={src}
+              src={src}
+              alt=""
+              width={size}
+              height={size}
+              className={cn('absolute -translate-1/2', className)}
+              style={{ left: toPercent(now.x), top: now.y }}
+            />
+          ))}
           <p
             className="absolute -translate-x-1/2 text-caption whitespace-nowrap text-label-alternative"
             style={{ left: toPercent(now.x), top: now.y - NOW_LABEL_OFFSET }}

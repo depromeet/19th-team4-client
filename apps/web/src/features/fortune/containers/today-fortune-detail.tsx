@@ -1,12 +1,12 @@
 'use client';
 
-import { BackButton } from '@/shared/components/back-button';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
-import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Button } from '@/shared/components/ui/button';
-import { IconButton } from '@/shared/components/ui/icon-button';
+import { InlineBanner } from '@/shared/components/ui/inline-banner';
+import { FortuneHeader } from '@/features/fortune/components/fortune-header';
 import { FortuneStats } from '@/features/fortune/components/fortune-stats';
 import { RhythmChart } from '@/features/fortune/components/rhythm-chart';
+import { useOnlineStatus } from '@/features/fortune/hooks/use-online-status';
 import type { TodayFortune } from '@/features/fortune/types';
 import { formatFortuneDate } from '@/features/fortune/utils/format-fortune-date';
 
@@ -16,6 +16,8 @@ type TodayFortuneDetailProps = {
 
 /** 13. 운세 상세 (Figma `32`) */
 export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
+  const isOnline = useOnlineStatus();
+
   // 공유 시트를 지원하지 않는 환경(데스크톱 등)에서는 링크를 복사한다
   const handleShare = async () => {
     const shareData = { title: fortune.title, url: window.location.href };
@@ -35,10 +37,14 @@ export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <ScreenHeader
-        left={<BackButton fallback="/" />}
-        right={<IconButton icon="share" aria-label="공유하기" onClick={handleShare} />}
-      />
+      <FortuneHeader onShare={handleShare} />
+
+      {/* 32 · C · 오프라인 (Figma `354:2369`) */}
+      {!isOnline && (
+        <InlineBanner variant="offline">
+          오프라인 상태예요. 마지막으로 받은 운세를 보여드려요
+        </InlineBanner>
+      )}
 
       <p className="mt-0.5 text-body-sm font-medium text-label-alternative">
         {formatFortuneDate(fortune.date)} · {fortune.dayPillar}
