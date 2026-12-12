@@ -5,6 +5,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { lazy, type ReactNode, Suspense } from 'react';
 
+import '@/shared/apis/backend-auth';
 import { getQueryClient } from '@/shared/apis/query-client';
 
 const loadMotionFeatures = () =>
