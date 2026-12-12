@@ -1,0 +1,153 @@
+import { animate, m, useDragControls, useMotionValue, type Transition } from 'motion/react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { isWithinLandingRange, LANDING_RADIUS } from '@/features/stone/utils/landing';
+import { Stone } from '@/shared/components/ui/stone';
+import { Toast } from '@/shared/components/ui/toast';
+
+type Props = {
+  towerRef: RefObject<HTMLDivElement | null>;
+  home: boolean;
+  receivedStone: boolean;
+  stackingPending: boolean;
+  stackError: boolean;
+  reducedMotion: boolean | null;
+  onStack: () => Promise<void>;
+};
+
+export function StoneStackingControls({
+  towerRef,
+  home,
+  receivedStone,
+  stackingPending,
+  stackError,
+  reducedMotion,
+  onStack,
+}: Props) {
+  const [showAlignmentNotice, setShowAlignmentNotice] = useState(false);
+  const dragControls = useDragControls();
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
+  const landingTarget = useRef({ x: 0, y: 0 });
+  const settling = useRef(false);
+  const stoneRef = useRef<HTMLDivElement>(null);
+  const [dragBounds, setDragBounds] = useState({ top: 0, bottom: 0, left: 0, right: 0 });
+
+  useEffect(() => {
+    if (!showAlignmentNotice) return;
+    const timer = window.setTimeout(() => setShowAlignmentNotice(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [showAlignmentNotice]);
+
+  async function stack() {
+    try {
+      await onStack();
+    } finally {
+      if (home) {
+        dragX.set(0);
+        dragY.set(0);
+      }
+    }
+  }
+
+  return (
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute right-[-24px] bottom-0 left-[-24px] h-[240px] bg-gradient-to-b from-transparent via-black/80 to-black"
+      />
+      <p
+        aria-hidden
+        className="text-cream/50 pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 text-body-sm"
+      >
+        끌어 올리기
+      </p>
+      <span
+        aria-hidden
+        className="text-cream/60 pointer-events-none absolute bottom-[150px] left-1/2 -translate-x-1/2 text-xl"
+      >
+        ↑
+      </span>
+      <m.button
+        type="button"
+        aria-label="돌을 끌어 올려 쌓기"
+        disabled={stackingPending || (Boolean(home) && !receivedStone)}
+        drag
+        dragListener={false}
+        dragControls={dragControls}
+        dragConstraints={dragBounds}
+        dragElastic={0}
+        dragMomentum={false}
+        style={{ x: dragX, y: dragY }}
+        onPointerDown={(event) => {
+          const tower = towerRef.current?.getBoundingClientRect();
+          const stone = stoneRef.current?.getBoundingClientRect();
+          const area = event.currentTarget.parentElement?.getBoundingClientRect();
+          const handle = event.currentTarget.getBoundingClientRect();
+          if (settling.current) return;
+          setShowAlignmentNotice(false);
+          if (tower && stone && area) {
+            const topStone = towerRef.current?.lastElementChild?.getBoundingClientRect();
+            const targetX = topStone
+              ? topStone.left + topStone.width / 2
+              : tower.left + tower.width / 2;
+            const targetY = topStone
+              ? topStone.top - stone.height / 2 + 12
+              : tower.top - stone.height / 2;
+            landingTarget.current = {
+              x: targetX - (stone.left + stone.width / 2),
+              y: targetY - (stone.top + stone.height / 2),
+            };
+            setDragBounds({
+              top: Math.min(0, landingTarget.current.y - LANDING_RADIUS),
+              bottom: 0,
+              left: area.left - handle.left,
+              right: area.right - handle.right,
+            });
+          }
+          dragControls.start(event, { distanceThreshold: 0 });
+        }}
+        onDragEnd={(event) => {
+          const canLand =
+            event.type !== 'pointercancel' &&
+            isWithinLandingRange({ x: dragX.get(), y: dragY.get() }, landingTarget.current);
+          if (!canLand && event.type !== 'pointercancel') setShowAlignmentNotice(true);
+          const target = canLand ? landingTarget.current : { x: 0, y: 0 };
+          settling.current = true;
+          const transition: Transition = reducedMotion
+            ? { duration: 0 }
+            : { type: 'spring', stiffness: 350, damping: 28 };
+          Promise.all([
+            animate(dragX, target.x, transition),
+            animate(dragY, target.y, transition),
+          ]).then(() => {
+            settling.current = false;
+            if (canLand) {
+              void stack();
+            }
+          });
+        }}
+        onClick={(event) => {
+          if (event.detail === 0) void stack();
+        }}
+        className="absolute bottom-[52px] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center"
+      >
+        <div
+          ref={stoneRef}
+          className="pointer-events-none w-[124px] drop-shadow-[0_0_20px_rgba(87,216,255,0.55)]"
+        >
+          <Stone variant="mission" />
+        </div>
+      </m.button>
+      {stackError && (
+        <div className="absolute right-0 bottom-[150px] left-0 z-30">
+          <Toast variant="error">돌을 쌓지 못했어요. 다시 시도해주세요</Toast>
+        </div>
+      )}
+      {showAlignmentNotice && (
+        <div className="absolute right-0 bottom-[150px] left-0 z-30">
+          <Toast variant="error">돌의 좌우를 맞춰 다시 올려주세요</Toast>
+        </div>
+      )}
+    </>
+  );
+}
