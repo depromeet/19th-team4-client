@@ -57,13 +57,13 @@ export function StoneStackingControls({
       />
       <p
         aria-hidden
-        className="text-cream/50 pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 text-body-sm"
+        className="text-cream/50 pointer-events-none absolute bottom-[43px] left-1/2 -translate-x-1/2 text-body-sm"
       >
         끌어 올리기
       </p>
       <span
         aria-hidden
-        className="text-cream/60 pointer-events-none absolute bottom-[150px] left-1/2 -translate-x-1/2 text-xl"
+        className="text-cream/60 pointer-events-none absolute bottom-[161px] left-1/2 -translate-x-1/2 text-xl"
       >
         ↑
       </span>
@@ -129,7 +129,7 @@ export function StoneStackingControls({
         onClick={(event) => {
           if (event.detail === 0) void stack();
         }}
-        className="absolute bottom-[52px] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center"
+        className="absolute bottom-[63px] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center"
       >
         <div
           ref={stoneRef}

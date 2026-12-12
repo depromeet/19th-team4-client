@@ -8,7 +8,7 @@ export function TowerHaze({ mode }: { mode: 'tower' | 'stacking' }) {
       aria-hidden="true"
       width={440}
       height={stacking ? 520 : 500}
-      className={`pointer-events-none absolute left-1/2 -z-10 max-w-none -translate-x-1/2 opacity-60 ${stacking ? 'bottom-[176px]' : 'bottom-[76px]'}`}
+      className={`pointer-events-none absolute left-1/2 -z-10 max-w-none -translate-x-1/2 opacity-60 ${stacking ? 'bottom-[100px]' : 'bottom-[76px]'}`}
     />
   );
 }
