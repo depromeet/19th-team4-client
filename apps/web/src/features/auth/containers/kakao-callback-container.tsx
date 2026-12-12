@@ -6,23 +6,19 @@ import { useEffect, useRef, useState } from 'react';
 type Tokens = { accessToken: string; refreshToken: string };
 type Onboarding = { hasSajuProfile: boolean; hasActiveWish: boolean };
 
-type Status = 'loading' | 'complete' | 'ordinary';
-
 function notifyHref(reading: string) {
   return reading
     ? (`/towers/new/notify?${new URLSearchParams({ reading })}` as const)
     : '/towers/new/notify';
 }
 
-async function processCallback(onReading: (reading: string) => void): Promise<Status> {
+async function processCallback(onReading: (reading: string) => void): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('code');
   const state = params.get('state');
   const providerError = params.get('error');
   if (!['code', 'state', 'error'].some((key) => params.has(key))) {
-    return window.history.state?.kakaoComplete && sessionStorage.getItem('auth-tokens')
-      ? 'complete'
-      : 'ordinary';
+    throw new Error('로그인 요청이 만료되었어요. 다시 시도해 주세요.');
   }
   window.history.replaceState(window.history.state, '', window.location.pathname);
 
@@ -78,24 +74,20 @@ async function processCallback(onReading: (reading: string) => void): Promise<St
     sessionStorage.removeItem('auth-tokens');
     sessionStorage.removeItem('onboarding-status');
     window.location.replace(notifyHref(reading));
-    return 'loading';
+    return;
   }
-  window.history.replaceState({ ...window.history.state, kakaoComplete: true }, '');
-  return 'complete';
+  window.location.replace('/towers/new/complete');
 }
 
 export function KakaoCallbackContainer() {
   const [reading, setReading] = useState('');
   const [error, setError] = useState('');
-  const [status, setStatus] = useState<Status>('loading');
-  const processing = useRef<Promise<Status> | null>(null);
+  const processing = useRef<Promise<void> | null>(null);
   useEffect(() => {
     processing.current ??= processCallback(setReading);
-    void processing.current
-      .then(setStatus)
-      .catch((cause: unknown) =>
-        setError(cause instanceof Error ? cause.message : '로그인에 실패했어요.'),
-      );
+    void processing.current.catch((cause: unknown) =>
+      setError(cause instanceof Error ? cause.message : '로그인에 실패했어요.'),
+    );
   }, []);
 
   return (
@@ -108,13 +100,7 @@ export function KakaoCallbackContainer() {
           </Link>
         </>
       ) : (
-        <p>
-          {status === 'ordinary'
-            ? '주춧돌 생성'
-            : status === 'complete'
-              ? '로그인이 완료되었어요.'
-              : '로그인 정보를 확인하고 있어요.'}
-        </p>
+        <p role="status">로그인하고 있어요…</p>
       )}
     </main>
   );
