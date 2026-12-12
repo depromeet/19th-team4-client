@@ -39,9 +39,12 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     page.on('request', (request) => requestedPaths.add(new URL(request.url()).pathname));
     await page.goto('/towers/new/wish?reading=reading-1');
     await expect(page.getByRole('button', { name: '소원 빌러가기' })).toBeDisabled();
-    expect([...requestedPaths].filter((path) => path.startsWith('/api/v1/saju-readings/'))).toEqual(
-      ['/api/v1/saju-readings/reading-1/wish-suggestions'],
-    );
+    expect([...requestedPaths].filter((path) => path.startsWith('/saju/analyses/'))).toEqual([
+      '/saju/analyses/reading-1/wish-suggestions',
+    ]);
+    await page.getByRole('radio', { name: '상반기 안에 원하는 회사 합격하기' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
     await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
     await page.goBack();
     await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
@@ -56,11 +59,11 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     const submit = page.getByRole('button', { name: '소원 빌러가기' });
     await expect(submit).toBeDisabled();
     const input = page.getByRole('textbox', { name: '소원' });
-    // 20자를 넘겨도 입력은 막지 않고, 에러로 알리며 다음으로 갈 수 없다.
+    // 18자를 넘겨도 입력은 막지 않고, 에러로 알리며 다음으로 갈 수 없다.
     await input.fill('🍀'.repeat(25));
     await expect(input).toHaveValue('🍀'.repeat(25));
-    await expect(page.getByText('25/20')).toBeVisible();
-    await expect(page.getByText('소원은 20자까지 쓸 수 있어요')).toBeVisible();
+    await expect(page.getByText('25/18')).toBeVisible();
+    await expect(page.getByText('소원은 18자까지 쓸 수 있어요')).toBeVisible();
     await expect(submit).toBeDisabled();
     await page.getByRole('button', { name: '자격증 하나 따기' }).click();
     await expect(input).toHaveValue('자격증 하나 따기');

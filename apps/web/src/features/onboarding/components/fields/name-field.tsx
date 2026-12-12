@@ -1,31 +1,42 @@
-import { InputField } from '@/features/onboarding/components/ui/input-field';
+import { useId } from 'react';
+
 import { FIELD_MESSAGES, NAME_MAX_LENGTH } from '@/features/onboarding/constants';
 import { hasInvalidNameCharacter } from '@/features/onboarding/utils/name';
+import { Field, FieldHelper } from '@/shared/components/ui/field';
+import { TextField } from '@/shared/components/ui/text-field';
 
 type NameFieldProps = {
   value: string;
   onChange: (value: string) => void;
 };
 
-/** 이름 입력 (한글·영문 최대 10자). 포커스 중에는 안내 문구와 글자 수를 보여준다 */
 export function NameField({ value, onChange }: NameFieldProps) {
-  const error = hasInvalidNameCharacter(value) ? FIELD_MESSAGES.nameInvalid : null;
+  const id = useId();
+  const invalid = hasInvalidNameCharacter(value);
 
   return (
-    <InputField
-      id="onboarding-name"
-      label="이름"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onClear={() => onChange('')}
-      maxLength={NAME_MAX_LENGTH}
-      placeholder="김돌탑"
-      autoComplete="name"
-      enterKeyHint="next"
-      helper={FIELD_MESSAGES.nameHelper}
-      helperOnFocus
-      error={error}
-      counter={`${value.length}/${NAME_MAX_LENGTH}`}
-    />
+    <Field label="이름" htmlFor={id} className="group">
+      <TextField
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onClear={() => onChange('')}
+        clearLabel="이름 지우기"
+        maxLength={NAME_MAX_LENGTH}
+        placeholder="김돌탑"
+        autoComplete="name"
+        enterKeyHint="next"
+        aria-invalid={invalid}
+        aria-describedby={id + '-help'}
+      />
+      <div className={invalid ? undefined : 'hidden group-focus-within:block'}>
+        <FieldHelper
+          id={id + '-help'}
+          invalid={invalid}
+          helper={invalid ? FIELD_MESSAGES.nameInvalid : FIELD_MESSAGES.nameHelper}
+          counter={`${value.length}/${NAME_MAX_LENGTH}`}
+        />
+      </div>
+    </Field>
   );
 }

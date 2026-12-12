@@ -3,31 +3,56 @@ import { defineConfig } from 'orval';
 // 응답 지연은 실제 네트워크처럼 보이도록 400–600ms 사이에서 흔든다.
 const MOCK_DELAY = () => 400 + Math.round(Math.random() * 200);
 
+const output = {
+  mode: 'tags-split',
+  namingConvention: 'kebab-case',
+  client: 'react-query',
+  httpClient: 'fetch',
+  clean: true,
+  indexFiles: true,
+  urlEncodeParameters: true,
+} as const;
+const override = {
+  enumGenerationType: 'const',
+  fetch: { includeHttpResponseReturnType: false },
+  query: { useSuspenseQuery: true, signal: true },
+} as const;
+const hooks = { afterAllFilesWrite: 'prettier --write' };
+
 export default defineConfig({
   api: {
     input: { target: './openapi.yaml' },
     output: {
       target: './src/__generated__/endpoints.ts',
       schemas: './src/__generated__/model',
-      mode: 'tags-split',
-      namingConvention: 'kebab-case',
-      client: 'react-query',
-      httpClient: 'fetch',
-      clean: true,
-      indexFiles: true,
-      urlEncodeParameters: true,
+      ...output,
       mock: {
         generators: [
           { type: 'msw', useExamples: true, delay: MOCK_DELAY, delayFunctionLazyExecute: true },
         ],
       },
       override: {
-        enumGenerationType: 'const',
+        ...override,
         mutator: { path: './src/http.ts', name: 'http' },
-        fetch: { includeHttpResponseReturnType: false },
-        query: { useSuspenseQuery: true, signal: true },
       },
     },
-    hooks: { afterAllFilesWrite: 'prettier --write' },
+    hooks,
+  },
+  server: {
+    input: {
+      target: './openapi.server.json',
+      override: { transformer: './orval-server-transformer.ts' },
+    },
+    output: {
+      target: './src/server/__generated__/endpoints.ts',
+      schemas: './src/server/__generated__/model',
+      ...output,
+      override: {
+        ...override,
+        mutator: { path: './src/http.ts', name: 'serverHttp' },
+        query: { ...override.query, version: 5 },
+      },
+    },
+    hooks,
   },
 });

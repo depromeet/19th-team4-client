@@ -1,5 +1,6 @@
 'use client';
 
+import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 
@@ -10,19 +11,22 @@ import { updateFlowDraft } from '@/shared/stores/flow-draft';
 import { isOffline } from '@/features/onboarding/api';
 import { ConcernField } from '@/features/onboarding/components/concern-field';
 import { BirthDateField } from '@/features/onboarding/components/fields/birth-date-field';
-import { BirthTimeField } from '@/features/onboarding/components/fields/birth-time-field';
 import { GenderField } from '@/features/onboarding/components/fields/gender-field';
 import { NameField } from '@/features/onboarding/components/fields/name-field';
-import { OnboardingHero } from '@/features/onboarding/components/onboarding-hero';
 import { useOnboardingForm } from '@/features/onboarding/containers/onboarding-form-provider';
-import { Toast } from '@/features/onboarding/components/ui/toast';
+import { GemIllustration } from '@/shared/components/ui/gem-illustration';
+import { TimeField } from '@/shared/components/ui/time-field';
+import { Toast } from '@/shared/components/ui/toast';
+import { riseIn } from '@/shared/utils/motion';
 import {
+  FIELD_MESSAGES,
   ONBOARDING_STEPS,
   TOAST_MESSAGES,
   type OnboardingStep,
 } from '@/features/onboarding/constants';
 import { useToast } from '@/features/onboarding/hooks/use-toast';
-import { getAnalyzingHref, toFlowProfile } from '@/features/onboarding/utils/flow-profile';
+import { getBirthTimeStatus } from '@/features/onboarding/utils/birth-time';
+import { toFlowProfile } from '@/features/onboarding/utils/flow-profile';
 import {
   hasAgreedRequiredTerms,
   isStepComplete,
@@ -64,7 +68,7 @@ export function OnboardingFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { form, updateForm } = useOnboardingForm();
-  const { toastMessage, showToast } = useToast();
+  const { toast, showToast } = useToast();
 
   const hasAgreed = hasAgreedRequiredTerms(form.agreements);
   const requestedStep = parseOnboardingStep(searchParams.get('step'));
@@ -86,23 +90,6 @@ export function OnboardingFlow() {
     return null;
   }
 
-  // 입력값을 흐름 초안에 넣고 사주 분석 로딩 화면으로 이동한다. (분석 요청과 실패 안내는 그 화면이 맡는다)
-  const requestAnalysis = (concern: typeof form.concern) => {
-    if (isOffline()) {
-      showToast(TOAST_MESSAGES.offline);
-      return;
-    }
-
-    const profile = toFlowProfile({ ...form, concern });
-    if (!profile) {
-      showToast(TOAST_MESSAGES.analysisRequestFailed);
-      return;
-    }
-
-    updateFlowDraft({ profile, readingId: undefined });
-    router.push(getAnalyzingHref(concern));
-  };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canProceed) {
@@ -112,14 +99,28 @@ export function OnboardingFlow() {
     const nextStep = ONBOARDING_STEPS[stepIndex + 1];
     if (nextStep) {
       router.push(getStepHref(nextStep));
-    } else {
-      requestAnalysis(form.concern);
+      return;
     }
-  };
 
-  const handleSkipConcern = () => {
-    updateForm({ concern: null });
-    requestAnalysis(null);
+    if (isOffline()) {
+      showToast(TOAST_MESSAGES.offline, 'offline');
+      return;
+    }
+
+    const profile = toFlowProfile(form);
+    if (!profile || !form.concernCategory) {
+      showToast(TOAST_MESSAGES.analysisRequestFailed);
+      return;
+    }
+
+    updateFlowDraft({
+      profile,
+      concernCategory: form.concernCategory,
+      requestKey: undefined,
+      submitted: undefined,
+      wish: undefined,
+    });
+    router.push('/saju/analyzing');
   };
 
   const renderField = (field: StackedField): ReactNode => {
@@ -139,13 +140,15 @@ export function OnboardingFlow() {
         );
       case 'birthTime':
         return (
-          <BirthTimeField
-            value={form.birthTime}
-            isUnknown={form.isBirthTimeUnknown}
+          <TimeField
+            value={form.birthTime ?? ''}
+            unknown={form.birthTime === null}
             onChange={(birthTime) => updateForm({ birthTime })}
-            onUnknownChange={(isBirthTimeUnknown) =>
-              // 시간 모름을 켜거나 끌 때 입력해 둔 시간은 비운다
-              updateForm({ isBirthTimeUnknown, birthTime: '' })
+            onUnknownChange={(unknown) => updateForm({ birthTime: unknown ? null : '' })}
+            error={
+              getBirthTimeStatus(form.birthTime ?? '') === 'out-of-range'
+                ? FIELD_MESSAGES.birthTimeOutOfRange
+                : undefined
             }
           />
         );
@@ -154,7 +157,6 @@ export function OnboardingFlow() {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="relative flex flex-1 flex-col">
-      {/* Top Bar (Sub): 상태바 아래 56px, 좌우 20px 여백 */}
       <IconButton
         icon="back"
         aria-label="뒤로 가기"
@@ -162,7 +164,7 @@ export function OnboardingFlow() {
         className="absolute top-1.5 -left-1 z-10 backdrop-blur-[10px]"
       />
 
-      <OnboardingHero />
+      <GemIllustration variant="entry" />
 
       <div className="relative">
         <div className="flex flex-col gap-2">
@@ -176,32 +178,29 @@ export function OnboardingFlow() {
 
         {step === 'concern' ? (
           <div className="mt-8">
-            <ConcernField value={form.concern} onChange={(concern) => updateForm({ concern })} />
+            <ConcernField
+              value={form.concernCategory}
+              onChange={(concernCategory) => updateForm({ concernCategory })}
+            />
           </div>
         ) : (
           <div className="mt-9 flex flex-col gap-4.5">
             {STACKED_FIELDS[step].map((field, index) => (
-              <div
-                // 단계가 바뀌면 맨 위 칸을 새로 그려 위에서 등장하는 애니메이션을 다시 보여준다
-                key={index === 0 ? `${step}-${field}` : field}
-                className={index === 0 ? 'motion-safe:animate-field-in' : undefined}
+              <m.div
+                key={field}
+                {...(index === 0 ? riseIn(0, { distance: -8, duration: 0.4 }) : {})}
               >
                 {renderField(field)}
-              </div>
+              </m.div>
             ))}
           </div>
         )}
       </div>
 
-      <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
+      <BottomActions overlay={toast && <Toast variant={toast.variant}>{toast.message}</Toast>}>
         <Button type="submit" disabled={!canProceed}>
           다음
         </Button>
-        {step === 'concern' && (
-          <Button variant="sub" onClick={handleSkipConcern}>
-            건너뛰기
-          </Button>
-        )}
       </BottomActions>
     </form>
   );

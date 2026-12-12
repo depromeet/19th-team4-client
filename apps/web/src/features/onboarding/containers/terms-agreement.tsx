@@ -7,8 +7,8 @@ import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { isOffline, saveAgreements } from '@/features/onboarding/api';
 import { useOnboardingForm } from '@/features/onboarding/containers/onboarding-form-provider';
-import { AgreeRow } from '@/features/onboarding/components/terms/agree-row';
-import { Toast } from '@/features/onboarding/components/ui/toast';
+import { AgreeRow } from '@/shared/components/ui/agree-row';
+import { Toast } from '@/shared/components/ui/toast';
 import { AGREEMENT_ITEMS, TOAST_MESSAGES } from '@/features/onboarding/constants';
 import { useToast } from '@/features/onboarding/hooks/use-toast';
 import type { AgreementId } from '@/features/onboarding/types';
@@ -17,7 +17,7 @@ import { hasAgreedRequiredTerms } from '@/features/onboarding/utils/steps';
 export function TermsAgreement() {
   const router = useRouter();
   const { form, updateForm } = useOnboardingForm();
-  const { toastMessage, showToast } = useToast();
+  const { toast, showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const { agreements } = form;
 
@@ -34,13 +34,9 @@ export function TermsAgreement() {
     updateForm({ agreements: { ...agreements, [id]: checked } });
   };
 
-  // TODO: 약관 상세 웹뷰(URL)가 정해지면 연결
-  const openTermsDetail = (_id: AgreementId) => {};
-
-  // 실패해도 체크 상태는 그대로 두고, [동의하기]를 다시 누르면 재시도한다
   const handleAgree = async () => {
     if (isOffline()) {
-      showToast(TOAST_MESSAGES.offline);
+      showToast(TOAST_MESSAGES.offline, 'offline');
       return;
     }
 
@@ -65,28 +61,26 @@ export function TermsAgreement() {
 
       <div className="mt-9">
         <AgreeRow
-          type="all"
+          all
           label="전체 이용약관에 동의합니다."
           checked={isAllAgreed}
-          onCheckedChange={toggleAll}
+          onChange={(event) => toggleAll(event.target.checked)}
         />
       </div>
 
       <ul className="mt-2">
-        {AGREEMENT_ITEMS.map(({ id, label, hasDetail }) => (
+        {AGREEMENT_ITEMS.map(({ id, label }) => (
           <li key={id}>
             <AgreeRow
-              type="item"
               label={label}
               checked={agreements[id]}
-              onCheckedChange={(checked) => toggleOne(id, checked)}
-              onDetailClick={hasDetail ? () => openTermsDetail(id) : undefined}
+              onChange={(event) => toggleOne(id, event.target.checked)}
             />
           </li>
         ))}
       </ul>
 
-      <BottomActions overlay={toastMessage && <Toast message={toastMessage} />}>
+      <BottomActions overlay={toast && <Toast variant={toast.variant}>{toast.message}</Toast>}>
         <Button disabled={!canProceed} loading={isSaving} onClick={handleAgree}>
           동의하기
         </Button>

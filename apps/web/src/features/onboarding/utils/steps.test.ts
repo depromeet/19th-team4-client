@@ -10,7 +10,7 @@ import {
 const filledForm: OnboardingForm = {
   ...INITIAL_ONBOARDING_FORM,
   name: '김하늘',
-  gender: 'female',
+  gender: 'FEMALE',
   birthDate: '2001.01.18',
   birthTime: '21:05',
 };
@@ -34,12 +34,12 @@ describe('isStepComplete', () => {
   it('태어난 시간 단계는 시간 모름을 고르면 시간 없이도 통과한다', () => {
     const form = { ...filledForm, birthTime: '' };
     expect(isStepComplete('birth-time', form)).toBe(false);
-    expect(isStepComplete('birth-time', { ...form, isBirthTimeUnknown: true })).toBe(true);
+    expect(isStepComplete('birth-time', { ...form, birthTime: null })).toBe(true);
   });
 
   it('고민 분야 단계는 분야를 골라야 통과한다', () => {
     expect(isStepComplete('concern', filledForm)).toBe(false);
-    expect(isStepComplete('concern', { ...filledForm, concern: 'career' })).toBe(true);
+    expect(isStepComplete('concern', { ...filledForm, concernCategory: 'CAREER' })).toBe(true);
   });
 });
 

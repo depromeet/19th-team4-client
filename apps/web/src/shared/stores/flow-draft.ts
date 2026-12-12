@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  SajuAnalysisRequestCalendarType,
+  SajuAnalysisRequestConcernCategory,
+  SajuAnalysisRequestGender,
+} from '@moun/api/server';
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
@@ -10,35 +15,60 @@ import { wishTextSchema } from '@/shared/utils/wish';
  * 로그인(OAuth) 리다이렉트를 거쳐도 남도록 sessionStorage 에 두고, 로그인 후 서버로 보낸 뒤 비운다.
  * 개인정보(이름·생년월일)가 들어 있으므로 URL 에 넣지 않는다.
  */
+const profileSchema = z.object({
+  name: z.string().min(1).max(10),
+  gender: z.enum(SajuAnalysisRequestGender),
+  // 음력 2월 30일도 가능하므로 날짜 형식만 확인한다.
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  birthTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable(),
+  calendarType: z.enum(SajuAnalysisRequestCalendarType),
+  leapMonth: z.boolean().optional(),
+});
+
+const legacyProfileSchema = profileSchema
+  .pick({ name: true, gender: true })
+  .extend({
+    birth: z.object({
+      date: profileSchema.shape.birthDate,
+      time: profileSchema.shape.birthTime,
+      calendar: profileSchema.shape.calendarType,
+    }),
+  })
+  .transform(({ birth, ...profile }) => ({
+    ...profile,
+    birthDate: birth.date,
+    birthTime: birth.time,
+    calendarType: birth.calendar,
+  }));
+
+const requestKeySchema = z.string().min(1);
+const wishSchema = z.object({
+  requestKey: requestKeySchema,
+  content: wishTextSchema,
+  source: z.enum(['suggestion', 'custom']),
+});
+
+const legacyWishSchema = z
+  .object({
+    readingId: requestKeySchema,
+    text: wishTextSchema,
+    suggestionId: z.string().optional(),
+  })
+  .transform(({ readingId, text, suggestionId }): z.infer<typeof wishSchema> => ({
+    requestKey: readingId,
+    content: text,
+    source: suggestionId ? 'suggestion' : 'custom',
+  }));
+
 const flowDraftSchema = z.object({
-  // 필드 하나가 잘못돼도 나머지는 살리도록 필드마다 따로 검증한다.
-  profile: z
-    .object({
-      name: z.string().min(1).max(10),
-      gender: z.enum(['FEMALE', 'MALE']),
-      birth: z.object({
-        // 음력 날짜(예 02-30)도 받으므로 형식만 본다.
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        time: z
-          .string()
-          .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-          .nullable(),
-        calendar: z.enum(['SOLAR', 'LUNAR']),
-      }),
-    })
-    .optional()
-    .catch(undefined),
-  readingId: z.string().min(1).optional().catch(undefined),
-  /** 고른 소원. 어느 사주 분석에서 고른 것인지 함께 둔다. */
-  wish: z
-    .object({
-      readingId: z.string().min(1),
-      text: wishTextSchema,
-      /** 추천 소원을 골랐으면 그 id, 직접 입력했으면 없음 */
-      suggestionId: z.string().optional(),
-    })
-    .optional()
-    .catch(undefined),
+  profile: profileSchema.or(legacyProfileSchema).optional().catch(undefined),
+  concernCategory: z.enum(SajuAnalysisRequestConcernCategory).optional().catch(undefined),
+  submitted: z.boolean().optional().catch(undefined),
+  requestKey: requestKeySchema.optional().catch(undefined),
+  wish: wishSchema.or(legacyWishSchema).optional().catch(undefined),
   /** 로그인 전에 고른 알림 수신 여부. 가입 후 알림 설정으로 보낸다. */
   notifications: z
     .object({ morningFortune: z.boolean(), eveningRecord: z.boolean() })
@@ -56,8 +86,8 @@ export function resolveNotifications(draft: FlowDraft): NotificationChoice {
 }
 
 /** 이 분석에서 고른 소원 (다른 분석에서 고른 소원은 쓰지 않는다) */
-export function wishFor(draft: FlowDraft, readingId: string) {
-  return draft.wish?.readingId === readingId ? draft.wish : undefined;
+export function wishFor(draft: FlowDraft, requestKey: string | null) {
+  return draft.wish?.requestKey === requestKey ? draft.wish : undefined;
 }
 
 const STORAGE_KEY = 'flow-draft';
@@ -70,7 +100,18 @@ function readStorage(): FlowDraft {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY;
-    const parsed = flowDraftSchema.safeParse(JSON.parse(raw));
+    const { readingId, analysisTopic, analysisSubmitted, ...draft }: Record<string, unknown> =
+      JSON.parse(raw);
+    const parsed = flowDraftSchema.safeParse({
+      ...draft,
+      ...(readingId && !draft.requestKey ? { requestKey: readingId } : {}),
+      ...(analysisTopic && !draft.concernCategory
+        ? { concernCategory: analysisTopic === 'MONEY' ? 'WEALTH' : analysisTopic }
+        : {}),
+      ...(analysisSubmitted !== undefined && draft.submitted === undefined
+        ? { submitted: analysisSubmitted }
+        : {}),
+    });
     return parsed.success ? parsed.data : EMPTY;
   } catch {
     return EMPTY;

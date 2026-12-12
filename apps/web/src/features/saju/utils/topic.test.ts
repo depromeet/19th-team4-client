@@ -1,9 +1,10 @@
-import { analysisSteps, topicFromSlug } from './topic';
+import { analysisSteps, concernCategoryFromSlug } from './topic';
 
-describe('topicFromSlug', () => {
+describe('concernCategoryFromSlug', () => {
   it('URL 값을 API 값으로 바꾼다', () => {
-    expect(topicFromSlug('career')).toBe('CAREER');
-    expect(topicFromSlug(null)).toBeNull();
+    expect(concernCategoryFromSlug('career')).toBe('CAREER');
+    expect(concernCategoryFromSlug('money')).toBe('WEALTH');
+    expect(concernCategoryFromSlug(null)).toBeNull();
   });
 });
 

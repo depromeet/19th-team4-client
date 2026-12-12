@@ -19,6 +19,7 @@ describe('isValidName', () => {
     expect(isValidName('')).toBe(false);
     expect(isValidName('   ')).toBe(false);
     expect(isValidName('김하늘2')).toBe(false);
+    expect(isValidName('김ㅎ')).toBe(false);
     expect(isValidName(' 김하늘 ')).toBe(true);
   });
 });

@@ -3,6 +3,28 @@ import type { CalendarType } from '@/features/onboarding/types';
 const MIN_BIRTH_YEAR = 1900;
 const MAX_LUNAR_DAY = 30;
 
+const lunarFormatter = new Intl.DateTimeFormat('en-u-ca-chinese', {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+});
+
+/**
+ * 날짜를 음력 기준 비교 키(연·월·일)로 바꾼다.
+ * 윤달은 같은 번호의 평달 바로 뒤로 정렬한다. (입력은 윤달 여부를 알 수 없어 평달로 취급)
+ */
+function getLunarDateKey(date: Date): number {
+  const parts = lunarFormatter.formatToParts(date);
+  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  const month = Number.parseInt(read('month'), 10);
+  const isLeapMonth = read('month').endsWith('bis');
+  return (
+    Number(read('relatedYear')) * 10000 +
+    (month * 2 + (isLeapMonth ? 1 : 0)) * 100 +
+    Number(read('day'))
+  );
+}
+
 /**
  * 생년월일 검증 결과.
  * - incomplete: 아직 8자리를 다 입력하지 않음 (오류 문구 없이 다음 버튼만 비활성)
@@ -11,19 +33,6 @@ const MAX_LUNAR_DAY = 30;
  * - future: 오늘 이후 날짜
  */
 export type BirthDateStatus = 'valid' | 'incomplete' | 'out-of-range' | 'nonexistent' | 'future';
-
-/** 입력값에서 숫자만 남겨 YYYY.MM.DD 형태로 이어 붙인다. (입력 중인 값도 그대로 포맷) */
-export function formatBirthDateInput(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 8);
-
-  if (digits.length <= 4) {
-    return digits;
-  }
-  if (digits.length <= 6) {
-    return `${digits.slice(0, 4)}.${digits.slice(4)}`;
-  }
-  return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6)}`;
-}
 
 /**
  * YYYY.MM.DD 를 검증한다.
@@ -50,7 +59,7 @@ export function getBirthDateStatus(
     return 'nonexistent';
   }
 
-  if (calendarType === 'lunar') {
+  if (calendarType === 'LUNAR') {
     if (day > MAX_LUNAR_DAY) {
       return 'nonexistent';
     }
@@ -60,6 +69,11 @@ export function getBirthDateStatus(
     if (date.getMonth() !== month - 1 || date.getDate() !== day) {
       return 'nonexistent';
     }
+  }
+
+  // 음력 입력은 오늘도 음력으로 바꿔 같은 달력끼리 비교한다.
+  if (calendarType === 'LUNAR') {
+    return year * 10000 + month * 200 + day <= getLunarDateKey(today) ? 'valid' : 'future';
   }
 
   const todayKey = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();

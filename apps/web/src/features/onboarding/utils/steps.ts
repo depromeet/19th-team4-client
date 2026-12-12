@@ -20,9 +20,9 @@ export function isStepComplete(step: OnboardingStep, form: OnboardingForm): bool
     case 'birth-date':
       return isValidBirthDate(form.birthDate, form.calendarType);
     case 'birth-time':
-      return form.isBirthTimeUnknown || isValidBirthTime(form.birthTime);
+      return form.birthTime === null || isValidBirthTime(form.birthTime);
     case 'concern':
-      return form.concern !== null;
+      return form.concernCategory !== null;
   }
 }
 

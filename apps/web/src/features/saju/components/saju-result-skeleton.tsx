@@ -1,5 +1,5 @@
-import { Card } from '@/shared/components/ui/card';
 import { Gem } from '@/shared/components/ui/gem';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 
 /** 결과를 불러오는 동안 보여주는 첫 화면 모양 */
 export function SajuResultSkeleton() {
@@ -11,13 +11,13 @@ export function SajuResultSkeleton() {
     >
       <Gem width={171} className="opacity-60" />
       <div className="flex w-full flex-col items-center gap-3">
-        <div className="h-4 w-24 animate-pulse rounded bg-surface-card-strong motion-reduce:animate-none" />
-        <div className="h-8 w-56 animate-pulse rounded bg-surface-card-strong motion-reduce:animate-none" />
-        <div className="h-8 w-40 animate-pulse rounded bg-surface-card-strong motion-reduce:animate-none" />
+        <Skeleton className="w-24 rounded bg-surface-card-strong" />
+        <Skeleton className="h-8 w-56 max-w-none rounded bg-surface-card-strong" />
+        <Skeleton className="h-8 w-40 rounded bg-surface-card-strong" />
       </div>
       <div className="mt-5 grid w-full grid-cols-2 gap-2.5">
         {Array.from({ length: 4 }, (_, index) => (
-          <Card key={index} className="h-[98px] animate-pulse motion-reduce:animate-none" />
+          <Skeleton key={index} className="h-[98px] max-w-none rounded-16" />
         ))}
       </div>
     </div>

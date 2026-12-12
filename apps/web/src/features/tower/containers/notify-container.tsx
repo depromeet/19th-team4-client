@@ -14,7 +14,7 @@ import {
 } from '@/shared/stores/flow-draft';
 
 import { NotificationGuide } from '../components/notification-guide';
-import { type TowerSearchParams, useReadingId, wishHref } from '../hooks/use-reading-id';
+import { type TowerSearchParams, useSajuRequestKey, wishHref } from '../hooks/use-saju-request-key';
 
 export function NotifyContainer({
   searchParams,
@@ -23,8 +23,8 @@ export function NotifyContainer({
   searchParams: TowerSearchParams;
   loginActions: ReactNode;
 }) {
-  const readingId = useReadingId(searchParams);
-  const wish = useFlowDraft((draft) => (readingId ? wishFor(draft, readingId) : undefined));
+  const requestKey = useSajuRequestKey(searchParams);
+  const wish = useFlowDraft((draft) => wishFor(draft, requestKey));
   const notifications = useFlowDraft(resolveNotifications);
   if (!wish) {
     return (
@@ -32,7 +32,7 @@ export function NotifyContainer({
         title="소원을 먼저 골라 주세요"
         action={
           <Link
-            href={wishHref(readingId)}
+            href={wishHref(requestKey)}
             className="text-body-md-strong text-accent-cyan underline"
           >
             소원 고르러 가기

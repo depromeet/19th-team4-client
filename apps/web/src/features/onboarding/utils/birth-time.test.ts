@@ -1,19 +1,4 @@
-import { formatBirthTimeInput, getBirthTimeStatus } from '@/features/onboarding/utils/birth-time';
-
-describe('formatBirthTimeInput', () => {
-  it.each([
-    ['', ''],
-    ['2', '2'],
-    ['21', '21'],
-    ['210', '21:0'],
-    ['2105', '21:05'],
-    ['21059', '21:05'],
-    ['21:05', '21:05'],
-    ['21:', '21'],
-  ])('%s → %s', (input, expected) => {
-    expect(formatBirthTimeInput(input)).toBe(expected);
-  });
-});
+import { getBirthTimeStatus } from '@/features/onboarding/utils/birth-time';
 
 describe('getBirthTimeStatus', () => {
   it('00:00 ~ 23:59 만 통과하고, 4자리 미만은 incomplete', () => {

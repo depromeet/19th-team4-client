@@ -3,11 +3,12 @@ import type { ReactNode } from 'react';
 import { BrowserBoundary, ClientBoundary } from '@/shared/components/client-boundary';
 import { ShellBloom } from '@/shared/components/layout/mobile-shell';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { WishEnterTransition } from '@/shared/components/wish-transition';
 
 import { TowerIntro } from '../components/tower-intro';
 import { WishTitle } from '../components/wish-title';
-import type { TowerSearchParams } from '../hooks/use-reading-id';
+import type { TowerSearchParams } from '../hooks/use-saju-request-key';
 import { CustomWishContainer } from './custom-wish-container';
 import { IntroAdvance } from './intro-advance';
 import { NotifyContainer } from './notify-container';
@@ -18,12 +19,9 @@ type ScreenProps = { searchParams: TowerSearchParams };
 
 const LIST_FALLBACK = (
   <div aria-busy aria-label="불러오는 중" className="mt-[30px] flex flex-col gap-2.5">
-    <div className="mb-0.5 h-4 w-40 animate-pulse rounded bg-surface-card-strong motion-reduce:animate-none" />
+    <Skeleton className="mb-0.5 w-40 rounded bg-surface-card-strong" />
     {Array.from({ length: 4 }, (_, index) => (
-      <div
-        key={index}
-        className="h-15 animate-pulse rounded-16 bg-surface-card motion-reduce:animate-none"
-      />
+      <Skeleton key={index} className="h-15 max-w-none rounded-16" />
     ))}
   </div>
 );

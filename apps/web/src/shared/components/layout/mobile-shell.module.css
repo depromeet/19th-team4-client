@@ -1,0 +1,81 @@
+.background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--color-background-normal);
+}
+
+.bloom[data-shell-bloom='peach'] {
+  --bloom-image: url('/images/bloom/peach.svg');
+  --bloom-gradient:
+    radial-gradient(570px 355px at calc(50% + 185px) 12%, rgb(255 168 159 / 9%), transparent 78%),
+    radial-gradient(560px 350px at calc(50% + 76px) 100%, rgb(100 120 210 / 8%), transparent 80%);
+}
+
+.bloom[data-shell-bloom='cobalt'] {
+  --bloom-image: url('/images/bloom/cobalt.svg');
+  --bloom-gradient:
+    radial-gradient(560px 400px at calc(50% - 220px) 23%, rgb(35 102 181 / 13%), transparent 80%),
+    radial-gradient(610px 320px at 50% 100%, rgb(255 168 159 / 7%), transparent 80%);
+}
+
+.bloom[data-shell-bloom='calm'] {
+  --bloom-image: url('/images/bloom/calm.svg');
+  --bloom-gradient: radial-gradient(580px 320px at 50% 0%, rgb(75 126 188 / 9%), transparent 80%);
+}
+
+.bloom {
+  container-type: size;
+  background-image: var(--bloom-gradient, none);
+}
+
+.artwork {
+  --artwork-width: min(100cqw, calc(100cqh * 402 / 874));
+  --artwork-height: calc(var(--artwork-width) * 874 / 402);
+  /* 원본이 닿지 않는 방향의 여백만큼 가장자리를 흐리게 잇는다. */
+  --fade-x: clamp(0px, calc((100cqw - var(--artwork-width)) / 2), 64px);
+  --fade-y: clamp(0px, calc((100cqh - var(--artwork-height)) / 2), 64px);
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--artwork-width);
+  aspect-ratio: 402 / 874;
+  translate: -50% -50%;
+  background: var(--bloom-image) center / contain no-repeat;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      black var(--fade-x),
+      black calc(100% - var(--fade-x)),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      black var(--fade-y),
+      black calc(100% - var(--fade-y)),
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+@media (min-width: 481px) {
+  .background {
+    right: auto;
+    left: 50%;
+    width: 100vw;
+    translate: -50%;
+  }
+
+  .bloom:not([data-shell-bloom='none']) {
+    background-color: #030304;
+  }
+
+  .artwork {
+    opacity: 0.24;
+    mix-blend-mode: screen;
+  }
+}

@@ -8,7 +8,6 @@ export function hasInvalidNameCharacter(name: string): boolean {
   return !ALLOWED_NAME_PATTERN.test(name);
 }
 
-/** 다음 단계로 넘어갈 수 있는 이름인지 (앞뒤 공백 제외 1자 이상, 허용 문자만) */
 export function isValidName(name: string): boolean {
-  return name.trim().length > 0 && !hasInvalidNameCharacter(name);
+  return /^[가-힣a-zA-Z]+(?: +[가-힣a-zA-Z]+)*$/.test(name.trim());
 }

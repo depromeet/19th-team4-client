@@ -5,18 +5,10 @@ import { cn } from '@/shared/utils/cn';
 type ButtonVariant = 'main' | 'sub';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** main: 주요 CTA (Figma Bottom CTA `Main button`) / sub: 그 아래 글자 버튼 (`Sub button`) */
   variant?: ButtonVariant;
-  /** Loading 상태: 누를 수 없고 글자 대신 스피너를 보여준다 */
   loading?: boolean;
 };
 
-const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  main: 'h-14 rounded-16 bg-primary-normal px-7 text-label-inverse active:bg-primary-pressed disabled:bg-primary-disabled disabled:text-label-disabled',
-  sub: 'h-10 text-label-alternative disabled:text-label-disabled',
-};
-
-/** 화면 폭을 채우는 버튼 (Figma `Bottom CTA`). 좌우 24px 여백은 MobileShell 이 담당한다. */
 export function Button({
   variant = 'main',
   loading = false,
@@ -32,8 +24,11 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'flex w-full items-center justify-center overflow-hidden text-title-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed',
-        VARIANT_CLASS[variant],
+        'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+        'flex w-full items-center justify-center overflow-hidden text-title-sm whitespace-nowrap motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-[0.98]',
+        variant === 'main'
+          ? 'h-14 rounded-16 bg-primary-normal px-7 text-label-inverse active:bg-primary-pressed disabled:bg-label-inverse disabled:text-label-disabled'
+          : 'h-10 text-label-alternative disabled:text-label-disabled',
         // Loading 은 Enabled 색을 유지한다.
         loading && 'disabled:bg-primary-normal',
         className,

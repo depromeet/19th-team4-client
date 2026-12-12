@@ -3,16 +3,13 @@ import * as m from 'motion/react-m';
 import { BackButton } from '@/shared/components/back-button';
 import { BrowserBoundary, ClientBoundary } from '@/shared/components/client-boundary';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { riseIn } from '@/shared/utils/motion';
 
 import { AccountActionsContainer } from './account-actions-container';
 import { AccountMenuContainer } from './account-menu-container';
 import { NotificationSettingsContainer } from './notification-settings-container';
 import { ProfileContainer } from './profile-container';
-
-const Pulse = ({ className }: { className: string }) => (
-  <div className={`animate-pulse bg-surface-card-strong motion-reduce:animate-none ${className}`} />
-);
 
 export function MyPageScreen() {
   return (
@@ -28,11 +25,11 @@ export function MyPageScreen() {
           fallback={
             <div aria-busy aria-label="내 정보를 불러오는 중" className="flex flex-col gap-8">
               <div className="flex flex-col gap-2">
-                <Pulse className="h-7 w-20 rounded" />
-                <Pulse className="h-4 w-32 rounded" />
-                <Pulse className="h-4 w-48 rounded" />
+                <Skeleton className="h-7 w-20 rounded bg-surface-card-strong" />
+                <Skeleton className="w-32 rounded bg-surface-card-strong" />
+                <Skeleton className="w-48 rounded bg-surface-card-strong" />
               </div>
-              <Pulse className="h-[82px] rounded-16" />
+              <Skeleton className="h-[82px] max-w-none rounded-16 bg-surface-card-strong" />
             </div>
           }
         >
@@ -40,16 +37,16 @@ export function MyPageScreen() {
             <ProfileContainer />
           </m.div>
         </ClientBoundary>
-        <ClientBoundary fallback={<Pulse className="h-40 rounded-16" />}>
+        <ClientBoundary
+          fallback={<Skeleton className="h-40 max-w-none rounded-16 bg-surface-card-strong" />}
+        >
           <m.div {...riseIn(1)}>
             <NotificationSettingsContainer />
           </m.div>
         </ClientBoundary>
-        <ClientBoundary fallback={<Pulse className="h-56 rounded-16" />}>
-          <m.div {...riseIn(2)}>
-            <AccountMenuContainer />
-          </m.div>
-        </ClientBoundary>
+        <m.div {...riseIn(2)}>
+          <AccountMenuContainer />
+        </m.div>
         <BrowserBoundary fallback={null}>
           <m.div {...riseIn(3)}>
             <AccountActionsContainer />

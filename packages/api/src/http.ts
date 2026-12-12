@@ -1,19 +1,18 @@
-/**
- * orval 이 생성한 API 함수가 사용하는 fetch 래퍼(mutator).
- * - 기본 주소는 NEXT_PUBLIC_API_BASE_URL (없으면 같은 출처, MSW 가 가로챈다)
- * - 세션은 HttpOnly 쿠키로 주고받는다.
- * - 2xx 가 아니면 RFC 9457 Problem Details 를 담은 ApiError 를, 2xx 인데 JSON 본문이 없으면
- *   INVALID_RESPONSE ApiError 를 던진다. (204 는 본문 없음)
- */
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+import type { FieldErrorResponse } from './server/__generated__/model/field-error-response';
+
+const BASE_URL = typeof window === 'undefined' ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? '') : '';
+const SAJU_API_BASE_URL = process.env.NEXT_PUBLIC_SAJU_API_BASE_URL?.replace(/\/$/, '') ?? '';
+
+export const isLivePublicSaju = Boolean(SAJU_API_BASE_URL);
 
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code?: string,
-    public readonly detail?: string,
+    message?: string,
+    public readonly errors?: Required<FieldErrorResponse>[],
   ) {
-    super(detail ?? `API ${status}`);
+    super(message || '잠시 후 다시 시도해 주세요.');
     this.name = 'ApiError';
   }
 }
@@ -36,17 +35,33 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export async function http<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${BASE_URL}${url}`, { ...init, credentials: 'include' });
+  return request(`${BASE_URL}${url}`, { ...init, credentials: 'include' });
+}
+
+export function serverHttp<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const publicSaju = url === '/saju/analyses' || url.startsWith('/saju/analyses/');
+  return request(`${publicSaju ? SAJU_API_BASE_URL : ''}${url}`, { ...init, credentials: 'omit' });
+}
+
+async function request<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
   const body = await readJson(response);
   if (!response.ok) {
-    const { code, detail } = (typeof body === 'object' && body ? body : {}) as {
+    const { code, detail, message, errors } = (typeof body === 'object' && body ? body : {}) as {
       code?: unknown;
       detail?: unknown;
+      message?: unknown;
+      errors?: unknown;
     };
     throw new ApiError(
       response.status,
       typeof code === 'string' ? code : undefined,
-      typeof detail === 'string' ? detail : undefined,
+      typeof message === 'string' ? message : typeof detail === 'string' ? detail : undefined,
+      Array.isArray(errors)
+        ? errors.filter(
+            (item) => typeof item?.field === 'string' && typeof item.reason === 'string',
+          )
+        : undefined,
     );
   }
   // 본문이 없어야 하는 204 외에는 JSON 본문이 있어야 한다. (프록시가 HTML 로그인 페이지를 200 으로 주는 경우 등)

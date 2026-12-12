@@ -101,7 +101,7 @@ describe('TermsAgreement', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(TOAST_MESSAGES.offline);
+    expect(screen.getByRole('status')).toHaveTextContent(TOAST_MESSAGES.offline);
     expect(saveAgreements).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
