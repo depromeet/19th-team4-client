@@ -47,7 +47,7 @@ export function ComponentShowcase() {
   return (
     <main className="flex flex-1 flex-col gap-10 py-4 pb-10">
       <header className="flex items-center justify-between">
-        <IconButton icon="back" aria-label="홈으로" onClick={() => router.push('/')} />
+        <IconButton icon="back" aria-label="디버깅 메뉴로" onClick={() => router.push('/debug')} />
         <h1 className="text-title-md">공통 컴포넌트 Mock</h1>
         <span className="size-11" aria-hidden />
       </header>

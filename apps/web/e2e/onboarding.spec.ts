@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요청한다', async ({ page }) => {
-  await page.goto('/terms');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
   await page.getByRole('button', { name: '동의하기' }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
 
   const name = page.getByRole('textbox', { name: '이름' });
   await name.fill('하늘');
@@ -53,4 +55,18 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
     concernCategory: 'CAREER',
   });
   await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
+});
+
+test('미동의 상태에서 정보 입력으로 직접 들어오면 약관 동의 화면으로 돌아간다', async ({
+  page,
+}) => {
+  await page.goto('/onboarding?step=birth-date');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: '동의하기' })).toBeDisabled();
+});
+
+test('기존 약관 주소는 루트의 약관 동의 화면으로 이동한다', async ({ page }) => {
+  await page.goto('/terms');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('checkbox', { name: /전체 이용약관/ })).toBeVisible();
 });

@@ -80,7 +80,7 @@ export function OnboardingFlow() {
   // 약관 동의 없이 들어왔거나(새로고침 등), 앞 단계가 비어 있는 단계로 들어오면 올바른 화면으로 돌려보낸다
   useEffect(() => {
     if (!hasAgreed) {
-      router.replace('/terms');
+      router.replace('/');
     } else if (step !== requestedStep) {
       router.replace(getStepHref(step));
     }

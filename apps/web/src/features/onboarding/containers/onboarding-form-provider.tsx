@@ -13,7 +13,7 @@ type OnboardingFormContextValue = {
 const OnboardingFormContext = createContext<OnboardingFormContextValue | null>(null);
 
 /**
- * 약관 동의(/terms) ~ 정보 입력(/onboarding) 화면이 함께 쓰는 입력값.
+ * 약관 동의(/) ~ 정보 입력(/onboarding) 화면이 함께 쓰는 입력값.
  * 레이아웃에 두어 단계(?step=) 이동이나 화면 전환에도 값이 유지되게 한다.
  */
 export function OnboardingFormProvider({ children }: { children: ReactNode }) {
