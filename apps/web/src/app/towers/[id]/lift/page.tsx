@@ -1,4 +1,11 @@
-// TODO(윤호): 16 돌 끌어 올리기. ?stone= 으로 방금 받은 돌을 알려준다.
+import { StoneContainer } from '@/features/stone/containers/stone-container';
+import { ClientBoundary } from '@/shared/components/client-boundary';
+import { StateMessage } from '@/shared/components/state-message';
+
 export default function Page() {
-  return <main className="flex flex-1 items-center justify-center">돌 끌어 올리기</main>;
+  return (
+    <ClientBoundary fallback={<StateMessage title="돌탑을 불러오고 있어요" />}>
+      <StoneContainer page="stacking" />
+    </ClientBoundary>
+  );
 }

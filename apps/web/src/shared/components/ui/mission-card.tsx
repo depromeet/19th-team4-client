@@ -15,11 +15,13 @@ const labels: Record<MissionState, string> = {
 
 export function MissionCard({
   title,
+  label = '오늘의 개운법',
   state = 'default',
   badge,
   onAction,
 }: {
   title: string;
+  label?: string;
   state?: MissionState;
   badge?: ReactNode;
   onAction?: () => void;
@@ -46,7 +48,7 @@ export function MissionCard({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-caption text-label-assistive">오늘의 개운법</p>
+        <p className="text-caption text-label-assistive">{label}</p>
         <p className={cn('text-body-md-strong', state === 'completed' && 'text-label-assistive')}>
           {title}
         </p>
