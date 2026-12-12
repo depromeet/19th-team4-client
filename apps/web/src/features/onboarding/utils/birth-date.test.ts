@@ -37,23 +37,23 @@ describe('getBirthDateStatus', () => {
   it('음력 입력도 오늘을 음력으로 바꿔 비교한다', () => {
     // 양력 2026.01.01 = 음력 2025.11.13, 음력 2025.12.01 = 양력 2026.01.19
     const newYear = new Date(2026, 0, 1);
-    expect(getBirthDateStatus('2025.12.01', 'lunar', newYear)).toBe('future');
-    expect(getBirthDateStatus('2025.11.13', 'lunar', newYear)).toBe('valid');
-    expect(getBirthDateStatus('2025.11.14', 'lunar', newYear)).toBe('future');
-    expect(getBirthDateStatus('2026.01.01', 'lunar', newYear)).toBe('future');
+    expect(getBirthDateStatus('2025.12.01', 'LUNAR', newYear)).toBe('future');
+    expect(getBirthDateStatus('2025.11.13', 'LUNAR', newYear)).toBe('valid');
+    expect(getBirthDateStatus('2025.11.14', 'LUNAR', newYear)).toBe('future');
+    expect(getBirthDateStatus('2026.01.01', 'LUNAR', newYear)).toBe('future');
   });
 
   it('같은 날짜의 양력·음력 표현이 모두 미래면 거부한다', () => {
     const newYear = new Date(2026, 0, 1);
     // 양력 2026.01.19 == 음력 2025.12.01
-    expect(getBirthDateStatus('2026.01.19', 'solar', newYear)).toBe('future');
-    expect(getBirthDateStatus('2025.12.01', 'lunar', newYear)).toBe('future');
+    expect(getBirthDateStatus('2026.01.19', 'SOLAR', newYear)).toBe('future');
+    expect(getBirthDateStatus('2025.12.01', 'LUNAR', newYear)).toBe('future');
   });
 
   it('윤달 이후 음력 날짜도 오늘 기준으로 비교한다', () => {
     // 양력 2025.07.25 = 음력 2025 윤6월 1일
     const leap = new Date(2025, 6, 25);
-    expect(getBirthDateStatus('2025.06.30', 'lunar', leap)).toBe('valid');
-    expect(getBirthDateStatus('2025.07.01', 'lunar', leap)).toBe('future');
+    expect(getBirthDateStatus('2025.06.30', 'LUNAR', leap)).toBe('valid');
+    expect(getBirthDateStatus('2025.07.01', 'LUNAR', leap)).toBe('future');
   });
 });

@@ -72,7 +72,7 @@ export function getBirthDateStatus(
   }
 
   // 음력 입력은 오늘도 음력으로 바꿔 같은 달력끼리 비교한다.
-  if (calendarType === 'lunar') {
+  if (calendarType === 'LUNAR') {
     return year * 10000 + month * 200 + day <= getLunarDateKey(today) ? 'valid' : 'future';
   }
 
