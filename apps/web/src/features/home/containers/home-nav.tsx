@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { updateFlowDraft } from '@/shared/stores/flow-draft';
 
 const NAV_ITEMS = [
-  { href: '/terms', label: '약관 동의' },
+  { href: '/', label: '약관 동의' },
   { href: '/saju/reading-1', label: '사주 결과 (예시)' },
   { href: '/missions/1', label: '개운 미션 (예시)' },
   { href: '/fortune/today', label: '오늘의 운세 상세' },
@@ -19,7 +19,7 @@ const NAV_ITEMS = [
 const LINK_CLASS =
   'flex h-14 items-center justify-center rounded-full border border-line-strong bg-surface-card text-title-sm font-medium text-label-strong backdrop-blur transition-colors hover:bg-surface-card-strong';
 
-/** 화면 확인용 임시 메뉴 (온보딩이 붙기 전까지) */
+/** 개발 중 화면을 빠르게 확인하는 메뉴 */
 export function HomeNav() {
   const router = useRouter();
 
