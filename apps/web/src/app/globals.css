@@ -15,3 +15,19 @@ body {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+
+@theme {
+  /* 온보딩에서 새 입력칸·토스트가 위에서 내려오며 나타날 때 */
+  --animate-field-in: field-in 0.4s ease-out;
+
+  @keyframes field-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

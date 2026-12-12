@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: '/', label: '약관 동의' },
   { href: '/saju/reading-1', label: '사주 결과 (예시)' },
   { href: '/missions/1', label: '개운 미션 (예시)' },
+  { href: '/fortune/today', label: '오늘의 운세 상세' },
   { href: '/my', label: '마이페이지' },
   { href: '/home', label: '돌 화면' },
   { href: '/components-mock', label: '공통 컴포넌트 Mock' },
