@@ -122,6 +122,37 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     await expect(page).toHaveURL(/\/towers\/1\/lift/);
   });
 
+  test('실천 완료 요청이 실패하면 기록을 유지하고 다시 시도한다', async ({ page }) => {
+    await page.addInitScript(() => {
+      const originalFetch = window.fetch.bind(window);
+      let fail = true;
+      window.fetch = async (input, init) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (
+          new URL(url, window.location.origin).pathname.endsWith('/daily-missions/1/complete') &&
+          fail
+        ) {
+          fail = false;
+          return Response.json(
+            { code: 'SERVER_ERROR', message: '완료에 실패했어요' },
+            { status: 500 },
+          );
+        }
+        return originalFetch(input, init);
+      };
+    });
+    await page.goto('/missions/1/record');
+    const memo = page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' });
+    await memo.fill('오늘 실천했어요');
+    await page.getByRole('button', { name: '기록하고 행운돌 받기' }).click();
+    await expect(page.getByText('완료에 실패했어요')).toBeVisible();
+    await expect(memo).toHaveValue('오늘 실천했어요');
+    await expect(page).toHaveURL(/\/missions\/1\/record$/);
+    await page.getByRole('button', { name: '기록하고 행운돌 받기' }).click();
+    await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=101$/);
+  });
+
   test('없는 미션은 오류를 알리고, 뒤로 가기는 남아 있다', async ({ page }) => {
     await page.goto('/missions/999');
     await expect(page.getByRole('alert').filter({ hasText: '불러오지 못했어요' })).toContainText(
@@ -129,4 +160,217 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     );
     await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeVisible();
   });
+});
+
+test('인증된 미션 기록과 돌 쌓기를 실제 API 계약 순서로 호출한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      'auth-tokens',
+      JSON.stringify({ accessToken: 'test-token', refreshToken: 'test-refresh' }),
+    );
+    const originalFetch = window.fetch.bind(window);
+    let received = false;
+    let stacked = false;
+    const foundation = {
+      id: 1,
+      wishId: 1,
+      type: 'FOUNDATION',
+      status: 'STACKED',
+      element: 'WOOD',
+      stoneDate: '2026-01-01',
+    };
+    const stone = {
+      id: 2,
+      wishId: 1,
+      type: 'MISSION',
+      status: 'RECEIVED',
+      element: 'WOOD',
+      stoneDate: '2026-01-01',
+    };
+    const daily = {
+      id: 5,
+      name: '책상에 초록 물건 하나 두기',
+      missionDate: '2026-01-01',
+      status: 'ASSIGNED',
+      drawNo: 1,
+      remainingRedraws: 1,
+      element: 'WOOD',
+      description: '설명',
+      durationMinutes: 1,
+      recommendedTime: 'MORNING',
+      illustrationUrl: null,
+      sajuReason: '사주 이유',
+      wishReason: '소원 이유',
+    };
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const requestUrl = new URL(url, window.location.origin);
+      if (requestUrl.searchParams.has('_rsc')) return originalFetch(input, init);
+      const path = requestUrl.pathname.replace(/^\/backend(?=\/)/, '');
+      if (
+        ![
+          '/home',
+          '/fortunes/today',
+          '/daily-missions/today',
+          '/daily-missions/5/complete',
+          '/stones/2/stack',
+        ].includes(path)
+      )
+        return originalFetch(input, init);
+      const calls = JSON.parse(sessionStorage.getItem('test-api-calls') ?? '[]') as string[];
+      calls.push(`${init?.method ?? 'GET'} ${path}`);
+      sessionStorage.setItem('test-api-calls', JSON.stringify(calls));
+      if (new Headers(init?.headers).get('authorization') !== 'Bearer test-token')
+        return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+      if (path === '/daily-missions/5/complete') {
+        sessionStorage.setItem('test-record', String(init?.body));
+        received = true;
+        return Response.json({ status: 200, data: stone });
+      }
+      if (path === '/stones/2/stack') {
+        stacked = true;
+        return Response.json({ status: 200, data: { ...stone, status: 'STACKED' } });
+      }
+      if (path === '/daily-missions/today')
+        return Response.json({
+          status: 200,
+          data: { ...daily, status: received ? 'COMPLETED' : 'ASSIGNED' },
+        });
+      if (path === '/fortunes/today')
+        return Response.json({ status: 200, data: { headline: '오늘' } });
+      if (path === '/home')
+        return Response.json({
+          status: 200,
+          data: {
+            wish: { id: 1, content: '소원', startedOn: '2026-01-01', dayCount: 1 },
+            dailyMission: {
+              id: 5,
+              name: daily.name,
+              missionDate: daily.missionDate,
+              status: received ? 'COMPLETED' : 'ASSIGNED',
+            },
+            stackedStones: stacked ? [foundation, { ...stone, status: 'STACKED' }] : [foundation],
+            receivedStones: received && !stacked ? [stone] : [],
+            stackedStoneCount: stacked ? 2 : 1,
+          },
+        });
+      return Response.json({}, { status: 404 });
+    };
+  });
+  await page.goto('/home');
+  await page.getByRole('button', { name: '완료' }).click();
+  await expect(page).toHaveURL(/\/missions\/5$/);
+  await page.getByRole('button', { name: '실천했어요' }).click();
+  await page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' }).fill('오늘 실천했어요');
+  await page.getByRole('button', { name: '기록하고 행운돌 받기' }).click();
+  await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=2$/);
+  await page.getByRole('button', { name: '돌을 끌어 올려 쌓기' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/home\?stacked=1$/);
+  await expect(page.getByText('6cm')).toBeVisible();
+  await expect(page.getByText('내일의 개운 법')).toBeVisible();
+  const result = await page.evaluate(() => ({
+    calls: JSON.parse(sessionStorage.getItem('test-api-calls') ?? '[]') as string[],
+    record: JSON.parse(sessionStorage.getItem('test-record') ?? 'null'),
+  }));
+  expect(result.record).toEqual({ record: '오늘 실천했어요' });
+  expect(result.calls).toContain('GET /daily-missions/today');
+  expect(result.calls.indexOf('POST /daily-missions/5/complete')).toBeLessThan(
+    result.calls.indexOf('POST /stones/2/stack'),
+  );
+});
+
+test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'test-token' }));
+    const originalFetch = window.fetch.bind(window);
+    let stacked = false;
+    const foundation = {
+      id: 1,
+      wishId: 1,
+      type: 'FOUNDATION',
+      status: 'STACKED',
+      element: 'WOOD',
+      stoneDate: '2026-01-01',
+    };
+    const stone = {
+      id: 2,
+      wishId: 1,
+      type: 'MISSION',
+      status: 'RECEIVED',
+      element: 'WOOD',
+      stoneDate: '2026-01-01',
+    };
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const requestUrl = new URL(url, window.location.origin);
+      if (requestUrl.searchParams.has('_rsc')) return originalFetch(input, init);
+      const path = requestUrl.pathname.replace(/^\/backend(?=\/)/, '');
+      if (path === '/stones/2/stack') {
+        stacked = true;
+        return Response.json({ status: 200, data: { ...stone, status: 'STACKED' } });
+      }
+      if (path === '/home')
+        return Response.json({
+          status: 200,
+          data: {
+            wish: { id: 1, content: '소원', startedOn: '2026-01-01', dayCount: 1 },
+            dailyMission: { id: 5, name: '미션', missionDate: '2026-01-01', status: 'COMPLETED' },
+            stackedStones: stacked ? [foundation, { ...stone, status: 'STACKED' }] : [foundation],
+            receivedStones: stacked ? [] : [stone],
+            stackedStoneCount: stacked ? 2 : 1,
+          },
+        });
+      if (path === '/fortunes/today')
+        return Response.json({ status: 200, data: { headline: '오늘' } });
+      if (path === '/daily-missions/today')
+        return Response.json({ status: 200, data: { id: 5, element: 'WOOD' } });
+      return originalFetch(input, init);
+    };
+  });
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto('/towers/1/lift');
+  const draggable = page.getByRole('button', { name: '돌을 끌어 올려 쌓기' });
+  const target = page.getByRole('img', { name: '1번째 돌' });
+  await expect(draggable).toBeVisible();
+  const stone = await draggable.locator('div').first().boundingBox();
+  const tower = await target.boundingBox();
+  expect(stone).not.toBeNull();
+  expect(tower).not.toBeNull();
+  if (!stone || !tower) return;
+  const x = stone.x + stone.width / 2;
+  const y = stone.y + stone.height / 2;
+  const targetX = tower.x + tower.width / 2;
+  const targetY = tower.y - stone.height / 2 + 12;
+  const arrow = page.getByText('↑', { exact: true });
+  const hint = page.getByText('끌어 올리기', { exact: true });
+  const arrowBefore = await arrow.boundingBox();
+  const hintBefore = await hint.boundingBox();
+  expect(arrowBefore).not.toBeNull();
+  expect(hintBefore).not.toBeNull();
+  if (!arrowBefore || !hintBefore) return;
+  await expect(draggable.locator('img')).toHaveAttribute('src', '/images/stone/mission.png');
+  await expect(page.getByText(/\d+cm/)).toHaveCount(0);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(targetX, targetY - 30, { steps: 20 });
+  await expect
+    .poll(async () => {
+      const moved = await draggable.locator('div').first().boundingBox();
+      return moved ? moved.y + moved.height / 2 : 0;
+    })
+    .toBeLessThan(targetY - 20);
+  const arrowAfter = await arrow.boundingBox();
+  const hintAfter = await hint.boundingBox();
+  expect(arrowAfter?.y).toBeCloseTo(arrowBefore.y, 0);
+  expect(hintAfter?.y).toBeCloseTo(hintBefore.y, 0);
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/home\?stacked=1$/);
+  await expect(page.getByRole('img', { name: '2번째 돌' }).locator('img')).toHaveAttribute(
+    'src',
+    '/images/stone/mission.png',
+  );
+  await expect(page.getByText('6cm')).toBeVisible();
+  const placed = await page.getByRole('img', { name: '2번째 돌' }).boundingBox();
+  expect(placed?.y).toBeCloseTo(targetY - stone.height / 2 + 24, 0);
 });
