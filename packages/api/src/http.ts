@@ -1,6 +1,11 @@
 import type { FieldErrorResponse } from './server/__generated__/model/field-error-response';
 
 const BASE_URL = typeof window === 'undefined' ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? '') : '';
+const BACKEND_API_BASE_URL = (
+  process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_AUTH_API_BASE_URL ||
+  ''
+).replace(/\/$/, '');
 const SAJU_API_BASE_URL = process.env.NEXT_PUBLIC_SAJU_API_BASE_URL?.replace(/\/$/, '') ?? '';
 
 export const isLivePublicSaju = Boolean(SAJU_API_BASE_URL);
@@ -38,9 +43,23 @@ export async function http<T>(url: string, init: RequestInit = {}): Promise<T> {
   return request(`${BASE_URL}${url}`, { ...init, credentials: 'include' });
 }
 
+let getServerAccessToken: () => string | null = () => null;
+
+export function setServerAccessTokenProvider(provider: () => string | null) {
+  getServerAccessToken = provider;
+}
+
 export function serverHttp<T>(url: string, init: RequestInit = {}): Promise<T> {
   const publicSaju = url === '/saju/analyses' || url.startsWith('/saju/analyses/');
-  return request(`${publicSaju ? SAJU_API_BASE_URL : ''}${url}`, { ...init, credentials: 'omit' });
+  const token = publicSaju ? null : getServerAccessToken();
+  if (!token)
+    return request(`${publicSaju ? SAJU_API_BASE_URL : BACKEND_API_BASE_URL}${url}`, {
+      ...init,
+      credentials: 'omit',
+    });
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  return request(`${BACKEND_API_BASE_URL}${url}`, { ...init, headers, credentials: 'omit' });
 }
 
 async function request<T>(url: string, init: RequestInit): Promise<T> {

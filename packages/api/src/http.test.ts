@@ -70,3 +70,44 @@ it('사주 공개 경로만 실서버에 보내고 실패 응답의 필드 오�
     vi.resetModules();
   }
 });
+
+it('보호 API에는 세션 토큰을 보내고 공개 사주 API에는 보내지 않는다', async () => {
+  const { serverHttp, setServerAccessTokenProvider } = await import('./http');
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => Response.json({ data: {} }));
+  setServerAccessTokenProvider(() => 'session-token');
+  try {
+    await serverHttp('/home');
+    await serverHttp('/saju/analyses/key');
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer session-token',
+    );
+    expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).has('Authorization')).toBe(false);
+  } finally {
+    setServerAccessTokenProvider(() => null);
+    fetch.mockRestore();
+  }
+});
+
+it('로그인 PR의 서버 주소를 보호 API 요청에도 사용한다', async () => {
+  vi.stubEnv('NEXT_PUBLIC_BACKEND_API_BASE_URL', '');
+  vi.stubEnv('NEXT_PUBLIC_AUTH_API_BASE_URL', 'https://auth.example/');
+  vi.resetModules();
+  const { serverHttp, setServerAccessTokenProvider } = await import('./http');
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => Response.json({ data: {} }));
+  setServerAccessTokenProvider(() => 'session-token');
+  try {
+    await serverHttp('/home');
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://auth.example/home');
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer session-token',
+    );
+  } finally {
+    fetch.mockRestore();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  }
+});
