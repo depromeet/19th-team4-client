@@ -28,3 +28,14 @@ it('오늘의 미션 오행에 맞는 배지를 표시하고 속성이 없으면
   expect(screen.queryByText('火')).not.toBeInTheDocument();
   expect(screen.queryByText('木')).not.toBeInTheDocument();
 });
+
+it('운세와 소원을 받는 동안 실패 문구 대신 자리만 보여준다', () => {
+  const { rerender } = render(<StoneScreen page="home" homeState="pending" fortunePending />);
+  expect(screen.getByRole('status', { name: '오늘의 운세를 불러오는 중' })).toBeInTheDocument();
+  expect(screen.queryByText('오늘의 운세를 불러오지 못했어요')).not.toBeInTheDocument();
+  expect(screen.queryByText('돌탑을 불러오고 있어요')).not.toBeInTheDocument();
+  rerender(<StoneScreen page="home" homeState="pending" fortune="준비한 만큼 돌아오는 날" />);
+  expect(screen.getByText('준비한 만큼 돌아오는 날')).toBeInTheDocument();
+  rerender(<StoneScreen page="home" homeState="error" />);
+  expect(screen.getByText('오늘의 운세를 불러오지 못했어요')).toBeInTheDocument();
+});
