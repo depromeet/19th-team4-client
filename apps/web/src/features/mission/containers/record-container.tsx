@@ -10,7 +10,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use } from 'react';
+import { use, useEffect } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
@@ -51,7 +51,13 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
     },
   });
 
-  if (mission.status === 'COMPLETED') {
+  // 보존된 화면으로 다시 들어오면 지난 제출 결과를 지우고 현재 상태를 보여준다.
+  const resetCompletion = completeMission.reset;
+  useEffect(() => resetCompletion(), [resetCompletion]);
+
+  // 완료 응답 뒤 돌 끌어 올리기로 넘어가는 동안에는 완료 안내 대신 제출 중인 폼을 그대로 둔다.
+  const completing = completeMission.isPending || completeMission.isSuccess;
+  if (mission.status === 'COMPLETED' && !completeMission.isSuccess) {
     return (
       <StateMessage
         title="이미 오늘의 돌을 받았어요"
@@ -69,8 +75,8 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
 
   return (
     <RecordForm
-      pending={completeMission.isPending}
-      savingRecord={completeMission.isPending && !!completeMission.variables.data?.record}
+      pending={completing}
+      savingRecord={completing && !!completeMission.variables?.data?.record}
       error={completeMission.error ? errorMessage(completeMission.error) : null}
       onSubmit={(data) => completeMission.mutate({ id: mission.id, data })}
     />
