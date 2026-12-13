@@ -25,7 +25,7 @@ export function FoundationScreen({
     ? `${ELEMENT_HANJA[knownElement]} · ${knownElement === 'WOOD' ? '새싹' : ELEMENT_NAME[knownElement]}의 기운`
     : '주춧돌에 기운을 담았어요';
   return (
-    <>
+    <main className="text-cream relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col">
       <div className="pt-20 text-center">
         <h1 className="text-display">소원이 돌에 새겨졌어요</h1>
         <p className="text-cream/60 mt-2 text-[15px]">
@@ -57,6 +57,6 @@ export function FoundationScreen({
           주춧돌 놓으러 가기
         </Button>
       </m.div>
-    </>
+    </main>
   );
 }

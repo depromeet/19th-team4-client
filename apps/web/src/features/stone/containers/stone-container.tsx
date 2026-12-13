@@ -2,10 +2,7 @@
 
 import { ApiError } from '@moun/api';
 import {
-  claimSajuAnalysis,
   getGetHomeQueryKey,
-  getOnboardingStatus,
-  createWish,
   useGetHome,
   useStackStone,
   useCreateWish,
@@ -13,7 +10,7 @@ import {
   useGetTodayMission,
   type ApiResultHomeResponse,
 } from '@moun/api/server';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -22,7 +19,7 @@ import { getBackendAccessToken } from '@/shared/apis/backend-auth';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 import { useFlowDraft } from '@/shared/stores/flow-draft';
 
-export function StoneContainer({ page = 'home' }: { page?: 'foundation' | 'home' | 'stacking' }) {
+export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const previewCompleted = searchParams.get('stacked') === '1';
@@ -33,65 +30,13 @@ export function StoneContainer({ page = 'home' }: { page?: 'foundation' | 'home'
   const [stackSucceeded, setStackSucceeded] = useState(false);
   const creatingWish = useCreateWish();
   const draftWish = useFlowDraft((draft) => draft.wish);
-  const draftName = useFlowDraft((draft) => draft.profile?.name);
-  const requestKey = useFlowDraft((draft) => draft.requestKey);
   const tokenAvailable = Boolean(getBackendAccessToken());
-  const shouldInitialize = page === 'foundation' && tokenAvailable;
-  const initialization = useQuery({
-    queryKey: ['foundation-initialization', requestKey, draftWish?.content],
-    enabled: shouldInitialize,
-    retry: false,
-    queryFn: async () => {
-      const onboarding = (await getOnboardingStatus()).data;
-      if (
-        !onboarding ||
-        typeof onboarding.hasSajuProfile !== 'boolean' ||
-        typeof onboarding.hasActiveWish !== 'boolean'
-      ) {
-        throw new Error('온보딩 상태를 확인하지 못했어요.');
-      }
-      if (!onboarding.hasSajuProfile && !requestKey) {
-        throw new Error('저장된 사주 분석을 찾지 못했어요.');
-      }
-      if (
-        !onboarding.hasActiveWish &&
-        (!requestKey || !draftWish || draftWish.requestKey !== requestKey)
-      ) {
-        throw new Error('이 사주 분석에서 선택한 소원을 찾지 못했어요.');
-      }
-      if (!onboarding.hasSajuProfile && requestKey) await claimSajuAnalysis({ requestKey });
-      if (!onboarding.hasActiveWish && draftWish) await createWish({ content: draftWish.content });
-      return true;
-    },
-  });
-  const ready = !shouldInitialize || initialization.isSuccess;
-  const homeQuery = useGetHome({ query: { enabled: ready, retry: false } });
-  const fortuneQuery = useGetTodayFortune({ query: { enabled: ready, retry: false } });
+  const homeQuery = useGetHome({ query: { retry: false } });
+  const fortuneQuery = useGetTodayFortune({ query: { retry: false } });
   const missionQuery = useGetTodayMission({
     query: { enabled: page === 'home' && Boolean(homeQuery.data?.data), retry: false },
   });
 
-  if (shouldInitialize && initialization.isError) {
-    return (
-      <StateMessage
-        role="alert"
-        title="주춧돌을 만들지 못했어요"
-        description={
-          initialization.error instanceof Error
-            ? initialization.error.message
-            : '사주 분석과 소원을 확인한 뒤 다시 시도해 주세요.'
-        }
-        action={
-          <StateMessageButton onClick={() => void initialization.refetch()}>
-            다시 시도
-          </StateMessageButton>
-        }
-      />
-    );
-  }
-  if (shouldInitialize && !initialization.isSuccess) {
-    return <StateMessage title="주춧돌을 만들고 있어요" />;
-  }
   if (homeQuery.isPending)
     return page === 'home' ? (
       <StoneScreen page="home" homeState="pending" />
@@ -207,14 +152,12 @@ export function StoneContainer({ page = 'home' }: { page?: 'foundation' | 'home'
   return (
     <StoneScreen
       page={page}
-      onFoundationPlaced={() => router.push('/home')}
       onMissionRequested={(id) => {
         if (id !== null) router.push(`/missions/${id}`);
       }}
       onStacked={() => router.replace('/home?stacked=1')}
       animateHeightInitially={page === 'home' && previewCompleted}
       targetStoneId={targetStoneId}
-      previewName={draftName}
       home={homeQuery.data.data}
       fortune={fortuneQuery.data?.data?.headline}
       missionElement={
