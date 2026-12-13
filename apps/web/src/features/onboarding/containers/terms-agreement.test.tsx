@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { saveAgreements } from '@/features/onboarding/api';
-import { OnboardingFormProvider } from '@/features/onboarding/containers/onboarding-form-provider';
 import { TermsAgreement } from '@/features/onboarding/containers/terms-agreement';
 import { TOAST_MESSAGES } from '@/features/onboarding/constants';
+import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 const push = vi.fn();
 
@@ -17,11 +17,7 @@ vi.mock('@/features/onboarding/api', async (importOriginal) => ({
 }));
 
 function renderTerms() {
-  render(
-    <OnboardingFormProvider>
-      <TermsAgreement />
-    </OnboardingFormProvider>,
-  );
+  return render(<TermsAgreement />);
 }
 
 function agreeAll() {
@@ -38,6 +34,7 @@ function setOnline(isOnline: boolean) {
 
 describe('TermsAgreement', () => {
   beforeEach(() => {
+    clearFlowDraft();
     push.mockClear();
     vi.mocked(saveAgreements).mockReset().mockResolvedValue(undefined);
     setOnline(true);
@@ -68,6 +65,18 @@ describe('TermsAgreement', () => {
       service: true,
       age: true,
       marketing: false,
+    });
+  });
+
+  it('새로고침해도 동의한 항목을 그대로 보여준다', () => {
+    const { unmount } = renderTerms();
+    agreeAll();
+    unmount();
+
+    renderTerms();
+    expect(getCheckedStates().every(Boolean)).toBe(true);
+    expect(JSON.parse(sessionStorage.getItem('flow-draft') ?? '{}')).toMatchObject({
+      onboarding: { agreements: { privacy: true, service: true, age: true, marketing: true } },
     });
   });
 

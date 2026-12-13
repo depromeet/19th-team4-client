@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { isOffline, saveAgreements } from '@/features/onboarding/api';
-import { useOnboardingForm } from '@/features/onboarding/containers/onboarding-form-provider';
+import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-form';
 import { AgreeRow } from '@/shared/components/ui/agree-row';
 import { Toast } from '@/shared/components/ui/toast';
 import { AGREEMENT_ITEMS, TOAST_MESSAGES } from '@/features/onboarding/constants';

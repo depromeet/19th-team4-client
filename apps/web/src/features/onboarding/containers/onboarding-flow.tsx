@@ -13,7 +13,7 @@ import { ConcernField } from '@/features/onboarding/components/concern-field';
 import { BirthDateField } from '@/features/onboarding/components/fields/birth-date-field';
 import { GenderField } from '@/features/onboarding/components/fields/gender-field';
 import { NameField } from '@/features/onboarding/components/fields/name-field';
-import { useOnboardingForm } from '@/features/onboarding/containers/onboarding-form-provider';
+import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-form';
 import { GemIllustration } from '@/shared/components/ui/gem-illustration';
 import { TimeField } from '@/shared/components/ui/time-field';
 import { Toast } from '@/shared/components/ui/toast';
@@ -77,7 +77,7 @@ export function OnboardingFlow() {
   const canProceed = isStepComplete(step, form);
   const copy = STEP_COPY[step];
 
-  // 약관 동의 없이 들어왔거나(새로고침 등), 앞 단계가 비어 있는 단계로 들어오면 올바른 화면으로 돌려보낸다
+  // 약관 동의 없이 들어왔거나, 앞 단계가 비어 있는 단계로 들어오면 올바른 화면으로 돌려보낸다
   useEffect(() => {
     if (!hasAgreed) {
       router.replace('/');

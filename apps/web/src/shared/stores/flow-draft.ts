@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { wishTextSchema } from '@/shared/utils/wish';
 
 /**
- * 로그인 전 흐름(온보딩 → 사주 분석 → 소원 선택 → 알림 안내)에서 모은 값.
+ * 로그인 전 흐름(약관·정보 입력 → 사주 분석 → 소원 선택 → 알림 안내)에서 모은 값.
  * 로그인(OAuth) 리다이렉트를 거쳐도 남도록 sessionStorage 에 두고, 로그인 후 서버로 보낸 뒤 비운다.
  * 개인정보(이름·생년월일)가 들어 있으므로 URL 에 넣지 않는다.
  */
@@ -64,6 +64,24 @@ const legacyWishSchema = z
   }));
 
 const flowDraftSchema = z.object({
+  /** 약관 동의 ~ 정보 입력 중인 값. 새로고침해도 이어서 입력한다. (형식 검사는 각 단계에서 한다) */
+  onboarding: z
+    .object({
+      agreements: z.object({
+        privacy: z.boolean(),
+        service: z.boolean(),
+        age: z.boolean(),
+        marketing: z.boolean(),
+      }),
+      name: z.string(),
+      gender: z.enum(SajuAnalysisRequestGender).nullable(),
+      birthDate: z.string(),
+      calendarType: z.enum(SajuAnalysisRequestCalendarType),
+      birthTime: z.string().nullable(),
+      concernCategory: z.enum(SajuAnalysisRequestConcernCategory).nullable(),
+    })
+    .optional()
+    .catch(undefined),
   profile: profileSchema.or(legacyProfileSchema).optional().catch(undefined),
   concernCategory: z.enum(SajuAnalysisRequestConcernCategory).optional().catch(undefined),
   submitted: z.boolean().optional().catch(undefined),
