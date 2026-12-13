@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiError } from '@moun/api';
 import {
   claimSajuAnalysis,
   createWish,
@@ -78,6 +79,25 @@ export function FoundationContainer() {
           >
             로그인으로 이동
           </Link>
+        }
+      />
+    );
+  }
+  // 이미 다른 소원을 빌고 있으면 서버가 새 소원을 거절한다. 기존 돌탑을 이어간다고 알린다.
+  if (
+    initialization.error instanceof ApiError &&
+    initialization.error.code === 'WISH_ALREADY_EXISTS'
+  ) {
+    return (
+      <StateMessage
+        title="이미 빌고 있는 소원이 있어요"
+        description={
+          '새로 고른 소원은 저장하지 않았어요.\n지금 쌓고 있는 돌탑을 이어서 보여드릴게요.'
+        }
+        action={
+          <StateMessageButton onClick={() => router.replace('/home')}>
+            내 돌탑 보기
+          </StateMessageButton>
         }
       />
     );

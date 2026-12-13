@@ -167,6 +167,26 @@ it('활성 소원이 있고 이번에 고른 소원이 없으면 새로 만들�
   expect(calls).not.toContain('POST /me/saju');
 });
 
+it('이미 다른 소원을 빌고 있으면 새 소원이 새겨졌다고 하지 않고 알린 뒤 홈으로 보낸다', async () => {
+  updateFlowDraft({ wish: { requestKey, content: '새 직장에서 인정받기', source: 'suggestion' } });
+  stubApi((path) => {
+    if (path === '/me/onboarding')
+      return Response.json({ status: 200, data: { hasSajuProfile: true, hasActiveWish: true } });
+    if (path === '/wishes')
+      return Response.json(
+        { code: 'WISH_ALREADY_EXISTS', message: '이미 빌고 있는 소원이 있습니다.' },
+        { status: 409 },
+      );
+  });
+  renderContainer();
+  expect(await screen.findByText('이미 빌고 있는 소원이 있어요')).toBeInTheDocument();
+  expect(screen.getByText(/새로 고른 소원은 저장하지 않았어요/)).toBeInTheDocument();
+  expect(screen.queryByText('소원이 돌에 새겨졌어요')).not.toBeInTheDocument();
+  expect(replace).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '내 돌탑 보기' }));
+  expect(replace).toHaveBeenCalledWith('/home');
+});
+
 it('사주 가져오기가 실패하면 소원을 만들지 않는다', async () => {
   const calls = stubApi((path) =>
     path === '/me/onboarding'
