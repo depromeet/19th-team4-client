@@ -17,23 +17,20 @@ import { MissionError } from '@/features/stone/components/mission-error';
 import { MissionSkeleton } from '@/features/stone/components/mission-skeleton';
 import { TowerHaze } from '@/features/stone/components/tower-haze';
 import { StoneStackingControls } from '@/features/stone/components/stone-stacking-controls';
-import { FoundationScreen } from '@/features/stone/components/foundation-screen';
 import { TowerHeader } from '@/features/stone/components/tower-header';
 import { FloatingButton } from '@/shared/components/ui/floating-button';
 import { Stone } from '@/shared/components/ui/stone';
 
-type Screen = 'foundation' | 'stacking' | 'tower';
+type Screen = 'stacking' | 'tower';
 
 type StoneScreenProps = {
-  page?: 'foundation' | 'home' | 'stacking';
+  page?: 'home' | 'stacking';
   onMissionRequested?: (id: number | null) => void;
   onStacked?: () => void;
   previewCompletedInitially?: boolean;
   animateHeightInitially?: boolean;
   targetStoneId?: string | null;
-  onFoundationPlaced?: () => void;
   home?: HomeResponse;
-  previewName?: string;
   previewWish?: string;
   fortune?: string;
   missionElement?: DailyMissionResponseElement;
@@ -44,15 +41,13 @@ type StoneScreenProps = {
 };
 
 export function StoneScreen({
-  page = 'foundation',
-  onFoundationPlaced,
+  page = 'home',
   onMissionRequested,
   onStacked,
   previewCompletedInitially = false,
   animateHeightInitially = false,
   targetStoneId = null,
   home,
-  previewName,
   previewWish,
   fortune,
   missionElement,
@@ -63,12 +58,10 @@ export function StoneScreen({
 }: StoneScreenProps) {
   const receivedStone = home?.receivedStones.find(
     (stone) =>
-      stone.type === (page === 'foundation' ? 'FOUNDATION' : 'MISSION') &&
+      stone.type === 'MISSION' &&
       (page !== 'stacking' || targetStoneId === null || String(stone.id) === targetStoneId),
   );
-  const [screen, setScreen] = useState<Screen>(() =>
-    page === 'foundation' ? 'foundation' : page === 'stacking' ? 'stacking' : 'tower',
-  );
+  const [screen, setScreen] = useState<Screen>(() => (page === 'stacking' ? 'stacking' : 'tower'));
   const [stones, setStones] = useState(() =>
     previewCompletedInitially ? ['소원을 새긴 주춧돌', '미션돌'] : ['소원을 새긴 주춧돌'],
   );
@@ -92,22 +85,6 @@ export function StoneScreen({
   const roundedHeight = useTransform(height, (value) => Math.round(value));
   const settling = useRef(false);
   const towerRef = useRef<HTMLDivElement>(null);
-
-  async function placeFoundation() {
-    if (stackingPending) return;
-    setStackError(false);
-    if (home && receivedStone?.type === 'FOUNDATION') {
-      if (!stackStone) return;
-      try {
-        await stackStone(receivedStone.id);
-      } catch {
-        setStackError(true);
-        return;
-      }
-    }
-    if (page === 'foundation' && onFoundationPlaced) onFoundationPlaced();
-    else setScreen('tower');
-  }
 
   function startMissionStacking() {
     if (onMissionRequested) onMissionRequested(home?.dailyMission.id ?? null);
@@ -165,165 +142,148 @@ export function StoneScreen({
   return (
     <LazyMotion features={domMax}>
       <main className="text-cream relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col">
-        {screen !== 'foundation' && <TowerHaze mode={screen} />}
-        {screen === 'foundation' ? (
-          <>
-            <FoundationScreen
-              previewName={previewName}
-              element={
-                home?.receivedStones.find((stone) => stone.type === 'FOUNDATION')?.element ??
-                home?.stackedStones.find((stone) => stone.type === 'FOUNDATION')?.element
-              }
-              stackError={stackError}
-              stackingPending={stackingPending}
-              onPlace={() => void placeFoundation()}
-            />
-          </>
-        ) : (
-          <>
-            <div
-              className={`relative z-20 shrink-0 transition-opacity duration-300 ${isScrolled ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        <TowerHaze mode={screen} />
+        <div
+          className={`relative z-20 shrink-0 transition-opacity duration-300 ${isScrolled ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        >
+          <TowerHeader
+            home={home}
+            previewWish={previewWish}
+            homeState={homeState}
+            fortune={fortune}
+          />
+          {screen === 'tower' && (
+            <m.div
+              className="-mx-1 mt-1.5"
+              initial={animateHeightInitially && !reducedMotion ? { opacity: 0, y: 8 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
             >
-              <TowerHeader
-                home={home}
-                previewWish={previewWish}
-                homeState={homeState}
-                fortune={fortune}
-              />
-              {screen === 'tower' && (
-                <m.div
-                  className="-mx-1 mt-1.5"
-                  initial={animateHeightInitially && !reducedMotion ? { opacity: 0, y: 8 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
-                >
-                  {homeState === 'pending' ? (
-                    <MissionSkeleton />
-                  ) : homeState === 'error' ? (
-                    <MissionError onRetry={() => onHomeRetry?.()} />
-                  ) : (
-                    <MissionCard
-                      completed={completedToday}
-                      title={home?.dailyMission.name}
-                      element={missionElement}
-                      onComplete={startMissionStacking}
-                    />
-                  )}
-                </m.div>
+              {homeState === 'pending' ? (
+                <MissionSkeleton />
+              ) : homeState === 'error' ? (
+                <MissionError onRetry={() => onHomeRetry?.()} />
+              ) : (
+                <MissionCard
+                  completed={completedToday}
+                  title={home?.dailyMission.name}
+                  element={missionElement}
+                  onComplete={startMissionStacking}
+                />
               )}
-            </div>
+            </m.div>
+          )}
+        </div>
+        <div
+          className={
+            screen === 'tower'
+              ? 'relative mx-auto mt-[65px] min-h-0 w-full max-w-[320px] flex-1'
+              : 'relative mx-auto mt-24 min-h-0 w-full max-w-[320px] flex-1'
+          }
+        >
+          <div
+            ref={scrollRef}
+            className={
+              screen === 'tower'
+                ? 'absolute -top-[293px] right-0 bottom-0 left-0 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
+                : 'h-full [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
+            }
+            onScroll={(event) => setIsScrolled(event.currentTarget.scrollTop > 0)}
+            aria-label="돌탑"
+            tabIndex={0}
+          >
             <div
               className={
                 screen === 'tower'
-                  ? 'relative mx-auto mt-[65px] min-h-0 w-full max-w-[320px] flex-1'
-                  : 'relative mx-auto mt-24 min-h-0 w-full max-w-[320px] flex-1'
+                  ? 'flex min-h-full flex-col items-center justify-end pt-[341px] pb-[154px]'
+                  : 'flex min-h-full flex-col items-center justify-end pt-12 pb-[178px]'
               }
             >
-              <div
-                ref={scrollRef}
-                className={
-                  screen === 'tower'
-                    ? 'absolute -top-[293px] right-0 bottom-0 left-0 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
-                    : 'h-full [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
-                }
-                onScroll={(event) => setIsScrolled(event.currentTarget.scrollTop > 0)}
-                aria-label="돌탑"
-                tabIndex={0}
-              >
-                <div
-                  className={
-                    screen === 'tower'
-                      ? 'flex min-h-full flex-col items-center justify-end pt-[341px] pb-[154px]'
-                      : 'flex min-h-full flex-col items-center justify-end pt-12 pb-[178px]'
-                  }
+              {screen === 'tower' && (
+                <p
+                  className={`text-cream/50 text-body-sm ${animateHeightInitially && !reducedMotion ? 'mb-[32px]' : 'mb-5'}`}
+                  style={{ visibility: !homeState ? 'visible' : 'hidden' }}
                 >
-                  {screen === 'tower' && (
-                    <p
-                      className={`text-cream/50 text-body-sm ${animateHeightInitially && !reducedMotion ? 'mb-[32px]' : 'mb-5'}`}
-                      style={{ visibility: !homeState ? 'visible' : 'hidden' }}
-                    >
-                      <m.span>{roundedHeight}</m.span>cm
-                    </p>
-                  )}
+                  <m.span>{roundedHeight}</m.span>cm
+                </p>
+              )}
+              <m.div
+                ref={towerRef}
+                className="flex flex-col-reverse items-center"
+                initial={
+                  screen === 'tower' && animateHeightInitially && !reducedMotion
+                    ? { y: -24 }
+                    : false
+                }
+                animate={{ y: 0 }}
+                transition={{ duration: 0.6, ease: 'easeOut' }}
+              >
+                {displayedStones.map((_, index) => (
                   <m.div
-                    ref={towerRef}
-                    className="flex flex-col-reverse items-center"
+                    key={index}
+                    data-stone-graphic
+                    role="img"
+                    aria-label={`${index + 1}번째 돌`}
                     initial={
-                      screen === 'tower' && animateHeightInitially && !reducedMotion
-                        ? { y: -24 }
+                      screen === 'tower' &&
+                      animateHeightInitially &&
+                      !reducedMotion &&
+                      index === displayedStones.length - 1
+                        ? { opacity: 0, y: -12 }
                         : false
                     }
-                    animate={{ y: 0 }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ y: { duration: 0.6 }, opacity: { duration: 0.2 } }}
+                    onAnimationComplete={() => {
+                      if (
+                        screen === 'tower' &&
+                        animateHeightInitially &&
+                        index === displayedStones.length - 1
+                      )
+                        setNewStoneLanded(true);
+                    }}
+                    className="relative -mt-3 block w-[124px] drop-shadow-[0_0_20px_rgba(87,216,255,0.55)]"
                   >
-                    {displayedStones.map((_, index) => (
-                      <m.div
-                        key={index}
-                        data-stone-graphic
-                        role="img"
-                        aria-label={`${index + 1}번째 돌`}
-                        initial={
-                          screen === 'tower' &&
-                          animateHeightInitially &&
-                          !reducedMotion &&
-                          index === displayedStones.length - 1
-                            ? { opacity: 0, y: -12 }
-                            : false
-                        }
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ y: { duration: 0.6 }, opacity: { duration: 0.2 } }}
-                        onAnimationComplete={() => {
-                          if (
-                            screen === 'tower' &&
-                            animateHeightInitially &&
-                            index === displayedStones.length - 1
-                          )
-                            setNewStoneLanded(true);
-                        }}
-                        className="relative -mt-3 block w-[124px] drop-shadow-[0_0_20px_rgba(87,216,255,0.55)]"
-                      >
-                        <Stone variant={index === 0 ? 'foundation' : 'mission'} />
-                      </m.div>
-                    ))}
+                    <Stone variant={index === 0 ? 'foundation' : 'mission'} />
                   </m.div>
-                </div>
-              </div>
-              {screen === 'tower' && (
-                <div aria-hidden className="absolute -top-[293px] right-0 left-0 z-10 h-[293px]" />
-              )}
+                ))}
+              </m.div>
             </div>
-            {screen === 'stacking' && (
-              <StoneStackingControls
-                towerRef={towerRef}
-                home={Boolean(home)}
-                receivedStone={Boolean(receivedStone)}
-                stackingPending={stackingPending}
-                stackError={stackError}
-                reducedMotion={reducedMotion}
-                onStack={addStone}
-              />
-            )}
-            {screen === 'tower' && isScrolled && (
-              <FloatingButton
-                icon="arrow-up"
-                onClick={() =>
-                  scrollRef.current?.scrollTo({
-                    top: 0,
-                    behavior: reducedMotion ? 'auto' : 'smooth',
-                  })
-                }
-                className="absolute right-0 bottom-8 z-40 backdrop-blur-[10px]"
-                aria-label="돌탑 맨 위로 이동"
-              />
-            )}
-            <FloatingButton
-              icon="stack"
-              aria-label="돌탑 보기"
-              onClick={() => setScreen('tower')}
-              className="absolute bottom-8 left-0 z-40 backdrop-blur-[10px]"
-            />
-          </>
+          </div>
+          {screen === 'tower' && (
+            <div aria-hidden className="absolute -top-[293px] right-0 left-0 z-10 h-[293px]" />
+          )}
+        </div>
+        {screen === 'stacking' && (
+          <StoneStackingControls
+            towerRef={towerRef}
+            home={Boolean(home)}
+            receivedStone={Boolean(receivedStone)}
+            stackingPending={stackingPending}
+            stackError={stackError}
+            reducedMotion={reducedMotion}
+            onStack={addStone}
+          />
         )}
+        {screen === 'tower' && isScrolled && (
+          <FloatingButton
+            icon="arrow-up"
+            onClick={() =>
+              scrollRef.current?.scrollTo({
+                top: 0,
+                behavior: reducedMotion ? 'auto' : 'smooth',
+              })
+            }
+            className="absolute right-0 bottom-8 z-40 backdrop-blur-[10px]"
+            aria-label="돌탑 맨 위로 이동"
+          />
+        )}
+        <FloatingButton
+          icon="stack"
+          aria-label="돌탑 보기"
+          onClick={() => setScreen('tower')}
+          className="absolute bottom-8 left-0 z-40 backdrop-blur-[10px]"
+        />
       </main>
     </LazyMotion>
   );
