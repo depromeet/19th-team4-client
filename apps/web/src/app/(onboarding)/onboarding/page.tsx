@@ -1,12 +1,11 @@
-import { Suspense } from 'react';
-
 import { OnboardingFlow } from '@/features/onboarding/containers/onboarding-flow';
+import { BrowserBoundary } from '@/shared/components/client-boundary';
 
 export default function OnboardingPage() {
-  // 현재 단계를 URL(?step=)에서 읽으므로 Suspense 경계 안에서 렌더링한다
+  // 현재 단계(?step=)와 저장된 입력값을 읽은 뒤에 단계를 판단하므로 브라우저에서만 그린다
   return (
-    <Suspense>
+    <BrowserBoundary fallback={null}>
       <OnboardingFlow />
-    </Suspense>
+    </BrowserBoundary>
   );
 }
