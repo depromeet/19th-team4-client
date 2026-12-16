@@ -15,7 +15,7 @@ export function MyPageScreen() {
   return (
     <main className="flex flex-1 flex-col">
       <div className="relative">
-        <ScreenHeader left={<BackButton fallback="/" />} />
+        <ScreenHeader left={<BackButton fallback="/home" />} />
         <h1 className="pointer-events-none absolute inset-0 flex items-center justify-center text-title-md font-bold">
           마이
         </h1>

@@ -42,6 +42,19 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     await expect(page).toHaveURL(/\/missions\/1$/);
   });
 
+  test('미션에 바로 들어와 뒤로 가면 약관이 아니라 홈으로 간다', async ({ page, browserName }) => {
+    // Navigation API 가 있어야 앱 밖(about:blank) 기록을 구분한다.
+    test.skip(browserName !== 'chromium', 'Navigation API 필요');
+    await page.goto('/missions/1');
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page).toHaveURL(/\/home$/);
+
+    const record = await page.context().newPage();
+    await record.goto('/missions/1/record');
+    await record.getByRole('button', { name: '기록 그만두기' }).click();
+    await expect(record).toHaveURL(/\/home$/);
+  });
+
   test('한 줄 기록과 함께 돌을 받으면 돌 끌어 올리기로 가고, 돌아오면 실천을 마친 상태다', async ({
     page,
   }) => {

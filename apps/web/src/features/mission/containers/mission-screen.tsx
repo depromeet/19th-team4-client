@@ -23,7 +23,7 @@ export function MissionScreen({ params }: { params: Promise<{ id: string }> }) {
     <main className="flex flex-1 flex-col">
       <ShellBloom variant="calm" />
       <div className="relative flex flex-1 flex-col">
-        <ScreenHeader left={<BackButton fallback="/" />} />
+        <ScreenHeader left={<BackButton fallback="/home" />} />
         <ClientBoundary fallback={<MissionSkeleton />}>
           <MissionContainer params={params} />
         </ClientBoundary>
