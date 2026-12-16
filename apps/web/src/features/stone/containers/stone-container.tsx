@@ -33,13 +33,17 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const tokenAvailable = Boolean(getBackendAccessToken());
   const homeQuery = useGetHome({ query: { retry: false } });
   const fortuneQuery = useGetTodayFortune({ query: { retry: false } });
+  const fortune = {
+    fortune: fortuneQuery.data?.data?.headline,
+    fortunePending: fortuneQuery.isPending,
+  };
   const missionQuery = useGetTodayMission({
     query: { enabled: page === 'home' && Boolean(homeQuery.data?.data), retry: false },
   });
 
   if (homeQuery.isPending)
     return page === 'home' ? (
-      <StoneScreen page="home" homeState="pending" />
+      <StoneScreen page="home" homeState="pending" {...fortune} />
     ) : (
       <StateMessage title="돌탑을 불러오고 있어요" />
     );
@@ -63,7 +67,12 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       homeQuery.error instanceof ApiError && homeQuery.error.code === 'WISH_NOT_FOUND';
     if (page === 'home' && !missingWish) {
       return (
-        <StoneScreen page="home" homeState="error" onHomeRetry={() => void homeQuery.refetch()} />
+        <StoneScreen
+          page="home"
+          homeState="error"
+          {...fortune}
+          onHomeRetry={() => void homeQuery.refetch()}
+        />
       );
     }
     return (
@@ -159,7 +168,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       animateHeightInitially={page === 'home' && previewCompleted}
       targetStoneId={targetStoneId}
       home={homeQuery.data.data}
-      fortune={fortuneQuery.data?.data?.headline}
+      {...fortune}
       missionElement={
         missionQuery.data?.data?.id === homeQuery.data.data.dailyMission.id
           ? missionQuery.data.data.element

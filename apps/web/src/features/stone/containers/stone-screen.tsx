@@ -33,6 +33,7 @@ type StoneScreenProps = {
   home?: HomeResponse;
   previewWish?: string;
   fortune?: string;
+  fortunePending?: boolean;
   missionElement?: DailyMissionResponseElement;
   stackStone?: (id: number) => Promise<void>;
   stackingPending?: boolean;
@@ -50,6 +51,7 @@ export function StoneScreen({
   home,
   previewWish,
   fortune,
+  fortunePending,
   missionElement,
   stackStone,
   stackingPending = false,
@@ -151,6 +153,7 @@ export function StoneScreen({
             previewWish={previewWish}
             homeState={homeState}
             fortune={fortune}
+            fortunePending={fortunePending}
           />
           {screen === 'tower' && (
             <m.div
