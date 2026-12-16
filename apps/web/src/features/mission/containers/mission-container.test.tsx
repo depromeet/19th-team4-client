@@ -1,0 +1,85 @@
+import { getGetHomeQueryKey } from '@moun/api/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Suspense } from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { MissionContainer } from './mission-container';
+
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace }),
+}));
+
+const mission = {
+  id: 5,
+  name: '책상에 초록 물건 두기',
+  missionDate: '2026-12-12',
+  status: 'ASSIGNED',
+  drawNo: 1,
+  remainingRedraws: 1,
+  element: 'WOOD',
+  description: '설명',
+  sajuReason: '사주',
+  wishReason: '소원',
+};
+const redrawn = { ...mission, id: 6, name: '빨간 펜으로 적기', element: 'FIRE', drawNo: 2 };
+const home = {
+  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1 },
+  stackedStones: [],
+  receivedStones: [],
+  stackedStoneCount: 0,
+  dailyMission: { id: 5, name: mission.name, missionDate: '2026-12-12', status: 'ASSIGNED' },
+};
+
+async function renderMission(id: string, client: QueryClient) {
+  // use(params) 와 Suspense 쿼리가 풀릴 때까지 기다린다.
+  await act(async () =>
+    render(
+      <QueryClientProvider client={client}>
+        <Suspense fallback={null}>
+          <MissionContainer params={Promise.resolve({ id })} />
+        </Suspense>
+      </QueryClientProvider>,
+    ),
+  );
+}
+
+function newClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } },
+  });
+}
+
+afterEach(() => {
+  replace.mockReset();
+  vi.unstubAllGlobals();
+});
+
+it('다시 뽑으면 홈 캐시의 개운법도 새 미션으로 바꾼다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      Response.json({ status: 200, data: url.endsWith('/redraw') ? redrawn : mission }),
+    ),
+  );
+  const client = newClient();
+  client.setQueryData(getGetHomeQueryKey(), { status: 200, data: home });
+  await renderMission('5', client);
+  fireEvent.click(await screen.findByRole('button', { name: '미션 다시 뽑기' }));
+  fireEvent.click(await screen.findByRole('button', { name: '다시 뽑기' }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/missions/6'));
+  expect(client.getQueryData(getGetHomeQueryKey())).toMatchObject({
+    data: { dailyMission: { id: 6, name: '빨간 펜으로 적기', status: 'ASSIGNED' } },
+  });
+});
+
+it('지난 미션 주소로 들어오면 오류 대신 오늘의 미션으로 바꾼다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ status: 200, data: redrawn })),
+  );
+  await renderMission('5', newClient());
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/missions/6'));
+  expect(screen.queryByText('미션을 찾을 수 없어요.')).not.toBeInTheDocument();
+});

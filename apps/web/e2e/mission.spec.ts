@@ -153,11 +153,10 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=101$/);
   });
 
-  test('없는 미션은 오류를 알리고, 뒤로 가기는 남아 있다', async ({ page }) => {
+  test('지난 미션 주소로 들어오면 오늘의 미션으로 바꿔 보여준다', async ({ page }) => {
     await page.goto('/missions/999');
-    await expect(page.getByRole('alert').filter({ hasText: '불러오지 못했어요' })).toContainText(
-      '미션을 찾을 수 없어요.',
-    );
+    await expect(page).toHaveURL(/\/missions\/1$/);
+    await expect(page.getByRole('heading', { name: /책상 위에 초록색 물건/ })).toBeVisible();
     await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeVisible();
   });
 });
