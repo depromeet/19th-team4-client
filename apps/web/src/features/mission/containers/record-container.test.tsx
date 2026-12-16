@@ -79,3 +79,36 @@ it('이미 완료한 미션의 기록 화면에 들어오면 완료를 안내한
   await renderRecord('COMPLETED');
   expect(screen.getByText('이미 오늘의 돌을 받았어요')).toBeInTheDocument();
 });
+
+it('기록 버튼을 연달아 눌러도 완료 요청은 한 번만 보낸다', async () => {
+  window.history.replaceState(null, '', '/missions/5/record');
+  await renderRecord();
+  const skip = screen.getByRole('button', { name: '기록 안하기' });
+  fireEvent.click(skip);
+  fireEvent.click(skip);
+  await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+  const completeCalls = vi
+    .mocked(fetch)
+    .mock.calls.filter(([url]) => String(url).endsWith('/daily-missions/5/complete'));
+  expect(completeCalls).toHaveLength(1);
+});
+
+it('완료 요청이 실패하면 다시 보낼 수 있다', async () => {
+  window.history.replaceState(null, '', '/missions/5/record');
+  await renderRecord();
+  let failed = false;
+  vi.mocked(fetch).mockImplementation(async (url) => {
+    if (String(url).endsWith('/complete') && !failed) {
+      failed = true;
+      return Response.json({ code: 'ERROR', message: '저장하지 못했어요.' }, { status: 500 });
+    }
+    return Response.json({
+      status: 200,
+      data: String(url).endsWith('/complete') ? stone : mission,
+    });
+  });
+  fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
+  expect(await screen.findByText('저장하지 못했어요.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=101'));
+});
