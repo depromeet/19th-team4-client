@@ -98,23 +98,7 @@ pnpm --filter @moun/api codegen   # openapi.yaml → src/__generated__
 
 ## 앱 ↔ 웹 브릿지
 
-규약(타입·파서)은 `packages/shared/src/bridge` 에 있고 웹과 앱이 함께 씁니다. 메시지는 `{ v, type, id?, payload? }` 형태의 JSON 이며, 응답이 필요한 요청만 `id` 를 가집니다.
-
-| 방향    | type                       | 설명                                        |
-| ------- | -------------------------- | ------------------------------------------- |
-| 웹 → 앱 | `bridge.ready`             | 웹이 메시지를 받을 준비가 됨                |
-| 웹 → 앱 | `auth.get` (요청)          | 앱에 보관한 토큰 조회                       |
-| 웹 → 앱 | `auth.set` / `auth.clear`  | 로그인 토큰 보관 / 삭제                     |
-| 웹 → 앱 | `app.info` (요청)          | 플랫폼·앱 버전 조회                         |
-| 웹 → 앱 | `navigation.exit`          | 웹에 돌아갈 화면이 없어 앱이 처리           |
-| 웹 → 앱 | `navigation.open-external` | 외부 브라우저·앱으로 열기 (http·mailto·tel) |
-| 앱 → 웹 | `response`                 | 요청에 대한 응답                            |
-| 앱 → 웹 | `navigation.go`            | 웹 경로로 이동 (딥링크 `mobile:///?path=…`) |
-| 앱 → 웹 | `navigation.back`          | Android 하드웨어 뒤로 가기                  |
-
-- 웹은 `shared/bridge/bridge.ts` 의 `postToApp`·`requestApp` 을 씁니다. 브라우저에서는 아무것도 하지 않습니다.
-- 토큰이 오가므로 앱은 웹 주소(`EXPO_PUBLIC_WEB_URL`)의 페이지에서 온 메시지만 처리합니다.
-- 토큰은 앱의 보안 저장소(`expo-secure-store`)에 보관하고, 웹은 데이터를 요청하기 전에 `sessionStorage` 로 되살립니다.
+WebView 안의 웹과 앱이 주고받는 메시지 규약은 [docs/bridge-protocol.md](./docs/bridge-protocol.md) 에 정리되어 있습니다.
 
 ## 주의 사항
 
