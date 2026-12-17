@@ -7,6 +7,7 @@ import { lazy, type ReactNode, Suspense } from 'react';
 
 import '@/shared/apis/backend-auth';
 import { getQueryClient } from '@/shared/apis/query-client';
+import { BridgeListener } from '@/shared/bridge/bridge-listener';
 
 const loadMotionFeatures = () =>
   import('@/shared/utils/motion-features').then((mod) => mod.default);
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <NuqsAdapter>{children}</NuqsAdapter>
         </LazyMotion>
       </MotionConfig>
+      <BridgeListener />
       <Suspense>
         <ReactQueryDevtools buttonPosition="bottom-right" />
       </Suspense>

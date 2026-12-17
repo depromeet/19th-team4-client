@@ -96,6 +96,26 @@ pnpm --filter @moun/api codegen   # openapi.yaml → src/__generated__
 - 웹은 브라우저의 MSW 워커가 응답합니다. 개발 서버는 자동으로 켜고(`NEXT_PUBLIC_API_MOCKING=disabled` 로 끔), 프로덕션 빌드는 `NEXT_PUBLIC_API_MOCKING=enabled` 일 때만 켭니다. Playwright 는 목을 켠 채로 실행합니다.
 - 예시 데이터: 사주 결과 `reading-1`, 개운 미션 `mission-1`. 그 밖의 id 는 404 로 응답하고, 목 상태는 탭의 sessionStorage 에 남아 새로고침해도 이어집니다.
 
+## 앱 ↔ 웹 브릿지
+
+규약(타입·파서)은 `packages/shared/src/bridge` 에 있고 웹과 앱이 함께 씁니다. 메시지는 `{ v, type, id?, payload? }` 형태의 JSON 이며, 응답이 필요한 요청만 `id` 를 가집니다.
+
+| 방향    | type                       | 설명                                        |
+| ------- | -------------------------- | ------------------------------------------- |
+| 웹 → 앱 | `bridge.ready`             | 웹이 메시지를 받을 준비가 됨                |
+| 웹 → 앱 | `auth.get` (요청)          | 앱에 보관한 토큰 조회                       |
+| 웹 → 앱 | `auth.set` / `auth.clear`  | 로그인 토큰 보관 / 삭제                     |
+| 웹 → 앱 | `app.info` (요청)          | 플랫폼·앱 버전 조회                         |
+| 웹 → 앱 | `navigation.exit`          | 웹에 돌아갈 화면이 없어 앱이 처리           |
+| 웹 → 앱 | `navigation.open-external` | 외부 브라우저·앱으로 열기 (http·mailto·tel) |
+| 앱 → 웹 | `response`                 | 요청에 대한 응답                            |
+| 앱 → 웹 | `navigation.go`            | 웹 경로로 이동 (딥링크 `mobile:///?path=…`) |
+| 앱 → 웹 | `navigation.back`          | Android 하드웨어 뒤로 가기                  |
+
+- 웹은 `shared/bridge/bridge.ts` 의 `postToApp`·`requestApp` 을 씁니다. 브라우저에서는 아무것도 하지 않습니다.
+- 토큰이 오가므로 앱은 웹 주소(`EXPO_PUBLIC_WEB_URL`)의 페이지에서 온 메시지만 처리합니다.
+- 토큰은 앱의 보안 저장소(`expo-secure-store`)에 보관하고, 웹은 데이터를 요청하기 전에 `sessionStorage` 로 되살립니다.
+
 ## 주의 사항
 
 - **NativeWind v5 는 RC 버전**입니다. `nativewind` 와 `react-native-css` 는 서로 짝이 맞는 버전을 정확히 고정해야 합니다.

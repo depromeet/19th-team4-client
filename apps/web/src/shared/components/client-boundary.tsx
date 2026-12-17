@@ -7,12 +7,19 @@ import Link from 'next/link';
 import { type ReactNode, Suspense, use } from 'react';
 import { browser } from 'react-dom';
 
+import { restoreSession } from '@/shared/apis/backend-auth';
 import { apiReady } from '@/shared/apis/mocking';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 function BrowserOnly({ children }: { children: ReactNode }) {
   // 서버(프리렌더)에서는 fallback 을 그린다.
   use(browser('브라우저 상태(초안·URL)를 읽는 영역입니다.'));
+  return children;
+}
+
+function SessionReady({ children }: { children: ReactNode }) {
+  // 앱(WebView)이면 보관한 로그인 토큰을 가져온 뒤 요청한다.
+  use(restoreSession());
   return children;
 }
 
@@ -93,7 +100,9 @@ export function ClientBoundary({ fallback, children }: ClientBoundaryProps) {
       {({ reset }) => (
         <QueryErrorBoundary onRetry={reset}>
           <BrowserBoundary fallback={fallback}>
-            <ApiReady>{children}</ApiReady>
+            <ApiReady>
+              <SessionReady>{children}</SessionReady>
+            </ApiReady>
           </BrowserBoundary>
         </QueryErrorBoundary>
       )}

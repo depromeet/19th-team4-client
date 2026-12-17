@@ -1,9 +1,11 @@
 'use client';
 
+import type { AuthTokens } from '@moun/shared/bridge';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
-type Tokens = { accessToken: string; refreshToken: string };
+import { clearBackendTokens, saveBackendTokens } from '@/shared/apis/backend-auth';
+
 type Onboarding = { hasSajuProfile: boolean; hasActiveWish: boolean };
 
 function notifyHref(reading: string) {
@@ -57,7 +59,7 @@ async function processCallback(onReading: (reading: string) => void): Promise<vo
     body: JSON.stringify({ provider: 'KAKAO', code, redirectUri, state }),
   });
   if (!login.ok) throw new Error('로그인에 실패했어요. 다시 시도해 주세요.');
-  const result: { data?: Partial<Tokens> } = await login.json();
+  const result: { data?: Partial<AuthTokens> } = await login.json();
   const { accessToken, refreshToken } = result.data ?? {};
   if (!accessToken || !refreshToken) throw new Error('로그인 응답을 확인할 수 없어요.');
   try {
@@ -69,10 +71,9 @@ async function processCallback(onReading: (reading: string) => void): Promise<vo
     if (typeof data?.hasSajuProfile !== 'boolean' || typeof data.hasActiveWish !== 'boolean')
       throw new Error();
     sessionStorage.setItem('onboarding-status', JSON.stringify(data));
-    sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken, refreshToken }));
+    saveBackendTokens({ accessToken, refreshToken });
   } catch {
-    sessionStorage.removeItem('auth-tokens');
-    sessionStorage.removeItem('onboarding-status');
+    clearBackendTokens();
     window.location.replace(notifyHref(reading));
     return;
   }
