@@ -30,7 +30,7 @@ export const States: StoryObj = {
         <Option initial />
       </Example>
       <Example label="Pressed">
-        <Option className="bg-surface-card-strong" />
+        <Option className="bg-background-card-strong" />
       </Example>
     </Examples>
   ),

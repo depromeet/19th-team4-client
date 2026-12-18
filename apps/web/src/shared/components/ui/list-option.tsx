@@ -24,7 +24,7 @@ export function ListOption({ selected, input, render, className, ...props }: Lis
         'disabled:opacity-40',
         selected
           ? 'bg-surface-selected text-label-inverse'
-          : 'bg-surface-card active:bg-surface-card-strong',
+          : 'bg-background-card active:bg-background-card-strong',
         input && !selected && 'text-label-assistive',
         className,
       ),

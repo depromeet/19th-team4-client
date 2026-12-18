@@ -44,7 +44,7 @@ export const DirectEntry: StoryObj = {
           href="./?path=/story/components-list-option--states"
           target="_top"
           aria-label="소원 선택으로 돌아가기"
-          className="bg-surface-card-strong focus-visible:outline-line-focus grid size-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
+          className="bg-background-card-strong focus-visible:outline-line-focus grid size-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         >
           <Icon name="back" />
         </a>

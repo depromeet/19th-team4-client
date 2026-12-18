@@ -40,7 +40,7 @@ export function Landing() {
       <div className="flex w-full flex-col gap-2 pb-6">
         <Link
           href="/terms"
-          className="flex h-14 items-center justify-center rounded-16 bg-primary-normal text-title-sm text-label-inverse active:bg-primary-pressed"
+          className="flex h-14 items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse active:bg-button-pressed"
         >
           사주 확인하기
         </Link>

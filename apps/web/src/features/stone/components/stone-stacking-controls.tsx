@@ -61,13 +61,13 @@ export function StoneStackingControls({
       />
       <p
         aria-hidden
-        className="text-cream/50 pointer-events-none absolute bottom-[43px] left-1/2 -translate-x-1/2 text-body-sm"
+        className="pointer-events-none absolute bottom-[43px] left-1/2 -translate-x-1/2 text-body-sm text-label-alternative"
       >
         끌어 올리기
       </p>
       <span
         aria-hidden
-        className="text-cream/60 pointer-events-none absolute bottom-[161px] left-1/2 -translate-x-1/2 text-xl"
+        className="pointer-events-none absolute bottom-[161px] left-1/2 -translate-x-1/2 text-xl text-label-strong/18"
       >
         ↑
       </span>

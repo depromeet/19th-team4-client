@@ -11,9 +11,9 @@ export function SajuResultSkeleton() {
     >
       <Gem width={171} className="opacity-60" />
       <div className="flex w-full flex-col items-center gap-3">
-        <Skeleton className="w-24 rounded bg-surface-card-strong" />
-        <Skeleton className="h-8 w-56 max-w-none rounded bg-surface-card-strong" />
-        <Skeleton className="h-8 w-40 rounded bg-surface-card-strong" />
+        <Skeleton className="w-24 rounded bg-background-card-strong" />
+        <Skeleton className="h-8 w-56 max-w-none rounded bg-background-card-strong" />
+        <Skeleton className="h-8 w-40 rounded bg-background-card-strong" />
       </div>
       <div className="mt-5 grid w-full grid-cols-2 gap-2.5">
         {Array.from({ length: 4 }, (_, index) => (

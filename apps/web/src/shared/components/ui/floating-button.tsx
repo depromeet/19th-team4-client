@@ -15,7 +15,7 @@ export function FloatingButton({ icon, className, ...props }: FloatingButtonProp
       type="button"
       className={cn(
         'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-        'grid size-14 shrink-0 place-items-center rounded-full bg-surface-card-strong active:bg-surface-selected active:text-label-inverse disabled:text-label-disabled motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-95',
+        'grid size-14 shrink-0 place-items-center rounded-full bg-background-card-strong active:bg-surface-selected active:text-label-inverse disabled:text-label-disabled motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-95',
         className,
       )}
       {...props}

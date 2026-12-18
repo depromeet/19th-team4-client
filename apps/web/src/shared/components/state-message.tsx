@@ -46,7 +46,7 @@ export function StateMessageButton({
       type={type}
       className={cn(
         'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-        'h-11 rounded-full bg-surface-card-strong px-6 text-body-md-strong text-label-strong active:bg-surface-selected active:text-label-inverse disabled:opacity-40 motion-safe:transition-colors',
+        'h-11 rounded-full bg-background-card-strong px-6 text-body-md-strong text-label-strong active:bg-surface-selected active:text-label-inverse disabled:opacity-40 motion-safe:transition-colors',
         className,
       )}
       {...props}

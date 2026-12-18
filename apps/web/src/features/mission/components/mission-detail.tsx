@@ -18,7 +18,7 @@ export function MissionDetail({ mission }: { mission: DailyMissionResponse }) {
 
       <m.div
         {...riseIn(1)}
-        className="relative flex h-40 items-center justify-center overflow-hidden rounded-20 bg-surface-card-strong"
+        className="relative flex h-40 items-center justify-center overflow-hidden rounded-20 bg-background-card-strong"
       >
         {mission.illustrationUrl?.startsWith('https://') ? (
           <Image src={mission.illustrationUrl} alt="" fill unoptimized className="object-cover" />

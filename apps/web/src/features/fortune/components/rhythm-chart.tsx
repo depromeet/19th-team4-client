@@ -75,7 +75,7 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
   const peakRatio = peak.x / WIDTH;
   const lineStops = [
     { offset: peakRatio * 0.6, color: '#AEE9FE' },
-    { offset: peakRatio, color: '#5CD7FF' },
+    { offset: peakRatio, color: 'var(--color-accent-normal)' },
     { offset: peakRatio + (1 - peakRatio) * 0.44, color: '#FFA89F' },
   ];
 
@@ -115,8 +115,8 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
             y2={BASELINE}
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#5CD7FF" stopOpacity="0.35" />
-            <stop offset="0.45" stopColor="#5CD7FF" stopOpacity="0.12" />
+            <stop stopColor="var(--color-accent-normal)" stopOpacity="0.35" />
+            <stop offset="0.45" stopColor="var(--color-accent-normal)" stopOpacity="0.12" />
             <stop offset="1" stopColor="#BFCCFF" stopOpacity="0" />
           </linearGradient>
           <linearGradient
@@ -127,7 +127,7 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
             y2="0"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#5CD7FF" stopOpacity="0.35" />
+            <stop stopColor="var(--color-accent-glow)" stopOpacity="0.35" />
             {lineStops.map(({ offset, color }) => (
               <stop key={offset} offset={offset} stopColor={color} />
             ))}
@@ -155,7 +155,7 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
               dx="0"
               dy="0"
               stdDeviation="16"
-              floodColor="#5CD7FF"
+              floodColor="var(--color-accent-glow)"
               floodOpacity="0.12"
             />
           </filter>
@@ -194,7 +194,7 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
       {now && (
         <div aria-hidden className="absolute inset-0">
           <div
-            className="absolute w-[1.5px] -translate-x-1/2 bg-linear-to-b from-[#5cd7ff] to-[rgb(127_212_240/0)]"
+            className="absolute w-[1.5px] -translate-x-1/2 bg-linear-to-b from-accent-normal to-transparent"
             style={{ left: toPercent(now.x), top: now.y, height: BASELINE - now.y }}
           />
           {NOW_MARKERS.map(({ src, size, className }) => (

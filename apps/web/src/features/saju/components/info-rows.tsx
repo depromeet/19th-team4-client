@@ -18,7 +18,10 @@ export function InfoRows({ rows, density = 'normal' }: InfoRowsProps) {
           <div className="flex items-center justify-between gap-3">
             <dt className="text-body-md text-label-alternative">{label}</dt>
             <dd
-              className={cn('text-right text-body-lg font-semibold', accent && 'text-accent-cyan')}
+              className={cn(
+                'text-right text-body-lg font-semibold',
+                accent && 'text-accent-normal',
+              )}
             >
               {value}
             </dd>

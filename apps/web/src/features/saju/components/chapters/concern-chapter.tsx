@@ -27,7 +27,7 @@ export function ConcernChapter({
               key={index}
               className={cn(
                 'flex flex-col gap-1 rounded-16 p-3.5',
-                index === bestQuarter && 'bg-surface-card-strong',
+                index === bestQuarter && 'bg-background-card-strong',
               )}
             >
               <h4 className="text-body-lg font-bold">{index + 1}분기</h4>

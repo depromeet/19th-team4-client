@@ -42,7 +42,7 @@ export function WishOptions({
               key={content}
               render={<m.label {...riseIn(index)} />}
               selected={selected}
-              className="relative h-14 justify-between has-focus-visible:ring-2 has-focus-visible:ring-accent-cyan"
+              className="relative h-14 justify-between has-focus-visible:ring-2 has-focus-visible:ring-accent-normal"
             >
               <input
                 type="radio"

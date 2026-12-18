@@ -37,7 +37,7 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
         aria-hidden
         className={cn(
           styles.surface,
-          'absolute inset-0 rounded-t-3xl bg-surface-card backdrop-blur-[25px]',
+          'absolute inset-0 rounded-t-3xl bg-background-card backdrop-blur-[25px]',
           record && '-top-0.5',
         )}
       />

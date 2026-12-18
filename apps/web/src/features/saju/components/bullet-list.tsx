@@ -1,7 +1,7 @@
 import { cn } from '@/shared/utils/cn';
 
 const DOT = {
-  accent: 'bg-accent-cyan',
+  accent: 'bg-accent-normal',
   cream: 'bg-label-normal',
   muted: 'bg-label-assistive',
 } as const;

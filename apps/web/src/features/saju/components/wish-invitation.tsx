@@ -22,7 +22,7 @@ export function WishInvitation({ href }: WishInvitationProps) {
       <div className="relative isolate flex flex-col items-center gap-8 rounded-16 p-6">
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 rounded-16 bg-surface-card-strong blur-[23px]"
+          className="absolute inset-0 -z-10 rounded-16 bg-background-card-strong blur-[23px]"
         />
         <div className="flex w-full flex-col items-center gap-4">
           <div aria-hidden className="relative aspect-[306/168] w-full max-w-[306px]">
@@ -30,7 +30,7 @@ export function WishInvitation({ href }: WishInvitationProps) {
             {EMPTY_STONES.map(({ left, top, width, height, opacity }) => (
               <div
                 key={top}
-                className="absolute rounded-[50%] border-[1.3px] border-dashed border-common-white/90 bg-common-white/3"
+                className="absolute rounded-[50%] border-[1.3px] border-dashed border-static-white/90 bg-static-white/3"
                 style={{
                   left: `${left}%`,
                   top: `${top}%`,
@@ -59,7 +59,7 @@ export function WishInvitation({ href }: WishInvitationProps) {
         <Link
           href={href}
           transitionTypes={[WISH_TRANSITION]}
-          className="flex w-full items-center justify-center rounded-16 bg-primary-normal px-4 py-[18px] text-title-sm text-label-inverse transition-opacity active:opacity-80"
+          className="flex w-full items-center justify-center rounded-16 bg-button-normal px-4 py-[18px] text-title-sm text-label-inverse transition-opacity active:opacity-80"
         >
           소원 빌러 가기
         </Link>

@@ -19,7 +19,7 @@ type ScreenProps = { searchParams: TowerSearchParams };
 
 const LIST_FALLBACK = (
   <div aria-busy aria-label="불러오는 중" className="mt-[30px] flex flex-col gap-2.5">
-    <Skeleton className="mb-0.5 w-40 rounded bg-surface-card-strong" />
+    <Skeleton className="mb-0.5 w-40 rounded bg-background-card-strong" />
     {Array.from({ length: 4 }, (_, index) => (
       <Skeleton key={index} className="h-15 max-w-none rounded-16" />
     ))}

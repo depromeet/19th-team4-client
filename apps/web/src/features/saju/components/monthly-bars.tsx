@@ -32,7 +32,7 @@ export function MonthlyBars({
                   !highlighted
                     ? 'bg-label-disabled'
                     : tone === 'accent'
-                      ? 'bg-accent-cyan'
+                      ? 'bg-accent-normal'
                       : 'bg-label-strong',
                 )}
                 style={{ height: `${Math.min(Math.max(value, 0), 100)}%` }}
@@ -42,7 +42,7 @@ export function MonthlyBars({
               aria-hidden
               className={cn(
                 'text-caption whitespace-nowrap',
-                accentLabel ? 'font-semibold text-accent-cyan' : 'text-label-assistive',
+                accentLabel ? 'font-semibold text-accent-normal' : 'text-label-assistive',
               )}
             >
               {accentLabel ? `${month}월` : month}

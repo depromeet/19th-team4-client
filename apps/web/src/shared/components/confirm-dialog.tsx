@@ -39,7 +39,7 @@ export function ConfirmDialog({
     >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 bg-background-dim transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
-        <AlertDialog.Popup className="fixed top-1/2 left-1/2 flex w-[calc(100%-3rem)] max-w-80 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-20 bg-surface-elevated px-5 pt-7 pb-5 text-label-strong transition-[scale,opacity] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+        <AlertDialog.Popup className="fixed top-1/2 left-1/2 flex w-[calc(100%-3rem)] max-w-80 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-20 bg-background-raised px-5 pt-7 pb-5 text-label-strong transition-[scale,opacity] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
           <AlertDialog.Title className="text-title-md">{title}</AlertDialog.Title>
           <AlertDialog.Description className="text-body-md whitespace-pre-line text-label-alternative">
             {description}
@@ -53,7 +53,7 @@ export function ConfirmDialog({
             {!alert && (
               <AlertDialog.Close
                 disabled={pending}
-                className="h-12 cursor-pointer rounded-[14px] bg-surface-card-strong text-title-sm text-label-alternative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-surface-card disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed motion-safe:transition-colors"
+                className="h-12 cursor-pointer rounded-14 bg-background-card-strong text-title-sm text-label-alternative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-background-card disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed motion-safe:transition-colors"
               >
                 취소
               </AlertDialog.Close>
@@ -64,8 +64,8 @@ export function ConfirmDialog({
               onClick={onConfirm}
               className={cn(
                 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-                'h-12 rounded-[14px] text-title-sm text-label-inverse active:opacity-80 disabled:opacity-40 motion-safe:transition-opacity',
-                destructive ? 'bg-status-negative' : 'bg-primary-normal',
+                'h-12 rounded-14 text-title-sm text-label-inverse active:opacity-80 disabled:opacity-40 motion-safe:transition-opacity',
+                destructive ? 'bg-status-negative' : 'bg-button-normal',
               )}
             >
               {pending ? '처리하는 중…' : confirmLabel}

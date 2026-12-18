@@ -35,7 +35,7 @@ export function NotifyContainer({
         action={
           <Link
             href={wishHref(requestKey)}
-            className="text-body-md-strong text-accent-cyan underline"
+            className="text-body-md-strong text-accent-normal underline"
           >
             소원 고르러 가기
           </Link>
@@ -55,7 +55,7 @@ export function NotifyContainer({
         {onboarding.isPending ? null : onboarding.data?.data ? (
           <Link
             href="/towers/new/complete"
-            className="flex h-14 items-center justify-center rounded-16 bg-primary-normal text-title-sm text-label-inverse active:bg-primary-pressed"
+            className="flex h-14 items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse active:bg-button-pressed"
           >
             계속하기
           </Link>

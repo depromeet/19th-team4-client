@@ -15,7 +15,7 @@ export function AgreeRow({ label, all, detail, className, ...props }: AgreeRowPr
     <div
       className={cn(
         'flex items-center justify-between gap-3',
-        all ? 'min-h-15 rounded-16 bg-surface-card px-5' : 'min-h-12 px-1',
+        all ? 'min-h-15 rounded-16 bg-background-card px-5' : 'min-h-12 px-1',
         className,
       )}
     >

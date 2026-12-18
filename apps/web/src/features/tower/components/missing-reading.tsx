@@ -9,7 +9,7 @@ export function MissingReading() {
       title="사주 분석이 필요해요"
       description="사주를 먼저 읽어야 소원을 추천해 드릴 수 있어요."
       action={
-        <Link href="/" className="text-body-md-strong text-accent-cyan underline">
+        <Link href="/" className="text-body-md-strong text-accent-normal underline">
           처음으로
         </Link>
       }

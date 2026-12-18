@@ -39,7 +39,7 @@ export function ProfileSummary({
           <p className="text-body-md text-label-alternative">아직 사주 정보가 없어요</p>
         )}
       </section>
-      <dl className="flex rounded-16 bg-surface-card-strong px-2 py-4">
+      <dl className="flex rounded-16 bg-background-card-strong px-2 py-4">
         {stats.map(({ label, value }) => (
           <div key={label} className="flex flex-1 flex-col-reverse items-center gap-0.5">
             <dt className="text-caption text-label-alternative">{label}</dt>

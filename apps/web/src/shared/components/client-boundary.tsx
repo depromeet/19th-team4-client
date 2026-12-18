@@ -65,7 +65,7 @@ const QueryErrorBoundary = catchError(function QueryErrorFallback(
         title="로그인이 필요해요"
         description={errorMessage(error)}
         action={
-          <Link href="/" className="text-body-md-strong text-accent-cyan underline">
+          <Link href="/" className="text-body-md-strong text-accent-normal underline">
             처음으로
           </Link>
         }

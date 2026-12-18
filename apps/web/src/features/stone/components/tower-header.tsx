@@ -53,7 +53,7 @@ export function TowerHeader({
         className={`flex h-[84px] items-center justify-between motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-[ease] [@media(max-height:640px)]:h-11 ${recordOpen ? 'opacity-0' : ''}`}
       >
         <div className="min-w-0 [@media(max-height:640px)]:flex [@media(max-height:640px)]:items-center [@media(max-height:640px)]:gap-2">
-          <p className="text-cream/55 shrink-0 text-body-md">오늘의 운세</p>
+          <p className="shrink-0 text-body-md text-label-alternative">오늘의 운세</p>
           {fortunePending ? (
             <div
               role="status"

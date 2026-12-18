@@ -25,11 +25,11 @@ export function MyPageScreen() {
           fallback={
             <div aria-busy aria-label="내 정보를 불러오는 중" className="flex flex-col gap-8">
               <div className="flex flex-col gap-2">
-                <Skeleton className="h-7 w-20 rounded bg-surface-card-strong" />
-                <Skeleton className="w-32 rounded bg-surface-card-strong" />
-                <Skeleton className="w-48 rounded bg-surface-card-strong" />
+                <Skeleton className="h-7 w-20 rounded bg-background-card-strong" />
+                <Skeleton className="w-32 rounded bg-background-card-strong" />
+                <Skeleton className="w-48 rounded bg-background-card-strong" />
               </div>
-              <Skeleton className="h-[82px] max-w-none rounded-16 bg-surface-card-strong" />
+              <Skeleton className="h-[82px] max-w-none rounded-16 bg-background-card-strong" />
             </div>
           }
         >
@@ -38,7 +38,7 @@ export function MyPageScreen() {
           </m.div>
         </ClientBoundary>
         <ClientBoundary
-          fallback={<Skeleton className="h-40 max-w-none rounded-16 bg-surface-card-strong" />}
+          fallback={<Skeleton className="h-40 max-w-none rounded-16 bg-background-card-strong" />}
         >
           <m.div {...riseIn(1)}>
             <NotificationSettingsContainer />

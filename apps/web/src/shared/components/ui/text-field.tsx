@@ -24,14 +24,14 @@ export function TextField({
   return (
     <div
       className={cn(
-        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-surface-elevated pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative motion-safe:transition-shadow',
+        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-background-raised pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative motion-safe:transition-shadow',
         className,
       )}
     >
       <input
         value={value}
         disabled={disabled}
-        className="min-w-0 flex-1 bg-transparent text-title-sm text-label-strong caret-[#5cd7ff] outline-none placeholder:text-label-assistive disabled:cursor-not-allowed disabled:text-label-disabled"
+        className="min-w-0 flex-1 bg-transparent text-title-sm text-label-strong caret-accent-normal outline-none placeholder:text-label-assistive disabled:cursor-not-allowed disabled:text-label-disabled"
         {...props}
       />
       {showClear && (
@@ -42,7 +42,7 @@ export function TextField({
             event.currentTarget.parentElement?.querySelector('input')?.focus();
             onClear();
           }}
-          className="-mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-surface-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus motion-safe:transition-colors"
+          className="-mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-background-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus motion-safe:transition-colors"
         >
           <svg
             width="17"
@@ -54,7 +54,7 @@ export function TextField({
             <circle cx="9" cy="9" r="9" fill="currentColor" />
             <path
               d="M6.5 6.5l5 5m0-5l-5 5"
-              stroke="var(--color-surface-elevated)"
+              stroke="var(--color-background-raised)"
               strokeWidth="1.6"
               strokeLinecap="round"
             />

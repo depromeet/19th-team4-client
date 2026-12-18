@@ -13,7 +13,7 @@ function PrivacyDetailLink() {
       href="./?path=/story/components-agree-row--privacy-detail"
       target="_top"
       aria-label="개인정보 수집·이용 상세 보기"
-      className="rounded-12 focus-visible:outline-line-focus hover:bg-surface-card -mr-3 grid size-11 shrink-0 cursor-pointer place-items-center focus-visible:outline-2 motion-safe:transition-colors"
+      className="rounded-12 focus-visible:outline-line-focus hover:bg-background-card -mr-3 grid size-11 shrink-0 cursor-pointer place-items-center focus-visible:outline-2 motion-safe:transition-colors"
     >
       <Icon name="chevron-right" size={20} />
     </a>
@@ -54,7 +54,7 @@ export const PrivacyDetail: StoryObj = {
           href="./?path=/story/components-agree-row--states"
           target="_top"
           aria-label="동의 항목으로 돌아가기"
-          className="bg-surface-card-strong focus-visible:outline-line-focus hover:bg-surface-card grid size-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 motion-safe:transition-colors"
+          className="bg-background-card-strong focus-visible:outline-line-focus hover:bg-background-card grid size-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 motion-safe:transition-colors"
         >
           <Icon name="back" />
         </a>

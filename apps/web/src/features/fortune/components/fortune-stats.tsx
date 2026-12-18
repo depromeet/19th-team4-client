@@ -17,7 +17,7 @@ export function FortuneStats({ stats }: FortuneStatsProps) {
       {STAT_ITEMS.map(({ key, label, dotSrc }) => (
         <div
           key={key}
-          className="flex items-center gap-3 rounded-2xl bg-surface-card px-4 py-3.5 text-body-sm font-medium"
+          className="flex items-center gap-3 rounded-2xl bg-background-card px-4 py-3.5 text-body-sm font-medium"
         >
           <dt className="flex shrink-0 items-center gap-2 text-label-alternative">
             {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG */}

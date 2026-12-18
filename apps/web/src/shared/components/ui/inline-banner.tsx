@@ -24,7 +24,7 @@ export function InlineBanner({
         'flex min-h-[42px] w-full items-center gap-2 rounded-12 px-3.5 py-3 text-left text-body-sm',
         variant === 'error'
           ? 'bg-status-negative-bg text-status-negative'
-          : 'bg-surface-card text-label-normal',
+          : 'bg-background-card text-label-normal',
         onClick && 'active:opacity-80 motion-safe:transition-opacity',
       )}
       onClick={onClick}
