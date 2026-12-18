@@ -5,12 +5,22 @@
  * OpenAPI spec version: v0
  */
 import type { DailyFortuneResponseTimeScores } from './daily-fortune-response-time-scores';
+import type { HourlyScore } from './hourly-score';
 
 export interface DailyFortuneResponse {
   fortuneDate: string;
   dayPillar: string;
-  /** 서울 기준 새벽 00–06시, 아침 06–09시, 오전 09–12시, 낮 12–17시, 저녁 17–21시, 밤 21–24시. 이전에 저장된 운세는 당시 구간으로 반환한다. */
+  /**
+   * 서울 기준 새벽 00~06시, 아침 06~09시, 오전 09~12시, 낮 12~17시, 저녁 17~21시, 밤 21~24시. 이전에 저장된 운세는 당시 구간으로 반환한다. hourlyScores로 대체
+   * @deprecated
+   */
   timeScores: DailyFortuneResponseTimeScores;
+  /**
+   * 서울 기준 오늘 0시부터 2시간 단위 점수 12개
+   * @minItems 12
+   * @maxItems 12
+   */
+  hourlyScores: HourlyScore[];
   headline: string;
   adviceTitle: string;
   adviceBody: string;

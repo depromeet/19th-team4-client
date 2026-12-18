@@ -1268,23 +1268,80 @@
       "BasicCard": {
         "type": "object",
         "properties": {
+          "title": {
+            "type": "string"
+          },
           "personality": {
             "type": "string"
           },
-          "strength": {
+          "traits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BasicTrait"
+            },
+            "description": "3개",
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "traitsConclusion": {
             "type": "string"
           },
-          "challenge": {
+          "dayMasterDescription": {
             "type": "string"
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "3개",
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "weaknesses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "3개",
+            "minItems": 3,
+            "maxItems": 3
           },
           "impression": {
             "type": "string"
           },
+          "impressionNote": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string",
+            "deprecated": true,
+            "description": "traits와 strengths로 대체"
+          },
+          "challenge": {
+            "type": "string",
+            "deprecated": true,
+            "description": "traits로 대체"
+          },
           "weakness": {
-            "type": ["string", "null"]
+            "type": ["string", "null"],
+            "deprecated": true,
+            "description": "weaknesses로 대체"
           }
         },
-        "required": ["challenge", "impression", "personality", "strength"]
+        "required": [
+          "challenge",
+          "dayMasterDescription",
+          "impression",
+          "impressionNote",
+          "personality",
+          "strength",
+          "strengths",
+          "title",
+          "traits",
+          "traitsConclusion",
+          "weaknesses"
+        ]
       },
       "CalculationResult": {
         "type": "object",
@@ -1333,23 +1390,49 @@
       "ConcernCard": {
         "type": "object",
         "properties": {
+          "title": {
+            "type": "string"
+          },
           "overview": {
             "type": "string"
+          },
+          "quarters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConcernQuarter"
+            },
+            "description": "분기 순서대로 4개",
+            "minItems": 4,
+            "maxItems": 4
           },
           "quarterlyGuidance": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "deprecated": true,
+            "description": "quarters로 대체"
           },
           "pursue": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "3개",
+            "minItems": 3,
+            "maxItems": 3
           },
           "avoid": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "3개",
+            "minItems": 3,
+            "maxItems": 3
           }
         },
-        "required": ["avoid", "overview", "pursue", "quarterlyGuidance"]
+        "required": ["avoid", "overview", "pursue", "quarterlyGuidance", "quarters", "title"]
       },
       "GemResult": {
         "type": "object",
@@ -1387,14 +1470,33 @@
       "LackingElementCard": {
         "type": "object",
         "properties": {
-          "effect": {
+          "meaning": {
             "type": "string"
           },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "3개",
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "remedy": {
+            "$ref": "#/components/schemas/LackingElementRemedy"
+          },
+          "effect": {
+            "type": "string",
+            "deprecated": true,
+            "description": "effects로 대체"
+          },
           "action": {
-            "type": "string"
+            "type": "string",
+            "deprecated": true,
+            "description": "remedy.action으로 대체"
           }
         },
-        "required": ["action", "effect"]
+        "required": ["action", "effect", "effects", "meaning", "remedy"]
       },
       "MonthPeriod": {
         "type": "object",
@@ -1418,9 +1520,18 @@
           },
           "description": {
             "type": "string"
+          },
+          "lowestMonthNote": {
+            "type": "string"
+          },
+          "energyTitle": {
+            "type": "string"
+          },
+          "incomingEnergy": {
+            "$ref": "#/components/schemas/IncomingEnergy"
           }
         },
-        "required": ["description", "title"]
+        "required": ["description", "energyTitle", "incomingEnergy", "lowestMonthNote", "title"]
       },
       "PillarResult": {
         "type": "object",
@@ -1531,14 +1642,28 @@
           "summary": {
             "type": "string"
           },
+          "incomingEnergy": {
+            "$ref": "#/components/schemas/IncomingEnergy"
+          },
           "firstHalf": {
-            "type": "string"
+            "$ref": "#/components/schemas/HalfYearFlow"
           },
           "secondHalf": {
-            "type": "string"
+            "$ref": "#/components/schemas/HalfYearFlow"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearChange"
+            },
+            "description": "흐름, 사람, 마음 3개",
+            "minItems": 3,
+            "maxItems": 3
           },
           "changeFromPastYear": {
-            "type": "string"
+            "type": "string",
+            "deprecated": true,
+            "description": "changes로 대체"
           },
           "description": {
             "type": ["string", "null"]
@@ -1547,7 +1672,14 @@
             "type": ["string", "null"]
           }
         },
-        "required": ["changeFromPastYear", "firstHalf", "secondHalf", "summary"]
+        "required": [
+          "changeFromPastYear",
+          "changes",
+          "firstHalf",
+          "incomingEnergy",
+          "secondHalf",
+          "summary"
+        ]
       },
       "WishSuggestions": {
         "type": "object",
@@ -1555,14 +1687,25 @@
           "main": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 18
+            },
+            "description": "공백 포함 18자 이하",
+            "example": [
+              "상반기 안에 최종 합격하기",
+              "3월 전에 서류 합격 3곳 받기",
+              "면접에서 준비한 만큼 말하기"
+            ],
+            "minItems": 3,
+            "maxItems": 3
           },
           "more": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "deprecated": true,
+            "description": "직접 입력 화면의 추천 칩 삭제 후 미사용"
           }
         },
         "required": ["main", "more"]
@@ -2138,6 +2281,9 @@
               }
             ]
           },
+          "account": {
+            "$ref": "#/components/schemas/MyPageAccountResponse"
+          },
           "stackedStoneCount": {
             "type": "integer",
             "format": "int64"
@@ -2151,7 +2297,7 @@
             "format": "int32"
           }
         },
-        "required": ["fulfilledWishCount", "longestStreakDays", "stackedStoneCount"]
+        "required": ["account", "fulfilledWishCount", "longestStreakDays", "stackedStoneCount"]
       },
       "MyPageSajuResponse": {
         "type": "object",
@@ -2303,9 +2449,13 @@
           "dayCount": {
             "type": "integer",
             "format": "int64"
+          },
+          "concernCategory": {
+            "type": "string",
+            "enum": ["LOVE", "CAREER", "WEALTH", "STUDY", "HEALTH", "RELATIONSHIP"]
           }
         },
-        "required": ["content", "dayCount", "id", "startedOn"]
+        "required": ["concernCategory", "content", "dayCount", "id", "startedOn"]
       },
       "ApiResultDailyFortuneResponse": {
         "type": "object",
@@ -2343,7 +2493,17 @@
               "type": "integer",
               "format": "int32"
             },
-            "description": "서울 기준 새벽 00–06시, 아침 06–09시, 오전 09–12시, 낮 12–17시, 저녁 17–21시, 밤 21–24시. 이전에 저장된 운세는 당시 구간으로 반환한다."
+            "deprecated": true,
+            "description": "서울 기준 새벽 00~06시, 아침 06~09시, 오전 09~12시, 낮 12~17시, 저녁 17~21시, 밤 21~24시. 이전에 저장된 운세는 당시 구간으로 반환한다. hourlyScores로 대체"
+          },
+          "hourlyScores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HourlyScore"
+            },
+            "description": "서울 기준 오늘 0시부터 2시간 단위 점수 12개",
+            "minItems": 12,
+            "maxItems": 12
           },
           "headline": {
             "type": "string"
@@ -2378,11 +2538,120 @@
           "fortuneDate",
           "goodPoint",
           "headline",
+          "hourlyScores",
           "luckyColor",
           "luckyDirection",
           "luckyItem",
           "timeScores"
         ]
+      },
+      "IncomingEnergy": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["description", "name"]
+      },
+      "BasicTrait": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "isCore": {
+            "type": "boolean",
+            "description": "\"그래서 힘들었어요\"로 강조하는 특성"
+          }
+        },
+        "required": ["isCore", "text"]
+      },
+      "HalfYearFlow": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["description", "title"]
+      },
+      "YearChange": {
+        "type": "object",
+        "properties": {
+          "aspect": {
+            "type": "string",
+            "enum": ["FLOW", "PEOPLE", "MIND"]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": ["aspect", "from", "to"]
+      },
+      "ConcernQuarter": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "guidance": {
+            "type": "string"
+          }
+        },
+        "required": ["guidance", "name"]
+      },
+      "LackingElementRemedy": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        },
+        "required": ["action", "color", "time"]
+      },
+      "HourlyScore": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "format": "int32",
+            "description": "구간 시작 시각(0, 2, …, 22)",
+            "minimum": 0,
+            "maximum": 22,
+            "multipleOf": 2
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": ["hour", "score"]
+      },
+      "MyPageAccountResponse": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["KAKAO", "NAVER", "APPLE"]
+          }
+        },
+        "required": ["provider"]
       }
     },
     "securitySchemes": {

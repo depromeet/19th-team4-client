@@ -32,11 +32,11 @@ export function TargetYearChapter({
           <Card className="flex gap-6 p-5">
             <div className="flex-1 space-y-1.5">
               <ChapterLabel as="h4">상반기</ChapterLabel>
-              <p className="text-body-md">{card.firstHalf}</p>
+              <p className="text-body-md">{card.firstHalf.description}</p>
             </div>
             <div className="flex-1 space-y-1.5">
               <ChapterLabel as="h4">하반기</ChapterLabel>
-              <p className="text-body-md">{card.secondHalf}</p>
+              <p className="text-body-md">{card.secondHalf.description}</p>
             </div>
           </Card>
           <ChapterLabel>지난해와 달라지는 것</ChapterLabel>

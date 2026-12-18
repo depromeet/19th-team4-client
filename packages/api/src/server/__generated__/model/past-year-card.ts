@@ -4,8 +4,12 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { IncomingEnergy } from './incoming-energy';
 
 export interface PastYearCard {
   title: string;
   description: string;
+  lowestMonthNote: string;
+  energyTitle: string;
+  incomingEnergy: IncomingEnergy;
 }

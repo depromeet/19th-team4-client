@@ -38,10 +38,10 @@ export function ConcernChapter({
       </Card>
       <Card className="flex flex-col gap-2.5 p-5">
         <ChapterLabel as="h4">하면 좋은 것</ChapterLabel>
-        <p className="text-body-md">{card.pursue}</p>
+        <p className="text-body-md">{card.pursue.join(', ')}</p>
         <div aria-hidden className="h-px bg-line-normal" />
         <ChapterLabel as="h4">조심할 것</ChapterLabel>
-        <p className="text-body-md">{card.avoid}</p>
+        <p className="text-body-md">{card.avoid.join(', ')}</p>
       </Card>
     </Chapter>
   );

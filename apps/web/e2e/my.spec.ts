@@ -23,6 +23,7 @@ test.describe('마이페이지', () => {
               Response.json({
                 status: 200,
                 data: {
+                  account: { provider: 'KAKAO' },
                   saju: null,
                   stackedStoneCount: 0,
                   fulfilledWishCount: 0,

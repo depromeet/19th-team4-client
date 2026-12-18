@@ -4,10 +4,32 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { ConcernQuarter } from './concern-quarter';
 
 export interface ConcernCard {
+  title: string;
   overview: string;
+  /**
+   * 분기 순서대로 4개
+   * @minItems 4
+   * @maxItems 4
+   */
+  quarters: ConcernQuarter[];
+  /**
+   * quarters로 대체
+   * @deprecated
+   */
   quarterlyGuidance: string[];
-  pursue: string;
-  avoid: string;
+  /**
+   * 3개
+   * @minItems 3
+   * @maxItems 3
+   */
+  pursue: string[];
+  /**
+   * 3개
+   * @minItems 3
+   * @maxItems 3
+   */
+  avoid: string[];
 }

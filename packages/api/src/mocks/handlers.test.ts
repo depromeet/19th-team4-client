@@ -15,6 +15,7 @@ import {
   updateNotificationSettings,
   getHealth,
 } from '../index';
+import type { SajuAnalysisRequest } from '../server/__generated__/model';
 import { handlers, MOCK_ANALYSIS_MS, MOCK_IDS, resetMockState } from './handlers';
 
 const server = setupServer(...handlers);
@@ -57,6 +58,32 @@ describe('사주 분석 목', () => {
     });
     await expect(getSajuReading('constructor')).rejects.toMatchObject({ status: 404 });
     await expect(getMission('toString')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('서버 사주 분석 목', () => {
+  it('분석이 끝나면 요청한 이름으로 결과 본문을 준다', async () => {
+    // 서버형 핸들러는 상대 경로라 기준 주소가 있어야 맞춰진다.
+    vi.stubGlobal('location', { href: 'http://localhost/' });
+    const requestKey = '3f2b6a1e-8c4d-4b7a-9e2f-1a2b3c4d5e6f';
+    await fetch('http://localhost/saju/analyses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requestKey,
+        name: '민지',
+        gender: 'FEMALE',
+        birthDate: '2001-01-18',
+        calendarType: 'SOLAR',
+        concernCategory: 'CAREER',
+      } satisfies SajuAnalysisRequest),
+    });
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + MOCK_ANALYSIS_MS);
+    const body = await (await fetch(`http://localhost/saju/analyses/${requestKey}`)).text();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    expect(body).toContain('민지님');
+    expect(body).not.toContain('하늘');
   });
 });
 

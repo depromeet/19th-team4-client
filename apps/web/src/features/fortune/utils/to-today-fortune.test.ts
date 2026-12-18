@@ -7,6 +7,7 @@ const response: DailyFortuneResponse = {
   fortuneDate: '2026-11-26',
   dayPillar: '갑자일(甲子日)',
   timeScores: { a: 15, b: 50, c: 95, d: 75, e: 35, f: 12 },
+  hourlyScores: Array.from({ length: 12 }, (_, i) => ({ hour: i * 2, score: 50 })),
   headline: '준비한 만큼 돌아오는 날',
   adviceTitle: '망설이던 지원서 오늘 내기',
   adviceBody: '본문',

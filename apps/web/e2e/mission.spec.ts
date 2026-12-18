@@ -262,7 +262,13 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
         return Response.json({
           status: 200,
           data: {
-            wish: { id: 1, content: '소원', startedOn: '2026-01-01', dayCount: 1 },
+            wish: {
+              id: 1,
+              content: '소원',
+              startedOn: '2026-01-01',
+              dayCount: 1,
+              concernCategory: 'CAREER',
+            },
             dailyMission: {
               id: 5,
               name: daily.name,
@@ -344,7 +350,13 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
         return Response.json({
           status: 200,
           data: {
-            wish: { id: 1, content: '소원', startedOn: '2026-01-01', dayCount: 1 },
+            wish: {
+              id: 1,
+              content: '소원',
+              startedOn: '2026-01-01',
+              dayCount: 1,
+              concernCategory: 'CAREER',
+            },
             dailyMission: { id: 5, name: '미션', missionDate: '2026-01-01', status: 'COMPLETED' },
             stackedStones: stacked ? [foundation, { ...stone, status: 'STACKED' }] : [foundation],
             receivedStones: stacked ? [] : [stone],

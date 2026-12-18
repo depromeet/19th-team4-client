@@ -9,7 +9,13 @@ import { MobileShell } from '@/shared/components/layout/mobile-shell';
 import { StoneScreen } from './stone-screen';
 
 const home: HomeResponse = {
-  wish: { id: 1, content: '올해 안에 취업하기', startedOn: '2026-12-01', dayCount: 12 },
+  wish: {
+    id: 1,
+    content: '올해 안에 취업하기',
+    startedOn: '2026-12-01',
+    dayCount: 12,
+    concernCategory: 'CAREER',
+  },
   stackedStones: Array.from({ length: 6 }, (_, index) => ({
     id: index + 41,
     wishId: 1,
