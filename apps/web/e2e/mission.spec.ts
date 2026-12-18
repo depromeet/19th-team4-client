@@ -174,7 +174,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   });
 });
 
-test('인증된 미션 기록과 돌 쌓기를 실제 API 계약 순서로 호출한다', async ({ page }) => {
+test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기록이 보인다', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem(
       'auth-tokens',
@@ -226,6 +226,7 @@ test('인증된 미션 기록과 돌 쌓기를 실제 API 계약 순서로 호�
           '/daily-missions/today',
           '/daily-missions/5/complete',
           '/stones/2/stack',
+          '/stones/2',
         ].includes(path)
       )
         return originalFetch(input, init);
@@ -242,6 +243,13 @@ test('인증된 미션 기록과 돌 쌓기를 실제 API 계약 순서로 호�
       if (path === '/stones/2/stack') {
         stacked = true;
         return Response.json({ status: 200, data: { ...stone, status: 'STACKED' } });
+      }
+      if (path === '/stones/2' && stacked) {
+        const { record } = JSON.parse(sessionStorage.getItem('test-record') ?? '{}');
+        return Response.json({
+          status: 200,
+          data: { date: stone.stoneDate, name: daily.name, record },
+        });
       }
       if (path === '/daily-missions/today')
         return Response.json({
@@ -281,6 +289,14 @@ test('인증된 미션 기록과 돌 쌓기를 실제 API 계약 순서로 호�
   await expect(page).toHaveURL(/\/home\?stacked=1$/);
   await expect(page.getByText('6cm')).toBeVisible();
   await expect(page.getByText('내일의 개운 법')).toBeVisible();
+  await page.getByRole('button', { name: '2번째 돌 기록' }).click();
+  const detail = page.getByRole('region', { name: '돌 기록' });
+  await expect(detail.getByText('책상에 초록 물건 하나 두기')).toBeVisible();
+  await expect(detail.getByText('오늘 실천했어요')).toBeVisible();
+  await expect(detail.getByText('26년 1월 1일')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeHidden();
+  await expect(page.getByText('내일의 개운 법')).toBeVisible();
   const result = await page.evaluate(() => ({
     calls: JSON.parse(sessionStorage.getItem('test-api-calls') ?? '[]') as string[],
     record: JSON.parse(sessionStorage.getItem('test-record') ?? 'null'),
@@ -288,6 +304,9 @@ test('인증된 미션 기록과 돌 쌓기를 실제 API 계약 순서로 호�
   expect(result.record).toEqual({ record: '오늘 실천했어요' });
   expect(result.calls).toContain('GET /daily-missions/today');
   expect(result.calls.indexOf('POST /daily-missions/5/complete')).toBeLessThan(
+    result.calls.indexOf('POST /stones/2/stack'),
+  );
+  expect(result.calls.indexOf('GET /stones/2')).toBeGreaterThan(
     result.calls.indexOf('POST /stones/2/stack'),
   );
 });
@@ -353,7 +372,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   const x = stone.x + stone.width / 2;
   const y = stone.y + stone.height / 2;
   const targetX = tower.x + tower.width / 2;
-  const targetY = tower.y - stone.height / 2 + 12;
+  const targetY = tower.y - stone.height / 2 + 11;
   const arrow = page.getByText('↑', { exact: true });
   const hint = page.getByText('끌어 올리기', { exact: true });
   const arrowBefore = await arrow.boundingBox();

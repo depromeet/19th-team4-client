@@ -1,0 +1,30 @@
+.record {
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(100%, max(322px, 100% - 32px));
+  max-height: calc(100% - 2 * var(--record-top));
+  padding: 24px 24px 42px;
+}
+
+/* 딤 뒤의 돌이 꼬리에만 선명하게 비치지 않도록 하나의 블러 배경을 잘라 쓴다. */
+.surface {
+  --solid: linear-gradient(#000 0 0);
+  --corner: radial-gradient(circle, #000 23.5px, transparent 24px);
+  --tail: conic-gradient(from -29deg at 50% calc(100% + 6px), #000 58deg, transparent 58deg);
+  --tip: radial-gradient(circle, #000 3.5px, transparent 4px);
+
+  /* 소수점 좌표에서 경계선이 생기지 않도록 꼬리를 몸통에 1px 겹친다. */
+  mask:
+    var(--solid) top / 100% calc(100% - 42px) no-repeat,
+    var(--solid) center top / calc(100% - 48px) calc(100% - 18px) no-repeat,
+    var(--corner) left bottom 18px / 48px 48px no-repeat,
+    var(--corner) right bottom 18px / 48px 48px no-repeat,
+    var(--tail) center bottom 3px / 28px 16px no-repeat,
+    var(--tip) center bottom 1px / 8px 8px no-repeat;
+}
+
+@media (max-height: 500px) {
+  .record {
+    padding: 12px 16px 30px;
+  }
+}

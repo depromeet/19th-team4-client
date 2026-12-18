@@ -1,7 +1,11 @@
 import { animate, m, useDragControls, useMotionValue, type Transition } from 'motion/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { isWithinLandingRange, LANDING_RADIUS } from '@/features/stone/utils/landing';
-import { Stone } from '@/shared/components/ui/stone';
+import {
+  isWithinLandingRange,
+  LANDING_RADIUS,
+  STONE_OVERLAP,
+} from '@/features/stone/utils/landing';
+import { TowerStone } from '@/features/stone/components/tower-stone';
 import { Toast } from '@/shared/components/ui/toast';
 
 type Props = {
@@ -91,7 +95,7 @@ export function StoneStackingControls({
               ? topStone.left + topStone.width / 2
               : tower.left + tower.width / 2;
             const targetY = topStone
-              ? topStone.top - stone.height / 2 + 12
+              ? topStone.top - stone.height / 2 + STONE_OVERLAP
               : tower.top - stone.height / 2;
             landingTarget.current = {
               x: targetX - (stone.left + stone.width / 2),
@@ -131,11 +135,8 @@ export function StoneStackingControls({
         }}
         className="absolute bottom-[63px] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center"
       >
-        <div
-          ref={stoneRef}
-          className="pointer-events-none w-[124px] drop-shadow-[0_0_20px_rgba(87,216,255,0.55)]"
-        >
-          <Stone variant="mission" />
+        <div ref={stoneRef} className="pointer-events-none">
+          <TowerStone />
         </div>
       </m.button>
       {stackError && (

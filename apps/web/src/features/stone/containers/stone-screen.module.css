@@ -1,0 +1,48 @@
+.screen {
+  --tower-bottom: max(24px, var(--half-height, 50dvh) - 283px - env(safe-area-inset-bottom));
+  --record-top: 82px;
+}
+
+/* 홀수 높이에서도 돌탑 기준선을 정수 픽셀에 맞춘다. */
+@supports (height: round(50dvh, 1px)) {
+  .screen {
+    --half-height: round(50dvh, 1px);
+  }
+}
+
+.towerContent {
+  padding-top: calc(228px + clamp(12px, 50dvh - 335px, 102px));
+  padding-bottom: var(--tower-bottom);
+}
+
+@media (max-height: 640px) {
+  .towerContent {
+    padding-top: 232px;
+  }
+}
+
+@media (max-height: 500px) {
+  .screen {
+    --tower-bottom: 16px;
+    --record-top: 64px;
+  }
+}
+
+.background {
+  position: absolute;
+  inset: calc(-1 * env(safe-area-inset-top)) -24px calc(-1 * env(safe-area-inset-bottom));
+  z-index: -20;
+  background: var(--color-background-normal) url('/images/bloom/calm.svg') center / cover no-repeat;
+  pointer-events: none;
+}
+
+.shadow {
+  position: absolute;
+  bottom: -10px;
+  width: 254px;
+  height: 14px;
+  border-radius: 50%;
+  pointer-events: none;
+  background-color: var(--color-background-dim);
+  filter: blur(4px);
+}

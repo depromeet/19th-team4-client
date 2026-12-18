@@ -1,0 +1,80 @@
+import type { Mission } from '@moun/api/server';
+
+import { cn } from '@/shared/utils/cn';
+
+import styles from './stone-record.module.css';
+
+const recordDate = new Intl.DateTimeFormat('ko-KR', {
+  year: '2-digit',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+type StoneRecordProps = {
+  detail: Mission | undefined;
+  pending: boolean;
+  onRetry: () => void;
+};
+
+export function StoneRecord({ detail, pending, onRetry }: StoneRecordProps) {
+  const record = detail?.record?.trim();
+
+  return (
+    <section
+      id="stone-record"
+      aria-label="돌 기록"
+      aria-live="polite"
+      className={cn(
+        styles.record,
+        'absolute left-1/2 z-60 flex -translate-x-1/2 flex-col text-body-md',
+        record ? 'h-[436px]' : '[@media(min-height:501px)]:min-h-[155px]',
+      )}
+    >
+      <div
+        aria-hidden
+        className={cn(
+          styles.surface,
+          'absolute inset-0 rounded-t-3xl bg-surface-card backdrop-blur-[25px]',
+          record && '-top-0.5',
+        )}
+      />
+      <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-3 overflow-y-auto overscroll-contain [@media(max-height:500px)]:gap-1">
+        {pending ? (
+          <p role="status">기록을 불러오고 있어요</p>
+        ) : !detail ? (
+          <div role="alert">
+            기록을 불러오지 못했어요
+            <button type="button" className="ml-3 min-h-11 underline" onClick={onRetry}>
+              다시 시도
+            </button>
+          </div>
+        ) : (
+          <RecordContent detail={detail} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function RecordContent({ detail }: { detail: Mission }) {
+  return (
+    <>
+      <div className="min-h-5 overflow-y-auto overscroll-contain">
+        <time className="text-label-assistive" dateTime={detail.date}>
+          {recordDate.format(new Date(detail.date))}
+        </time>
+        {detail.record?.trim() && (
+          <p className="mt-3 text-body-lg leading-[25px] whitespace-pre-wrap [@media(max-height:500px)]:mt-1">
+            {detail.record}
+          </p>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5 rounded-12 bg-background-dim px-4 py-[18px] min-[402px]:pr-[39px] [@media(max-height:500px)]:py-2">
+        <span className="shrink-0 text-label-alternative">개운법</span>
+        <span aria-hidden className="h-3.5 w-px shrink-0 bg-label-alternative" />
+        <p>{detail.name}</p>
+      </div>
+    </>
+  );
+}
