@@ -4,14 +4,18 @@ import { Icon } from './icon';
 
 export type LoadingStepState = 'done' | 'progress' | 'waiting' | 'failed';
 
+/** 라이트 Figma(1164:7648)는 진행 문구를 80% 글자색으로 쓴다. */
 export function LoadingStep({ label, state }: { label: string; state: LoadingStepState }) {
   return (
     <li
       aria-current={state === 'progress' ? 'step' : undefined}
       className={cn(
         'flex min-h-11 items-center gap-3 py-[11px] text-body-lg',
-        state === 'waiting' && 'text-label-disabled',
-        state === 'failed' && 'text-status-negative',
+        state === 'waiting'
+          ? 'text-label-disabled'
+          : state === 'failed'
+            ? 'text-status-negative'
+            : 'text-label-normal not-dark:text-label-normal/80',
       )}
     >
       {state === 'done' && (

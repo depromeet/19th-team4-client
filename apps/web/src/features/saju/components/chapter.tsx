@@ -1,24 +1,32 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
-type ChapterProps = {
-  id: string;
-  /** 상단에 고정되는 장 이름 (예: 지난 한 해) */
-  label: string;
+type ChapterPageProps = {
+  id?: string;
+  /** 페이지 맨 위의 장 이름 (예: 지난 한 해). Figma 에서 이름이 없는 페이지도 있다. */
+  label?: string;
+  /** 이 페이지에서는 소원 빌러 가기 바를 숨긴다. (Ch5) */
+  hideBar?: boolean;
   children: ReactNode;
 };
 
-export function Chapter({ id, label, children }: ChapterProps) {
+/** 결과의 한 페이지. 장마다 두 페이지씩 화면 한 장 높이로 이어진다. (Figma 360:2761) */
+export function ChapterPage({ id, label, hideBar, children }: ChapterPageProps) {
+  const labelId = useId();
   return (
-    <section id={id} data-section aria-labelledby={`${id}-label`}>
-      <h2
-        id={`${id}-label`}
-        className="sticky top-0 z-10 -mx-6 bg-common-black/55 px-6 pt-[calc(env(safe-area-inset-top)+1rem)] pb-2.5 text-body-sm text-label-alternative backdrop-blur-[24px]"
-      >
-        {label}
-      </h2>
-      <div className="flex flex-col gap-5 pt-6 pb-36">{children}</div>
+    <section
+      id={id}
+      data-section={hideBar ? 'hide-bar' : ''}
+      aria-labelledby={label && labelId}
+      className="flex min-h-screen-safe flex-col gap-5 pt-22 pb-36"
+    >
+      {label && (
+        <h2 id={labelId} className="text-body-sm text-label-alternative">
+          {label}
+        </h2>
+      )}
+      {children}
     </section>
   );
 }

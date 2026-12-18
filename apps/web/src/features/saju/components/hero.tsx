@@ -1,37 +1,42 @@
-import type { CalculationResult, GemResult } from '@moun/api/server';
+import type {
+  CalculationResult,
+  GemResult,
+  SajuAnalysisRequestConcernCategory,
+} from '@moun/api/server';
 import * as m from 'motion/react-m';
-import Image from 'next/image';
 
-import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Card } from '@/shared/components/ui/card';
 import { Stone } from '@/shared/components/ui/stone';
-import { IconLink } from '@/shared/components/ui/icon-button';
 import { ELEMENT_NAME } from '@/shared/utils/element';
 import { riseIn } from '@/shared/utils/motion';
 
 import { monthPeriod } from '../utils/month-period';
+import { bestPeriodLabel } from '../utils/topic';
 import chevronsDown from '../assets/chevrons-down.svg';
 
 type HeroProps = {
   name?: string;
   gem?: GemResult | null;
   calculation: CalculationResult;
+  concernCategory?: SajuAnalysisRequestConcernCategory;
   firstChapterId: string;
 };
 
-export function Hero({ name, gem, calculation, firstChapterId }: HeroProps) {
+export function Hero({ name, gem, calculation, concernCategory, firstChapterId }: HeroProps) {
   const { targetYear, lackingElement } = calculation;
   const tiles = [
     { label: `${targetYear.year}년 흐름 점수`, value: `${targetYear.flowScore}점` },
     { label: '가장 좋은 달', value: `${targetYear.bestMonth}월` },
-    { label: '가장 좋은 시기', value: monthPeriod(targetYear.bestPeriod) },
+    {
+      label: concernCategory ? bestPeriodLabel(concernCategory) : '가장 좋은 시기',
+      value: monthPeriod(targetYear.bestPeriod),
+    },
     { label: '비어 있는 기운', value: ELEMENT_NAME[lackingElement] },
   ];
 
   return (
-    // 아래는 늘 떠 있는 소원 빌러 가기 바에 가리지 않게 비워 둔다.
-    <div className="flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pb-24">
-      <ScreenHeader right={<IconLink icon="close" href="/" aria-label="결과 닫기" />} />
+    // 위는 고정된 Top Bar 자리다.
+    <div data-section="hide-bar" className="flex min-h-screen-safe flex-col pt-13.5 pb-7">
       <div className="flex flex-col items-center gap-6">
         <m.div {...riseIn(0)}>
           <Stone type="gemLarge" className="w-[171px]" />
@@ -67,12 +72,13 @@ export function Hero({ name, gem, calculation, firstChapterId }: HeroProps) {
       >
         내려서 하나씩 확인해 보세요
         {/* 계속 움직이지 않게 몇 번만 튀고 멈춘다 */}
+        {/* 화살표 색은 테마의 제목색을 따른다 (SVG 는 모양만 쓴다). */}
         <m.span
           animate={{ y: [0, 8, 0] }}
           transition={{ duration: 0.9, ease: 'easeInOut', repeat: 2, repeatDelay: 0.4, delay: 1.2 }}
-        >
-          <Image src={chevronsDown} alt="" width={24} height={36} />
-        </m.span>
+          className="h-9 w-6 bg-label-strong"
+          style={{ mask: `url(${chevronsDown.src}) center / contain no-repeat` }}
+        />
       </m.a>
     </div>
   );

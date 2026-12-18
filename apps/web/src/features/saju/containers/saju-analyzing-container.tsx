@@ -11,8 +11,9 @@ import { useRouter } from 'next/navigation';
 import { useQueryState } from 'nuqs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { errorMessage } from '@/shared/components/client-boundary';
-import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
+import { ConfirmDialog } from '@/shared/components/confirm-dialog';
+import { STATE_PRESETS, StateMessage, StateMessageButton } from '@/shared/components/state-message';
+import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { AnalyzingSteps } from '../components/analyzing-steps';
@@ -41,8 +42,13 @@ function AnalysisAttempt() {
   const [requestKey] = useState(() => readFlowDraft().requestKey ?? crypto.randomUUID());
   const submitted = useFlowDraft((draft) => draft.requestKey === requestKey && draft.submitted);
   const [timedOut, setTimedOut] = useState(false);
-  /** 이번 시도의 요청 시각. 20초 지연은 여기서부터 재고, null이면 아직 보내지 않은 것이다. */
+  const online = useOnlineStatus();
+  // 연결이 끊겼던 사실은 [다시 시도]를 누를 때까지 남긴다. (Figma 360:4234)
+  const [offline, setOffline] = useState(false);
+  if (!online && !offline) setOffline(true);
+  // startedAt은 요청을 보낸 시각으로 시도를 구분한다(null이면 아직 보내지 않음). waitFrom은 20초 지연을 재는 시작 시각이다.
   const startedAt = useRef<number>(null);
+  const waitFrom = useRef<number>(null);
   const {
     mutate,
     error: requestError,
@@ -61,7 +67,7 @@ function AnalysisAttempt() {
 
   const start = useCallback(() => {
     if (!profile || !concernCategory) return;
-    startedAt.current = Date.now();
+    startedAt.current = waitFrom.current = Date.now();
     setTimedOut(false);
     // 지난 시도의 조회가 늦게 FAILED 를 돌려주면 새 시도까지 실패로 보이므로 먼저 끊는다.
     void queryClient.cancelQueries({
@@ -76,7 +82,7 @@ function AnalysisAttempt() {
     if (!submitted && startedAt.current === null) start();
   }, [submitted, start]);
 
-  const { data, error, refetch } = useGetSajuAnalysis(requestKey, {
+  const { data, error, isFetching, refetch } = useGetSajuAnalysis(requestKey, {
     query: {
       enabled: Boolean(submitted) && !isPending,
       refetchInterval: (query) =>
@@ -86,32 +92,36 @@ function AnalysisAttempt() {
           : false,
     },
   });
-  // 다시 요청하는 동안에는 지난 조회 오류를 보지 않는다.
-  const queryError = isPending ? null : error;
+  // 다시 요청하거나 조회하는 동안에는 지난 조회 오류를 보지 않는다.
+  const queryError = isPending || isFetching ? null : error;
   const status = data?.data?.status;
   const completed = status === 'COMPLETED';
+  // 같은 키로 다시 요청하면 접수 전까지는 지난 FAILED 캐시를 보지 않는다.
+  const failed = Boolean(requestError) || (Boolean(submitted) && status === 'FAILED' && !isPending);
 
   const waiting =
+    online &&
     !timedOut &&
-    !requestError &&
+    !failed &&
     !queryError &&
-    (isPending || (Boolean(submitted) && !completed && status !== 'FAILED'));
+    (isPending || (Boolean(submitted) && !completed));
   useEffect(() => {
     if (!waiting) return;
     // 이미 보낸 요청을 이어서 기다리면(새로고침 등) 지금부터 잰다.
-    startedAt.current ??= Date.now();
-    const remainMs = Math.max(0, MAX_WAIT_MS - (Date.now() - startedAt.current));
+    waitFrom.current ??= Date.now();
+    const remainMs = Math.max(0, MAX_WAIT_MS - (Date.now() - waitFrom.current));
     const timer = setTimeout(() => setTimedOut(true), remainMs);
     return () => clearTimeout(timer);
   }, [waiting]);
 
   const name = profile?.name;
   const steps = analysisSteps(concernCategory, new Date().getFullYear() + 1);
-  const progress = useAnalysisProgress(steps.length, completed);
+  const progress = useAnalysisProgress(steps.length, completed, failed);
 
   useEffect(() => {
     if (progress.finished && completed) router.replace('/saju/result');
   }, [completed, progress.finished, router]);
+  const backToInput = () => router.replace('/onboarding?step=concern');
 
   if (!submitted && (!profile || !concernCategory)) {
     return (
@@ -127,26 +137,28 @@ function AnalysisAttempt() {
     );
   }
 
-  if (requestError) {
-    return <Failure description={errorMessage(requestError)} action="다시 읽기" onAction={start} />;
-  }
-  if (status === 'FAILED' && !isPending) {
-    return <Failure description="처음부터 다시 읽어 볼게요." action="다시 읽기" onAction={start} />;
-  }
-  if (queryError || timedOut) {
+  // Figma 06의 B 지연(조회 오류 포함)과 C 오프라인은 원석 없이 State View만 보여 준다.
+  // [다시 시도]: 조회 오류면 다시 조회하고, 오프라인에서 멈췄던 요청은 이어서 기다리고, 그 밖에는 같은 키로 다시 보낸다.
+  if (timedOut || offline || queryError) {
     return (
-      <Failure
-        title={timedOut ? '생각보다 오래 걸리고 있어요' : undefined}
-        description={timedOut ? '잠시 후 다시 확인해 주세요.' : errorMessage(queryError)}
-        action="다시 확인"
-        onAction={() => {
-          if (profile && concernCategory) start();
-          else {
-            startedAt.current = Date.now();
-            setTimedOut(false);
-            void refetch();
-          }
-        }}
+      <StateMessage
+        role="alert"
+        {...STATE_PRESETS[offline ? 'network' : 'timeout']}
+        action={
+          <StateMessageButton
+            disabled={!online}
+            onClick={() => {
+              setOffline(false);
+              if ((!isPending || !offline) && !queryError && profile && concernCategory)
+                return start();
+              waitFrom.current = Date.now();
+              setTimedOut(false);
+              if (!isPending) void refetch();
+            }}
+          >
+            다시 시도
+          </StateMessageButton>
+        }
       />
     );
   }
@@ -156,25 +168,25 @@ function AnalysisAttempt() {
       <AnalyzingTitle>
         {name ? `${name}님의 돌을\n읽고 있어요` : '돌을\n읽고 있어요'}
       </AnalyzingTitle>
-      <AnalyzingSteps steps={steps} completed={progress.completed} />
+      <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />
       <p aria-live="polite" className="sr-only">
-        {progress.finished
-          ? '분석이 끝났어요. 결과로 이동해요.'
-          : `${steps[progress.completed]} 중`}
+        {!failed &&
+          (progress.finished
+            ? '분석이 끝났어요. 결과로 이동해요.'
+            : `${steps[progress.completed]} 중`)}
       </p>
+      {/* Figma 06 A 분석 단계 실패: [확인]을 누르면 입력값을 그대로 둔 채 마지막 입력 화면으로 돌아간다. */}
+      <ConfirmDialog
+        alert
+        open={failed}
+        onClose={backToInput}
+        title="분석에 실패했어요"
+        description={'입력한 정보는 그대로 남아 있어요.\n잠시 후 다시 시도해주세요.'}
+        confirmLabel="확인"
+        onConfirm={backToInput}
+        pending={false}
+        error={null}
+      />
     </>
-  );
-}
-
-type FailureProps = { title?: string; description: string; action: string; onAction: () => void };
-
-function Failure({ title = '돌을 읽지 못했어요', description, action, onAction }: FailureProps) {
-  return (
-    <StateMessage
-      role="alert"
-      title={title}
-      description={description}
-      action={<StateMessageButton onClick={onAction}>{action}</StateMessageButton>}
-    />
   );
 }

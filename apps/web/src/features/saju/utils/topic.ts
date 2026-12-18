@@ -17,12 +17,12 @@ export function concernCategoryFromSlug(slug: TopicSlug | null) {
   return slug ? CONCERN_CATEGORIES[slug] : null;
 }
 
-/** 분석 로딩 마지막 단계에서 먼저 살펴볼 운 */
-const CONCERN_LABEL: Record<SajuAnalysisRequestConcernCategory, string> = {
+/** 분야별 운 이름 (분석 로딩 마지막 단계, 결과 Ch4 장 이름) */
+export const CONCERN_LABEL: Record<SajuAnalysisRequestConcernCategory, string> = {
   LOVE: '연애운',
   CAREER: '취업운',
   WEALTH: '재물운',
-  STUDY: '학업운',
+  STUDY: '시험운',
   HEALTH: '건강운',
   RELATIONSHIP: '관계운',
 };
@@ -37,4 +37,11 @@ export function analysisSteps(
     `${nextYear}년 흐름 그리기`,
     concernCategory ? `${CONCERN_LABEL[concernCategory]} 먼저 살펴보기` : '올해 운 먼저 살펴보기',
   ];
+}
+
+/** 결과 Hero 세 번째 타일 라벨 (Figma 콘텐츠 수정본 358:1952 등 분야별) */
+export function bestPeriodLabel(concernCategory: SajuAnalysisRequestConcernCategory) {
+  return concernCategory === 'HEALTH'
+    ? '회복이 시작되는 때'
+    : `${CONCERN_LABEL[concernCategory]}이 열리는 때`;
 }
