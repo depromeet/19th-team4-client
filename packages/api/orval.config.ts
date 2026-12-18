@@ -1,6 +1,7 @@
-import { defineConfig } from 'orval';
+import { defineConfig, type OpenApiDocument } from 'orval';
 
-import { writeProxyRoutes } from './orval-proxy-routes';
+import serverSpec from './openapi.server.json';
+import { publicOperations, writeProxyRoutes } from './orval-proxy-routes';
 import transformServer from './orval-server-transformer';
 
 // 응답 지연은 실제 네트워크처럼 보이도록 400–600ms 사이에서 흔든다.
@@ -41,27 +42,24 @@ export default defineConfig({
     },
     hooks,
   },
-  server: {
-    input: {
-      target: './openapi.server.json',
-      override: {
-        transformer: async (spec) => {
-          const server = await transformServer(spec);
-          await writeProxyRoutes(server);
-          return server;
+  server: async () => {
+    const server = await transformServer(structuredClone(serverSpec) as OpenApiDocument);
+    await writeProxyRoutes(server);
+
+    return {
+      input: { target: server },
+      output: {
+        target: './src/server/__generated__/endpoints.ts',
+        schemas: './src/server/__generated__/model',
+        ...output,
+        override: {
+          ...override,
+          mutator: { path: './src/http.ts', name: 'serverHttp' },
+          operations: publicOperations(server),
+          query: { ...override.query, version: 5 },
         },
       },
-    },
-    output: {
-      target: './src/server/__generated__/endpoints.ts',
-      schemas: './src/server/__generated__/model',
-      ...output,
-      override: {
-        ...override,
-        mutator: { path: './src/http.ts', name: 'serverHttp' },
-        query: { ...override.query, version: 5 },
-      },
-    },
-    hooks,
+      hooks,
+    };
   },
 });
