@@ -85,13 +85,24 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
   await stone(6).click();
   await expect.element(bubble.getByText('집 앞을 걸었다.')).toBeInTheDocument();
   const record = bubble.element();
-  expect(record.getBoundingClientRect().width).toBe(322);
+  expect(record.getBoundingClientRect().width).toBeLessThan(322);
+  expect(getComputedStyle(record).transformOrigin).toBe('161px 436px');
   checkTower();
   await expect.poll(checkTower).toBeCloseTo(240, 1);
+  await expect.poll(() => record.getBoundingClientRect().width).toBe(322);
   expect(stone(6).element().getBoundingClientRect().top).toBeCloseTo(initial[1]!.top, 1);
   expect(record.getBoundingClientRect().bottom).toBe(596);
   await userEvent.keyboard('{Escape}');
   checkTower();
+  await expect
+    .poll(
+      () => {
+        const width = record.getBoundingClientRect().width;
+        return width > 0 && width < 322;
+      },
+      { interval: 16 },
+    )
+    .toBe(true);
   await expect.poll(checkTower).toBeCloseTo(0, 1);
 });
 
@@ -110,6 +121,29 @@ it('돌탑 진입 중 기록을 열어도 이동이 끝나면 말풍선과 돌 �
   await expect.poll(() => tower.getBoundingClientRect().bottom).toBe(720);
   const gap = trigger.getBoundingClientRect().top - bubble.element().getBoundingClientRect().bottom;
   expect(gap).toBeCloseTo(25, 1);
+});
+
+it('말풍선이 닫히는 중 다른 돌을 열면 새 버튼은 새 말풍선만 가리킨다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ data: { date: '2026-12-07', name: '산책하기' } })),
+  );
+  await renderTower();
+  const next = stone(5).element() as HTMLButtonElement;
+  await stone(6).click();
+  const previous = bubble.element();
+  await expect.poll(() => previous.getBoundingClientRect().width).toBe(322);
+
+  await userEvent.keyboard('{Escape}');
+  next.click();
+  await expect.poll(() => next.getAttribute('aria-controls'), { interval: 10 }).toBeTruthy();
+  const current = document.getElementById(next.getAttribute('aria-controls')!);
+  expect(previous.isConnected).toBe(true);
+  expect(previous.hasAttribute('inert')).toBe(true);
+  expect(current).not.toBe(previous);
+  expect(current?.getAttribute('aria-label')).toBe('돌 기록');
+  expect(current?.hasAttribute('inert')).toBe(false);
+  await expect.poll(() => previous.isConnected).toBe(false);
 });
 
 it('돌마다 이미지 비율이 달라도 첫 미션돌 하단과 선택한 돌 위 말풍선 간격을 유지한다', async () => {

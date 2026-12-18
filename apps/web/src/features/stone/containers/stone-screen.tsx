@@ -2,6 +2,7 @@
 
 import {
   animate,
+  AnimatePresence,
   domMax,
   LazyMotion,
   m,
@@ -96,6 +97,7 @@ export function StoneScreen({
   const stackedStones = page === 'home' ? home?.stackedStones : undefined;
   const { screenRef, selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
   const recordOpen = Boolean(selected);
+  const recordId = selected && `stone-record-${selected.id}`;
 
   function startMissionStacking() {
     if (onMissionRequested) onMissionRequested(home?.dailyMission.id ?? null);
@@ -289,7 +291,7 @@ export function StoneScreen({
                             type="button"
                             aria-label={`${index + 1}번째 돌 기록`}
                             aria-expanded={active}
-                            aria-controls={active ? 'stone-record' : undefined}
+                            aria-controls={active ? recordId : undefined}
                             disabled={recordOpen && !active}
                             className="absolute inset-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-line-focus"
                             onClick={() => select(active ? null : stone.id)}
@@ -348,7 +350,11 @@ export function StoneScreen({
             onClick={() => select(null)}
           />
         )}
-        {selected && <StoneRecordContainer key={selected.id} id={selected.id} />}
+        <AnimatePresence>
+          {selected && recordId && (
+            <StoneRecordContainer key={selected.id} stoneId={selected.id} recordId={recordId} />
+          )}
+        </AnimatePresence>
       </main>
     </LazyMotion>
   );

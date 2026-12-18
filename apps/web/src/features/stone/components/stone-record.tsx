@@ -1,4 +1,5 @@
 import type { Mission } from '@moun/api/server';
+import type { ComponentPropsWithRef } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
@@ -11,18 +12,19 @@ const recordDate = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'UTC',
 });
 
-type StoneRecordProps = {
+type StoneRecordProps = Pick<ComponentPropsWithRef<'section'>, 'ref' | 'style' | 'inert'> & {
+  id: string;
   detail: Mission | undefined;
   pending: boolean;
   onRetry: () => void;
 };
 
-export function StoneRecord({ detail, pending, onRetry }: StoneRecordProps) {
+export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: StoneRecordProps) {
   const record = detail?.record?.trim();
 
   return (
     <section
-      id="stone-record"
+      {...sectionProps}
       aria-label="돌 기록"
       aria-live="polite"
       className={cn(
