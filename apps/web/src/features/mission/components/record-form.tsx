@@ -1,6 +1,7 @@
 import type { CompleteMissionRequest } from '@moun/api/server';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
+import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { FieldHelper } from '@/shared/components/ui/field';
 import { TextArea } from '@/shared/components/ui/text-area';
@@ -12,11 +13,12 @@ type RecordFormProps = {
   onSubmit: (data: CompleteMissionRequest) => void;
   pending: boolean;
   savingRecord: boolean;
-  error: string | null;
+  /** CTA 위에 띄울 Toast */
+  toast: ReactNode;
 };
 
 /** 15 실천 기록 (Figma `Text Area` + `Bottom CTA` Sub button). 50자를 넘기면 Error 로 알리고 기록할 수 없다. */
-export function RecordForm({ onSubmit, pending, savingRecord, error }: RecordFormProps) {
+export function RecordForm({ onSubmit, pending, savingRecord, toast }: RecordFormProps) {
   const titleId = useId();
   const helperId = useId();
   const [text, setText] = useState('');
@@ -48,19 +50,19 @@ export function RecordForm({ onSubmit, pending, savingRecord, error }: RecordFor
         />
         <FieldHelper
           id={helperId}
-          invalid={tooLong || !!error}
-          helper={tooLong ? `기록은 ${RECORD_MAX_LENGTH}자까지 쓸 수 있어요` : error}
+          invalid={tooLong}
+          helper={tooLong && `${RECORD_MAX_LENGTH}자까지 쓸 수 있어요`}
           counter={`${length}/${RECORD_MAX_LENGTH}`}
         />
       </div>
-      <div className="mt-auto flex flex-col gap-2 pt-8 pb-2">
+      <BottomActions overlay={toast}>
         <Button type="submit" disabled={!canSubmit} loading={savingRecord}>
           기록하고 행운돌 받기
         </Button>
         <Button variant="sub" disabled={pending} onClick={() => onSubmit({})}>
           기록 안하기
         </Button>
-      </div>
+      </BottomActions>
     </form>
   );
 }

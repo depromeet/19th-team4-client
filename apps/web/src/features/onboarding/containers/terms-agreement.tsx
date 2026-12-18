@@ -10,7 +10,7 @@ import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-fo
 import { AgreeRow } from '@/shared/components/ui/agree-row';
 import { Toast } from '@/shared/components/ui/toast';
 import { AGREEMENT_ITEMS, TOAST_MESSAGES } from '@/features/onboarding/constants';
-import { useToast } from '@/features/onboarding/hooks/use-toast';
+import { useToast } from '@/shared/hooks/use-toast';
 import type { AgreementId } from '@/features/onboarding/types';
 import { hasAgreedRequiredTerms } from '@/features/onboarding/utils/steps';
 
@@ -45,7 +45,7 @@ export function TermsAgreement() {
       await saveAgreements(agreements);
       router.push('/onboarding');
     } catch {
-      showToast(TOAST_MESSAGES.agreementSaveFailed);
+      showToast(TOAST_MESSAGES.agreementSaveFailed, 'error');
     } finally {
       setIsSaving(false);
     }

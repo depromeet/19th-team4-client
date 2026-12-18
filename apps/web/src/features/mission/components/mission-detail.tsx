@@ -12,8 +12,7 @@ export function MissionDetail({ mission }: { mission: DailyMissionResponse }) {
     <article className="flex flex-col gap-6 pt-3.5">
       <m.header {...riseIn(0)} className="flex flex-col gap-2">
         <p className="text-body-sm text-label-alternative">{missionCaption(mission)}</p>
-        <h1 className="text-headline font-bold whitespace-pre-line">{mission.name}</h1>
-        <p className="text-body-lg text-label-normal">{mission.description}</p>
+        <h1 className="text-headline whitespace-pre-line">{mission.name}</h1>
       </m.header>
 
       <m.div

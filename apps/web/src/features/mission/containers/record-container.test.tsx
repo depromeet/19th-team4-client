@@ -108,7 +108,9 @@ it('완료 요청이 실패하면 다시 보낼 수 있다', async () => {
     });
   });
   fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
-  expect(await screen.findByText('저장하지 못했어요.')).toBeInTheDocument();
+  expect(
+    await screen.findByText('미션 완료를 저장하지 못했어요. 다시 시도해주세요'),
+  ).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=101'));
 });

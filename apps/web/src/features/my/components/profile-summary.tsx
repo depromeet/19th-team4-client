@@ -11,7 +11,7 @@ export function ProfileSummary({
   const stats = [
     { label: '쌓은 돌', value: `${stackedStoneCount}개` },
     { label: '이룬 소원', value: `${fulfilledWishCount}개` },
-    { label: '최장 연속 기록', value: `${longestStreakDays}일` },
+    { label: '연속 기록', value: `${longestStreakDays}일` },
   ];
   return (
     <>
@@ -25,7 +25,7 @@ export function ProfileSummary({
                   {saju.gemstoneName}
                 </p>
               )}
-              <p className="text-body-sm text-label-alternative">{birthLine(saju)}</p>
+              <p className="text-body-sm font-normal text-label-alternative">{birthLine(saju)}</p>
             </div>
             <Link
               href="/my/profile"

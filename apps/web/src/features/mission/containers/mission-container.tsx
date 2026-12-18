@@ -15,6 +15,8 @@ import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { Button } from '@/shared/components/ui/button';
 import { IconButton } from '@/shared/components/ui/icon-button';
+import { Toast } from '@/shared/components/ui/toast';
+import { useToast } from '@/shared/hooks/use-toast';
 
 import { MissionDetail } from '../components/mission-detail';
 import { missionPath, requireMission, redrawNotice } from '../utils/mission';
@@ -28,6 +30,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
   const { data: response, queryKey } = useGetTodayMissionSuspense();
 
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
+  const { toast, showToast } = useToast();
 
   const redraw = useRedrawMission({
     mutation: {
@@ -64,7 +67,6 @@ export function MissionContainer({ params }: MissionContainerProps) {
   if (staleId) return null;
   const mission = requireMission(response.data, missionId);
   const completed = mission.status === 'COMPLETED';
-  const canRedraw = mission.remainingRedraws > 0 && !redraw.isPending;
 
   return (
     <>
@@ -73,9 +75,12 @@ export function MissionContainer({ params }: MissionContainerProps) {
           <IconButton
             icon="reroll"
             aria-label="미션 다시 뽑기"
-            disabled={!canRedraw}
+            disabled={redraw.isPending}
             aria-busy={redraw.isPending}
             onClick={() => {
+              // 다 쓴 뒤에도 눌리고, 언제 다시 생기는지 Toast 로 알린다.
+              if (mission.remainingRedraws === 0)
+                return showToast('다시 뽑기는 내일 오전 9시에 다시 생겨요', 'default');
               redraw.reset();
               setConfirmingRedraw(true);
             }}
@@ -86,17 +91,23 @@ export function MissionContainer({ params }: MissionContainerProps) {
 
       <MissionDetail mission={mission} />
 
-      <footer className="sticky bottom-0 -mx-6 mt-auto flex flex-col items-center gap-3 bg-linear-to-t from-common-black from-60% to-transparent px-6 pt-6 pb-2">
+      <footer className="sticky bottom-0 -mx-6 mt-auto flex flex-col gap-4 bg-linear-to-t from-common-black from-60% to-transparent px-6 pt-6 pb-2">
         {!completed && (
-          <p className="text-caption text-label-alternative">
+          <div className="relative text-center text-caption text-label-alternative">
             {redrawNotice(mission.remainingRedraws)}
-          </p>
+            {/* Toast 는 안내 문구를 덮고 CTA 위 20px 에 뜬다 (Figma 360:7961). */}
+            {toast && (
+              <div className="absolute inset-x-0 bottom-1 text-left">
+                <Toast variant={toast.variant}>{toast.message}</Toast>
+              </div>
+            )}
+          </div>
         )}
         <Button
           disabled={completed || redraw.isPending}
           onClick={() => router.push(`${missionPath(missionId)}/record`)}
         >
-          {completed ? '오늘의 실천을 마쳤어요' : '실천했어요'}
+          {completed ? '오늘의 실천을 마쳤어요' : '다음'}
         </Button>
       </footer>
 

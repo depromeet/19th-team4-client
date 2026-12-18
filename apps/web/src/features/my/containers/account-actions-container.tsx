@@ -43,7 +43,7 @@ export function AccountActionsContainer() {
   ] as const;
 
   return (
-    <div className="flex justify-center gap-3 pt-2 text-body-sm text-label-alternative">
+    <div className="flex justify-center gap-3 pt-2 text-body-sm font-normal text-label-alternative">
       {actions.map(({ kind, label, mutation, ...copy }, index) => (
         <Fragment key={kind}>
           {index > 0 && (
