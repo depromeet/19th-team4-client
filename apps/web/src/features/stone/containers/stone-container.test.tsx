@@ -163,7 +163,7 @@ it('로그인 토큰이 거절되면 임시 돌 화면 대신 로그인 만료�
   renderContainer();
   expect(await screen.findByText('로그인이 만료됐어요')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '로그인으로 이동' }));
-  expect(push).toHaveBeenCalledWith('/towers/new/notify');
+  expect(push).toHaveBeenCalledWith('/');
   expect(screen.queryByText('돌 화면 미리보기')).not.toBeInTheDocument();
 });
 
@@ -214,4 +214,31 @@ it('홈과 다른 미션의 응답은 배지에 사용하지 않는다', async (
     expect(client.getQueryState(['/daily-missions/today'])?.status).toBe('success'),
   );
   expect(screen.queryByText('미션 속성 FIRE')).not.toBeInTheDocument();
+});
+
+it('홈에서 활성 소원이 없을 때만 온보딩으로 이동한다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url.endsWith('/home')
+        ? Response.json({ code: 'WISH_NOT_FOUND' }, { status: 404 })
+        : Response.json({ data: {} }),
+    ),
+  );
+  renderContainer();
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/onboarding'));
+  expect(push).not.toHaveBeenCalled();
+});
+
+it.each([
+  [500, 'INTERNAL_ERROR'],
+  [404, 'MISSION_NOT_FOUND'],
+] as const)('홈 조회 오류 %s %s는 온보딩으로 보내지 않는다', async (status, code) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ code }, { status })),
+  );
+  const { client } = renderContainer();
+  await waitFor(() => expect(client.getQueryState(['/home'])?.status).toBe('error'));
+  expect(replace).not.toHaveBeenCalled();
 });

@@ -57,7 +57,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
           }
           description="다시 로그인한 뒤 이용해 주세요."
           action={
-            <StateMessageButton onClick={() => router.push('/towers/new/notify')}>
+            <StateMessageButton onClick={() => router.push('/')}>
               로그인으로 이동
             </StateMessageButton>
           }
@@ -66,7 +66,9 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
     }
     const missingWish =
       homeQuery.error instanceof ApiError && homeQuery.error.code === 'WISH_NOT_FOUND';
-    if (page === 'home' && !missingWish) {
+    if (page === 'home') {
+      if (missingWish)
+        return <HomeRedirect href="/onboarding" title="온보딩으로 이동하고 있어요" />;
       return (
         <StoneScreen
           page="home"
@@ -113,7 +115,12 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
     (stone) => stone.type === 'MISSION' && stone.status === 'RECEIVED',
   );
   if (page === 'home' && pendingStone) {
-    return <PendingStoneRedirect id={pendingStone.id} wishId={pendingStone.wishId} />;
+    return (
+      <HomeRedirect
+        href={`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}`}
+        title="받은 돌을 준비하고 있어요"
+      />
+    );
   }
 
   if (
@@ -181,10 +188,16 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   );
 }
 
-function PendingStoneRedirect({ id, wishId }: { id: number; wishId: number }) {
+function HomeRedirect({
+  href,
+  title,
+}: {
+  href: '/onboarding' | `/towers/${number}/lift?stone=${number}`;
+  title: string;
+}) {
   const router = useRouter();
   useEffect(() => {
-    router.replace(`/towers/${wishId}/lift?stone=${id}`);
-  }, [id, router, wishId]);
-  return <StateMessage title="받은 돌을 준비하고 있어요" />;
+    router.replace(href);
+  }, [href, router]);
+  return <StateMessage title={title} />;
 }

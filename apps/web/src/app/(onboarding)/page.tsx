@@ -1,5 +1,5 @@
-import { TermsAgreement } from '@/features/onboarding/containers/terms-agreement';
+import { Landing } from '@/features/auth/containers/landing';
 
-export default function TermsPage() {
-  return <TermsAgreement />;
+export default function LandingPage() {
+  return <Landing />;
 }

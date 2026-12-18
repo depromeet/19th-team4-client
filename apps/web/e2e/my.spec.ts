@@ -134,7 +134,7 @@ test.describe('마이페이지', () => {
 
     // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
-    await expect(page.getByRole('checkbox', { name: /전체 이용약관/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
     expect(await page.evaluate(() => sessionStorage.getItem('auth-tokens'))).toBeNull();
     expect(await page.evaluate(() => sessionStorage.getItem('onboarding-status'))).toBeNull();
@@ -150,7 +150,7 @@ test.describe('마이페이지', () => {
     expect((await request).url()).toMatch(/\/api\/v1\/me$/);
     // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
-    await expect(page.getByRole('checkbox', { name: /전체 이용약관/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();
   });
 
   test('아직 없는 하위 화면은 준비 중으로 안내하고, 목록에 없는 경로는 404 다', async ({

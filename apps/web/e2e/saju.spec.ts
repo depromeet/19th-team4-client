@@ -73,7 +73,7 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page.getByText('먼저 정보를 알려주세요')).toBeVisible();
     await expect(page.getByRole('link', { name: '정보 입력하러 가기' })).toHaveAttribute(
       'href',
-      '/',
+      '/terms',
     );
   });
 
