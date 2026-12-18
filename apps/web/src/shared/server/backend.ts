@@ -28,6 +28,8 @@ export const BFF_ERRORS = {
   INVALID_CONTENT_TYPE: { code: 'INVALID_CONTENT_TYPE', status: 415 },
   BACKEND_UNAVAILABLE: { code: 'BACKEND_UNAVAILABLE', status: 502 },
   REFRESH_FAILED: { code: 'REFRESH_FAILED', status: 502 },
+  INVALID_READING: { code: 'INVALID_READING', status: 400 },
+  KAKAO_NOT_CONFIGURED: { code: 'KAKAO_NOT_CONFIGURED', status: 500 },
 } as const satisfies Record<string, BffError>;
 
 export function apiError({ code, status }: BffError) {
