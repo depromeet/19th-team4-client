@@ -1,5 +1,8 @@
 import { defineConfig } from 'orval';
 
+import { writeProxyRoutes } from './orval-proxy-routes';
+import transformServer from './orval-server-transformer';
+
 // 응답 지연은 실제 네트워크처럼 보이도록 400–600ms 사이에서 흔든다.
 const MOCK_DELAY = () => 400 + Math.round(Math.random() * 200);
 
@@ -41,7 +44,13 @@ export default defineConfig({
   server: {
     input: {
       target: './openapi.server.json',
-      override: { transformer: './orval-server-transformer.ts' },
+      override: {
+        transformer: async (spec) => {
+          const server = await transformServer(spec);
+          await writeProxyRoutes(server);
+          return server;
+        },
+      },
     },
     output: {
       target: './src/server/__generated__/endpoints.ts',

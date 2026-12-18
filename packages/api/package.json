@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./proxy-routes": "./src/proxy/__generated__/routes.ts",
     "./server": "./src/server/index.ts",
     "./mocks/browser": {
       "types": "./src/mocks/browser.ts",
