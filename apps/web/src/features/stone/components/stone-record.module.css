@@ -1,8 +1,7 @@
 .record {
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: var(--record-bottom);
   width: min(100%, max(322px, 100% - 32px));
-  max-height: calc(100% - 2 * var(--record-top));
+  max-height: calc(100% - var(--record-bottom) - var(--record-top));
   padding: 24px 24px 42px;
 }
 

@@ -1,5 +1,9 @@
 .screen {
+  /* 874px에서 첫 미션돌 하단은 182px. 남는 높이는 위아래로 나눈다. */
   --tower-bottom: max(24px, var(--half-height, 50dvh) - 283px - env(safe-area-inset-bottom));
+  --mission-bottom: calc(var(--tower-bottom) + var(--mission-offset, 0px));
+  --record-gap: 25px;
+  --record-bottom: calc(var(--mission-bottom) + var(--selected-height, 0px) + var(--record-gap));
   --record-top: 82px;
 }
 
@@ -24,6 +28,7 @@
 @media (max-height: 500px) {
   .screen {
     --tower-bottom: 16px;
+    --record-gap: 12px;
     --record-top: 64px;
   }
 }
@@ -36,6 +41,26 @@
   pointer-events: none;
 }
 
+.stone,
+.shadow {
+  translate: 0 0;
+  z-index: 0;
+  transition:
+    translate 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    z-index 0s 300ms;
+}
+
+.slot[data-selected='true'] > .stone {
+  z-index: 55;
+  transition-delay: 0s;
+}
+
+/* 위치를 재는 슬롯은 고정하고, 선택한 돌만 딤 위로 올릴 수 있게 각각 이동한다. */
+.tower[data-open='true'] .stone,
+.tower[data-open='true'] .shadow {
+  translate: 0 var(--stone-shift, 0px);
+}
+
 .shadow {
   position: absolute;
   bottom: -10px;
@@ -45,4 +70,11 @@
   pointer-events: none;
   background-color: var(--color-background-dim);
   filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stone,
+  .shadow {
+    transition: none;
+  }
 }

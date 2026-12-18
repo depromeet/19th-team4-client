@@ -94,7 +94,7 @@ export function StoneScreen({
   const towerRef = useRef<HTMLDivElement>(null);
 
   const stackedStones = page === 'home' ? home?.stackedStones : undefined;
-  const { selected, select } = useStoneSelection(stackedStones);
+  const { screenRef, selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
   const recordOpen = Boolean(selected);
 
   function startMissionStacking() {
@@ -153,6 +153,7 @@ export function StoneScreen({
   return (
     <LazyMotion features={domMax}>
       <main
+        ref={screenRef}
         className={`${styles.screen} text-cream relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col`}
       >
         {screen === 'tower' && <div aria-hidden className={styles.background} />}
@@ -232,7 +233,8 @@ export function StoneScreen({
               )}
               <m.div
                 ref={towerRef}
-                className="relative flex shrink-0 flex-col-reverse items-center"
+                data-open={recordOpen}
+                className={`${styles.tower} relative flex shrink-0 flex-col-reverse items-center`}
                 initial={
                   screen === 'tower' && animateHeightInitially && !reducedMotion
                     ? { y: -24 }
@@ -248,7 +250,10 @@ export function StoneScreen({
                   return (
                     <div
                       key={stone?.id ?? index}
+                      className={styles.slot}
+                      data-mission={stone?.type === 'MISSION'}
                       style={{ marginBottom: index === 0 ? 0 : -STONE_OVERLAP }}
+                      data-selected={active}
                     >
                       <m.div
                         data-stone-graphic
@@ -270,7 +275,7 @@ export function StoneScreen({
                           )
                             setNewStoneLanded(true);
                         }}
-                        className="relative"
+                        className={`${styles.stone} relative`}
                       >
                         <div role="img" aria-label={`${index + 1}번째 돌`}>
                           <TowerStone
