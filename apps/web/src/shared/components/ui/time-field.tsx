@@ -31,6 +31,7 @@ export function TimeField({
       <TextField
         id={id}
         ref={inputRef}
+        className="gap-3 pr-4"
         inputMode="numeric"
         enterKeyHint="next"
         placeholder={unknown ? '--:--' : 'HH:MM'}

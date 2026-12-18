@@ -82,7 +82,7 @@ export function TermsAgreement() {
 
       <BottomActions overlay={toast && <Toast variant={toast.variant}>{toast.message}</Toast>}>
         <Button disabled={!canProceed} loading={isSaving} onClick={handleAgree}>
-          동의하기
+          다음
         </Button>
       </BottomActions>
     </div>

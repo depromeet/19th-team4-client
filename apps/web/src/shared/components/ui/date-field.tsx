@@ -38,6 +38,7 @@ export function DateField({
       <TextField
         id={id}
         ref={inputRef}
+        className="pr-2"
         inputMode="numeric"
         autoComplete="bday"
         enterKeyHint="next"
