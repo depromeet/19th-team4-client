@@ -47,7 +47,7 @@ export function TimeField({
         aria-invalid={invalid}
         aria-describedby={helper ? id + '-help' : undefined}
         trailing={
-          <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-body-sm text-label-alternative has-checked:text-label-strong motion-safe:transition-colors">
+          <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-0.5 text-body-md-strong text-label-alternative has-checked:text-label-strong motion-safe:transition-colors">
             <Check checked={unknown} onChange={(event) => onUnknownChange(event.target.checked)} />
             시간 모름
           </label>

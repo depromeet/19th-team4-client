@@ -1,4 +1,4 @@
-import { ClientBoundary } from '@/shared/components/client-boundary';
+import { ClientBoundary, ServerErrorState } from '@/shared/components/client-boundary';
 
 import { AnalyzingTitle, AnalyzingView } from '../components/analyzing-view';
 import { SajuAnalyzingContainer } from './saju-analyzing-container';
@@ -7,7 +7,10 @@ import { SajuAnalyzingContainer } from './saju-analyzing-container';
 export function SajuAnalyzingScreen() {
   return (
     <AnalyzingView>
-      <ClientBoundary fallback={<AnalyzingTitle>{'돌을\n읽고 있어요'}</AnalyzingTitle>}>
+      <ClientBoundary
+        fallback={<AnalyzingTitle>{'돌을\n읽고 있어요'}</AnalyzingTitle>}
+        errorFallback={ServerErrorState}
+      >
         <SajuAnalyzingContainer />
       </ClientBoundary>
     </AnalyzingView>

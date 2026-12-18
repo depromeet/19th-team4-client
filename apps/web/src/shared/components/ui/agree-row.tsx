@@ -24,7 +24,7 @@ export function AgreeRow({ label, all, detail, className, ...props }: AgreeRowPr
           'flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch has-disabled:cursor-not-allowed motion-safe:transition-colors',
           all
             ? 'text-body-lg text-label-strong'
-            : 'text-body-md text-label-alternative has-checked:text-label-normal',
+            : 'text-body-md text-label-alternative has-checked:text-label-strong',
         )}
       >
         <Check {...props} />

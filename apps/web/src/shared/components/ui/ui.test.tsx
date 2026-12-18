@@ -42,6 +42,7 @@ describe('TextField', () => {
     expect(screen.queryByRole('button', { name: '입력 내용 지우기' })).not.toBeInTheDocument();
 
     rerender(<TextField value="김하늘" onChange={() => {}} onClear={onClear} />);
+    screen.getByRole('textbox').focus();
     fireEvent.click(screen.getByRole('button', { name: '입력 내용 지우기' }));
     expect(onClear).toHaveBeenCalled();
   });

@@ -24,14 +24,14 @@ export function Skeleton({
       <div
         aria-hidden
         className={cn(
-          'flex h-30 flex-col justify-center gap-3 rounded-16 bg-background-card p-5',
+          'flex h-30 flex-col gap-3 rounded-16 bg-background-card p-5',
           'animate-pulse motion-reduce:animate-none',
           className,
         )}
       >
-        <div className="h-3 w-1/3 rounded-full bg-background-card-strong" />
-        <div className="h-3 w-4/5 rounded-full bg-background-card-strong" />
-        <div className="h-3 w-3/5 rounded-full bg-background-card-strong" />
+        <div className="h-3.5 w-30 max-w-full rounded-full bg-background-card-strong" />
+        <div className="h-3.5 w-65 max-w-full rounded-full bg-background-card-strong" />
+        <div className="h-3.5 w-50 max-w-full rounded-full bg-background-card-strong" />
       </div>
     );
   }
@@ -44,10 +44,10 @@ export function Skeleton({
         className,
       )}
     >
-      <div className="size-8 shrink-0 rounded-full bg-background-card-strong" />
+      <div className="size-9 shrink-0 rounded-full bg-background-card-strong" />
       <div className="w-full space-y-1.5">
-        <div className="h-2.5 w-1/5 rounded-full bg-background-card-strong" />
-        <div className="h-2.5 w-1/2 rounded-full bg-background-card-strong" />
+        <div className="h-3 w-15 max-w-full rounded-full bg-background-card-strong" />
+        <div className="h-3 w-42.5 max-w-full rounded-full bg-background-card-strong" />
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ export function ConfirmDialog({
     >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 bg-background-dim transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
-        <AlertDialog.Popup className="fixed top-1/2 left-1/2 flex w-[calc(100%-3rem)] max-w-80 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-20 bg-background-raised px-5 pt-7 pb-5 text-label-strong transition-[scale,opacity] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+        <AlertDialog.Popup className="fixed top-1/2 left-1/2 flex w-[calc(100%-3rem)] max-w-80.5 -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-20 bg-background-raised px-5 pt-7 pb-5 text-center text-label-strong transition-[scale,opacity] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
           <AlertDialog.Title className="text-title-md">{title}</AlertDialog.Title>
           <AlertDialog.Description className="text-body-md whitespace-pre-line text-label-alternative">
             {description}

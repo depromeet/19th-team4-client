@@ -4,7 +4,7 @@ import { cn } from '@/shared/utils/cn';
 
 type TextFieldProps = ComponentPropsWithRef<'input'> & {
   trailing?: ReactNode;
-  /** 넘기면 값이 있을 때 지우기 버튼을 보여준다 */
+  /** 넘기면 값이 있고 포커스나 오류 상태일 때 지우기 버튼을 보여준다 */
   onClear?: () => void;
   /** 지우기 버튼의 스크린 리더용 이름 */
   clearLabel?: string;
@@ -24,32 +24,34 @@ export function TextField({
   return (
     <div
       className={cn(
-        'flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-background-raised pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative motion-safe:transition-shadow',
+        'group/field flex h-14 w-full items-center gap-2 overflow-hidden rounded-16 bg-background-raised pr-3 pl-4 ring-inset focus-within:ring-[1.5px] focus-within:ring-line-focus has-aria-invalid:ring-[1.5px] has-aria-invalid:ring-status-negative motion-safe:transition-shadow',
         className,
       )}
     >
       <input
         value={value}
         disabled={disabled}
-        className="min-w-0 flex-1 bg-transparent text-title-sm text-label-strong caret-accent-normal outline-none placeholder:text-label-assistive disabled:cursor-not-allowed disabled:text-label-disabled"
+        className="min-w-0 flex-1 bg-transparent text-title-sm text-label-strong caret-accent-normal outline-none placeholder:text-label-assistive disabled:cursor-not-allowed disabled:text-label-disabled disabled:placeholder:text-label-disabled"
         {...props}
       />
       {showClear && (
         <button
           type="button"
           aria-label={clearLabel}
+          // 누르는 동안 입력창 포커스가 빠지면 버튼이 사라진다
+          onPointerDown={(event) => event.preventDefault()}
           onClick={(event) => {
             event.currentTarget.parentElement?.querySelector('input')?.focus();
             onClear();
           }}
-          className="-mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-background-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus motion-safe:transition-colors"
+          className="-mr-1 hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-full group-focus-within/field:flex group-has-aria-invalid/field:flex hover:bg-background-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus motion-safe:transition-colors"
         >
           <svg
             width="17"
             height="17"
             viewBox="0 0 18 18"
             aria-hidden
-            className="text-neutral-400/60"
+            className="text-button-pressed/60"
           >
             <circle cx="9" cy="9" r="9" fill="currentColor" />
             <path

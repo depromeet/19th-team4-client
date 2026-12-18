@@ -1,5 +1,10 @@
 import { ApiError } from '@moun/api';
-import { QueryClient, QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
@@ -11,6 +16,8 @@ function Data({ load }: { load: () => Promise<string> }) {
 }
 
 describe('ClientBoundary', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
   it('로딩 중에는 fallback, 실패하면 오류 안내, 다시 시도하면 데이터를 보여준다', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     let fail!: (error: unknown) => void;
@@ -54,6 +61,23 @@ describe('ClientBoundary', () => {
     );
 
     await page.getByRole('button', { name: '운세 다시 시도' }).click();
+    await expect.element(page.getByText('불러왔어요')).toBeVisible();
+  });
+
+  it('오프라인이면 로딩 대신 Network 상태를 보여주고, 연결되면 불러온다', async () => {
+    onlineManager.setOnline(false);
+    const client = new QueryClient();
+
+    await render(
+      <QueryClientProvider client={client}>
+        <ClientBoundary fallback={<p>불러오는 중</p>}>
+          <Data load={() => Promise.resolve('불러왔어요')} />
+        </ClientBoundary>
+      </QueryClientProvider>,
+    );
+
+    await expect.element(page.getByText('인터넷 연결이 끊겼어요')).toBeVisible();
+    onlineManager.setOnline(true);
     await expect.element(page.getByText('불러왔어요')).toBeVisible();
   });
 });

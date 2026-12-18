@@ -6,11 +6,11 @@ import { Icon } from './icon';
 
 export function InlineBanner({
   children,
-  variant = 'info',
+  variant = 'error',
   onClick,
 }: {
   children: ReactNode;
-  variant?: 'error' | 'info' | 'offline';
+  variant?: 'error' | 'offline';
   onClick?: () => void;
 }) {
   const Element = onClick ? 'button' : 'div';
@@ -24,12 +24,12 @@ export function InlineBanner({
         'flex min-h-[42px] w-full items-center gap-2 rounded-12 px-3.5 py-3 text-left text-body-sm',
         variant === 'error'
           ? 'bg-status-negative-bg text-status-negative'
-          : 'bg-background-card text-label-normal',
+          : 'bg-background-card text-label-strong',
         onClick && 'active:opacity-80 motion-safe:transition-opacity',
       )}
       onClick={onClick}
     >
-      {variant !== 'info' && <Icon name="exclamation-circle" size={18} className="shrink-0" />}
+      <Icon name="exclamation-circle" size={18} className="shrink-0" />
       <span>{children}</span>
     </Element>
   );

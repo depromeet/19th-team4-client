@@ -76,6 +76,9 @@
   --radius-16: 1rem;
   --radius-20: 1.25rem;
 
+  /* ── Blur: Figma background blur 20 (CSS 는 절반 값) */
+  --blur-glass: 10px;
+
   /* ── Typography (Pretendard): 크기, 행간, 자간, 굵기를 한 클래스로 */
   --text-display: 1.625rem;
   --text-display--line-height: 2.25rem;

@@ -329,7 +329,7 @@ export function StoneScreen({
                 behavior: reducedMotion ? 'auto' : 'smooth',
               })
             }
-            className="absolute right-0 bottom-8 z-40 backdrop-blur-[10px]"
+            className="absolute right-0 bottom-8 z-40"
             aria-label="돌탑 맨 위로 이동"
           />
         )}
@@ -338,7 +338,7 @@ export function StoneScreen({
           icon="stack"
           aria-label="돌탑 보기"
           onClick={() => setScreen('tower')}
-          className="absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] left-0 z-40 backdrop-blur-[10px]"
+          className="absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] left-0 z-40"
         />
         {stackedStones && (
           <button

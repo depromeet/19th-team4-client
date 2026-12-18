@@ -161,7 +161,7 @@ export function OnboardingFlow() {
         icon="back"
         aria-label="뒤로 가기"
         onClick={() => router.back()}
-        className="absolute top-1.5 -left-1 z-10 backdrop-blur-[10px]"
+        className="absolute top-1.5 -left-1 z-10"
       />
 
       <GemIllustration variant="entry" />

@@ -1,4 +1,4 @@
-import { ClientBoundary } from '@/shared/components/client-boundary';
+import { ClientBoundary, ServerErrorState } from '@/shared/components/client-boundary';
 import { ReportExitTransition } from '@/shared/components/wish-transition';
 
 import { SajuResultSkeleton } from '../components/saju-result-skeleton';
@@ -11,7 +11,7 @@ export function SajuResultScreen({ params }: { params: Promise<{ id: string }> }
     <ReportExitTransition>
       <main className="flex flex-1 flex-col">
         <WaterBackground />
-        <ClientBoundary fallback={<SajuResultSkeleton />}>
+        <ClientBoundary fallback={<SajuResultSkeleton />} errorFallback={ServerErrorState}>
           <SajuResultContainer params={params} />
         </ClientBoundary>
       </main>
