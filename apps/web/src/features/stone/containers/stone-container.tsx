@@ -15,7 +15,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { StoneScreen } from '@/features/stone/containers/stone-screen';
-import { getBackendAccessToken } from '@/shared/apis/backend-auth';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 import { useFlowDraft } from '@/shared/stores/flow-draft';
 
@@ -30,7 +29,6 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const [stackSucceeded, setStackSucceeded] = useState(false);
   const creatingWish = useCreateWish();
   const draftWish = useFlowDraft((draft) => draft.wish);
-  const tokenAvailable = Boolean(getBackendAccessToken());
   const homeQuery = useGetHome({ query: { retry: false } });
   const fortuneQuery = useGetTodayFortune({ query: { retry: false } });
   const fortune = {
@@ -48,12 +46,15 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       <StateMessage title="돌탑을 불러오고 있어요" />
     );
   if (homeQuery.isError || !homeQuery.data?.data) {
-    const unauthorized = homeQuery.error instanceof ApiError && homeQuery.error.status === 401;
-    if (unauthorized) {
+    if (homeQuery.error instanceof ApiError && homeQuery.error.status === 401) {
       return (
         <StateMessage
           role="alert"
-          title={tokenAvailable ? '로그인이 만료됐어요' : '로그인이 필요해요'}
+          title={
+            homeQuery.error.code === 'MISSING_ACCESS_TOKEN'
+              ? '로그인이 필요해요'
+              : '로그인이 만료됐어요'
+          }
           description="다시 로그인한 뒤 이용해 주세요."
           action={
             <StateMessageButton onClick={() => router.push('/towers/new/notify')}>

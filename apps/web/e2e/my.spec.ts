@@ -121,9 +121,14 @@ test.describe('마이페이지', () => {
     page,
   }) => {
     await page.goto('/my');
-    await page.evaluate(() =>
-      sessionStorage.setItem('flow-draft', JSON.stringify({ readingId: 'reading-1' })),
-    );
+    await page.evaluate(() => {
+      sessionStorage.setItem('flow-draft', JSON.stringify({ readingId: 'reading-1' }));
+      sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'test-token' }));
+      sessionStorage.setItem(
+        'onboarding-status',
+        JSON.stringify({ hasSajuProfile: true, hasActiveWish: false }),
+      );
+    });
     await page.getByRole('button', { name: '로그아웃' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: '로그아웃' }).click();
 
@@ -131,6 +136,8 @@ test.describe('마이페이지', () => {
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
     await expect(page.getByRole('checkbox', { name: /전체 이용약관/ })).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('auth-tokens'))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('onboarding-status'))).toBeNull();
     await page.goto('/my');
     await expect(page.getByText('로그인이 필요해요').first()).toBeVisible();
   });
