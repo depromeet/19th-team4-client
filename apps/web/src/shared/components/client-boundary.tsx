@@ -4,7 +4,7 @@ import { ApiError } from '@moun/api';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { catchError, type ErrorInfo } from 'next/error';
 import Link from 'next/link';
-import { type ReactNode, Suspense, use } from 'react';
+import { type ComponentType, type ReactNode, Suspense, use } from 'react';
 import { browser } from 'react-dom';
 
 import { apiReady } from '@/shared/apis/mocking';
@@ -44,10 +44,19 @@ export function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : '잠시 후 다시 시도해 주세요.';
 }
 
+type ErrorFallbackProps = { error: unknown; reset: () => void };
+
 const QueryErrorBoundary = catchError(function QueryErrorFallback(
-  { onRetry }: { onRetry: () => void },
+  {
+    onRetry,
+    errorFallback: ErrorFallback,
+  }: { onRetry: () => void; errorFallback?: ComponentType<ErrorFallbackProps> },
   { error, reset }: ErrorInfo,
 ) {
+  const retry = () => {
+    onRetry();
+    reset();
+  };
   // 세션이 없거나 만료되면 다시 시도해도 같으므로 처음으로 안내한다.
   if (error instanceof ApiError && error.status === 401) {
     return (
@@ -63,35 +72,29 @@ const QueryErrorBoundary = catchError(function QueryErrorFallback(
       />
     );
   }
+  if (ErrorFallback) return <ErrorFallback error={error} reset={retry} />;
   return (
     <StateMessage
       role="alert"
       title="불러오지 못했어요"
       description={errorMessage(error)}
-      action={
-        <StateMessageButton
-          onClick={() => {
-            onRetry();
-            reset();
-          }}
-        >
-          다시 시도
-        </StateMessageButton>
-      }
+      action={<StateMessageButton onClick={retry}>다시 시도</StateMessageButton>}
     />
   );
 });
 
 type ClientBoundaryProps = {
   fallback: ReactNode;
+  /** 화면 전용 실패 상태. 없으면 공통 오류 안내를 보여준다. (로그인 만료는 항상 공통 안내) */
+  errorFallback?: ComponentType<ErrorFallbackProps>;
   children: ReactNode;
 };
 
-export function ClientBoundary({ fallback, children }: ClientBoundaryProps) {
+export function ClientBoundary({ fallback, errorFallback, children }: ClientBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <QueryErrorBoundary onRetry={reset}>
+        <QueryErrorBoundary onRetry={reset} errorFallback={errorFallback}>
           <BrowserBoundary fallback={fallback}>
             <ApiReady>{children}</ApiReady>
           </BrowserBoundary>

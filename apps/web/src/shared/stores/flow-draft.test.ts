@@ -42,6 +42,15 @@ describe('flowDraft', () => {
     });
   });
 
+  it('다시 읽을 때 버려질 값은 쓸 때부터 버린다', () => {
+    updateFlowDraft({
+      requestKey: 'reading-1',
+      wish: { requestKey: 'reading-1', content: '가'.repeat(19), source: 'suggestion' },
+    });
+    expect(readFlowDraft()).toEqual({ requestKey: 'reading-1', wish: undefined });
+    expect(sessionStorage.getItem('flow-draft')).toBe('{"requestKey":"reading-1"}');
+  });
+
   it('저장소에 쓸 수 없어도 메모리 값으로 이어진다', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('QuotaExceededError');

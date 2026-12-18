@@ -34,4 +34,26 @@ describe('ClientBoundary', () => {
     await expect.element(page.getByText('불러왔어요')).toBeVisible();
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it('화면 전용 실패 상태가 있으면 그것을 보여주고, 다시 시도할 수 있다', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const load = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error('실패'))
+      .mockResolvedValueOnce('불러왔어요');
+
+    await render(
+      <QueryClientProvider client={client}>
+        <ClientBoundary
+          fallback={null}
+          errorFallback={({ reset }) => <button onClick={reset}>운세 다시 시도</button>}
+        >
+          <Data load={load} />
+        </ClientBoundary>
+      </QueryClientProvider>,
+    );
+
+    await page.getByRole('button', { name: '운세 다시 시도' }).click();
+    await expect.element(page.getByText('불러왔어요')).toBeVisible();
+  });
 });

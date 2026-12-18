@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { FINISH_STEP_MS, STEP_MS, useAnalysisProgress } from './use-analysis-progress';
+import { useAnalysisProgress } from './use-analysis-progress';
 
 describe('useAnalysisProgress', () => {
   // 단계가 넘어갈 때마다 다시 렌더링되어야 다음 타이머가 잡히므로 한 단계씩 흘린다.
@@ -16,19 +16,20 @@ describe('useAnalysisProgress', () => {
       initialProps: { done: false },
     });
 
-    tick(STEP_MS, 10);
+    tick(1_000, 10);
     expect(result.current).toEqual({ completed: 3, finished: false });
 
     rerender({ done: true });
-    tick(FINISH_STEP_MS);
+    tick(1_000);
     expect(result.current).toEqual({ completed: 4, finished: true });
   });
 
-  it('분석이 먼저 끝나도 단계마다 최소 시간을 보여준다', () => {
+  it('분석이 먼저 끝나도 단계마다 최소 1초를 보여준다', () => {
     const { result } = renderHook(() => useAnalysisProgress(4, true));
-    tick(FINISH_STEP_MS, 2);
-    expect(result.current.completed).toBe(2);
-    tick(FINISH_STEP_MS, 2);
-    expect(result.current.finished).toBe(true);
+    tick(999);
+    expect(result.current.completed).toBe(0);
+    tick(1);
+    tick(1_000, 3);
+    expect(result.current).toEqual({ completed: 4, finished: true });
   });
 });

@@ -22,7 +22,8 @@ import { analyzingSearchParams } from '../utils/search-params';
 import { analysisSteps, concernCategoryFromSlug } from '../utils/topic';
 
 const POLL_MS = 1_500;
-const MAX_WAIT_MS = 60_000;
+/** 요청을 보낸 뒤 이 시간이 지나도 결과가 없으면 지연 상태로 바꾼다 (Figma 06 B 상태) */
+const MAX_WAIT_MS = 20_000;
 
 // Activity가 보존한 시도는 뒤로/앞으로 갈 때만 이어서 사용한다.
 export function SajuAnalyzingContainer() {
@@ -40,14 +41,18 @@ function AnalysisAttempt() {
   const [requestKey] = useState(() => readFlowDraft().requestKey ?? crypto.randomUUID());
   const submitted = useFlowDraft((draft) => draft.requestKey === requestKey && draft.submitted);
   const [timedOut, setTimedOut] = useState(false);
-  const started = useRef(false);
+  /** 이번 시도의 요청 시각. 20초 지연은 여기서부터 재고, null이면 아직 보내지 않은 것이다. */
+  const startedAt = useRef<number>(null);
   const {
     mutate,
     error: requestError,
     isPending,
   } = useRequestSajuAnalysis({
     mutation: {
-      onSuccess: (response) => {
+      // 화면이 Activity 로 숨겨져 있어도 응답을 받도록 훅 옵션에 두고, 지난 시도의 늦은 응답은 버린다.
+      onMutate: () => startedAt.current,
+      onSuccess: (response, _variables, attemptStartedAt) => {
+        if (attemptStartedAt !== startedAt.current) return;
         if (readFlowDraft().requestKey === requestKey) updateFlowDraft({ submitted: true });
         queryClient.setQueryData(getGetSajuAnalysisQueryKey(requestKey), response);
       },
@@ -56,31 +61,49 @@ function AnalysisAttempt() {
 
   const start = useCallback(() => {
     if (!profile || !concernCategory) return;
-    started.current = true;
+    startedAt.current = Date.now();
     setTimedOut(false);
+    // 지난 시도의 조회가 늦게 FAILED 를 돌려주면 새 시도까지 실패로 보이므로 먼저 끊는다.
+    void queryClient.cancelQueries({
+      queryKey: getGetSajuAnalysisQueryKey(requestKey),
+      exact: true,
+    });
     updateFlowDraft({ requestKey, concernCategory });
     mutate({ data: { ...profile, requestKey, concernCategory } });
-  }, [concernCategory, mutate, profile, requestKey]);
+  }, [concernCategory, mutate, profile, queryClient, requestKey]);
 
   useEffect(() => {
-    if (!submitted && !started.current) start();
+    if (!submitted && startedAt.current === null) start();
   }, [submitted, start]);
 
   const { data, error, refetch } = useGetSajuAnalysis(requestKey, {
     query: {
       enabled: Boolean(submitted) && !isPending,
       refetchInterval: (query) =>
-        !timedOut && query.state.data?.data?.status === 'PENDING' ? POLL_MS : false,
+        // 조회가 실패하면 다시 읽기를 누를 때까지 멈춘다.
+        !timedOut && query.state.status !== 'error' && query.state.data?.data?.status === 'PENDING'
+          ? POLL_MS
+          : false,
     },
   });
+  // 다시 요청하는 동안에는 지난 조회 오류를 보지 않는다.
+  const queryError = isPending ? null : error;
   const status = data?.data?.status;
   const completed = status === 'COMPLETED';
 
+  const waiting =
+    !timedOut &&
+    !requestError &&
+    !queryError &&
+    (isPending || (Boolean(submitted) && !completed && status !== 'FAILED'));
   useEffect(() => {
-    if (!submitted || completed || status === 'FAILED' || timedOut) return;
-    const timer = setTimeout(() => setTimedOut(true), MAX_WAIT_MS);
+    if (!waiting) return;
+    // 이미 보낸 요청을 이어서 기다리면(새로고침 등) 지금부터 잰다.
+    startedAt.current ??= Date.now();
+    const remainMs = Math.max(0, MAX_WAIT_MS - (Date.now() - startedAt.current));
+    const timer = setTimeout(() => setTimedOut(true), remainMs);
     return () => clearTimeout(timer);
-  }, [submitted, completed, status, timedOut]);
+  }, [waiting]);
 
   const name = profile?.name;
   const steps = analysisSteps(concernCategory, new Date().getFullYear() + 1);
@@ -110,15 +133,16 @@ function AnalysisAttempt() {
   if (status === 'FAILED' && !isPending) {
     return <Failure description="처음부터 다시 읽어 볼게요." action="다시 읽기" onAction={start} />;
   }
-  if (error || timedOut) {
+  if (queryError || timedOut) {
     return (
       <Failure
         title={timedOut ? '생각보다 오래 걸리고 있어요' : undefined}
-        description={timedOut ? '잠시 후 다시 확인해 주세요.' : errorMessage(error)}
+        description={timedOut ? '잠시 후 다시 확인해 주세요.' : errorMessage(queryError)}
         action="다시 확인"
         onAction={() => {
           if (profile && concernCategory) start();
           else {
+            startedAt.current = Date.now();
             setTimedOut(false);
             void refetch();
           }
