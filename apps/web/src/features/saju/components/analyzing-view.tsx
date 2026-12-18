@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { BackButton } from '@/shared/components/back-button';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
-import { Gem } from '@/shared/components/ui/gem';
+import { Stone } from '@/shared/components/ui/stone';
 
 import { Sparkles } from '@/shared/components/ui/sparkles';
 
@@ -14,7 +14,7 @@ export function AnalyzingView({ children }: { children: ReactNode }) {
       {/* Figma `image`(사주 분석 중): 280px 영역 가운데 원석 */}
       <div className="relative -mx-6 flex h-70 items-center justify-center">
         <Sparkles />
-        <Gem width={206} className="motion-safe:animate-pulse" />
+        <Stone type="gem" className="w-57 motion-safe:animate-pulse" />
       </div>
       {children}
     </main>

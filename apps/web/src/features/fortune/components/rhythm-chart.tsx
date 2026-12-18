@@ -34,11 +34,11 @@ const toX = (ratio: number) => INSET_X + ratio * CONTENT_WIDTH;
 const toY = (score: number) => Y_BOTTOM - (clamp(score, 0, 100) / 100) * (Y_BOTTOM - Y_TOP);
 const toPercent = (x: number) => `${(x / WIDTH) * 100}%`;
 
-/** '지금' 점을 이루는 겹침 이미지 (뒤에서 앞 순서) */
+/** '지금' 점을 이루는 겹침 원 (뒤에서 앞 순서): 헤이즈, 링, 가운데 점 */
 const NOW_MARKERS = [
-  { src: '/images/fortune/now-halo.svg', size: 56, className: 'size-14' },
-  { src: '/images/fortune/now-ring.svg', size: 20, className: 'size-5' },
-  { src: '/images/fortune/now-dot.svg', size: 26, className: 'size-6.5' },
+  'size-9 bg-accent-normal/35 blur-[5px]',
+  'size-5 border border-accent-normal bg-accent-normal/12',
+  'size-2.5 bg-label-strong shadow-[0_0_8px] shadow-accent-normal',
 ] as const;
 
 /** 구간 가운데마다 점을 두고, 화면 양 끝은 첫·마지막 기울기를 이어 자연스럽게 흘러나가게 한다 */
@@ -197,15 +197,10 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
             className="absolute w-[1.5px] -translate-x-1/2 bg-linear-to-b from-accent-normal to-transparent"
             style={{ left: toPercent(now.x), top: now.y, height: BASELINE - now.y }}
           />
-          {NOW_MARKERS.map(({ src, size, className }) => (
-            // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG
-            <img
-              key={src}
-              src={src}
-              alt=""
-              width={size}
-              height={size}
-              className={cn('absolute -translate-1/2', className)}
+          {NOW_MARKERS.map((className) => (
+            <span
+              key={className}
+              className={cn('absolute -translate-1/2 rounded-full', className)}
               style={{ left: toPercent(now.x), top: now.y }}
             />
           ))}

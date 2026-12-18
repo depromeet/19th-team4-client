@@ -1,4 +1,4 @@
-import { Gem } from '@/shared/components/ui/gem';
+import { Stone } from '@/shared/components/ui/stone';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 
 /** 결과를 불러오는 동안 보여주는 첫 화면 모양 */
@@ -9,7 +9,7 @@ export function SajuResultSkeleton() {
       aria-label="사주 결과를 불러오는 중"
       className="flex flex-col items-center gap-6 pt-[34px]"
     >
-      <Gem width={171} className="opacity-60" />
+      <Stone type="gemLarge" className="w-[171px] opacity-60" />
       <div className="flex w-full flex-col items-center gap-3">
         <Skeleton className="w-24 rounded bg-background-card-strong" />
         <Skeleton className="h-8 w-56 max-w-none rounded bg-background-card-strong" />

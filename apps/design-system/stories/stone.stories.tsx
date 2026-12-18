@@ -9,14 +9,17 @@ export default meta;
 export const States: StoryObj = {
   render: () => (
     <Examples title="Stone">
-      <Example label="Foundation · 주춧돌">
-        <Stone variant="foundation" />
+      <Example label="Gem 원석 (227.7)">
+        <Stone type="gem" className="mx-auto w-57" />
       </Example>
-      <Example label="Mission · 미션돌">
-        <Stone variant="mission" />
+      <Example label="Gem Large 사주 결과 원석 (171)">
+        <Stone type="gemLarge" className="mx-auto w-[171px]" />
       </Example>
-      <Example label="Empty · 빈 자리">
-        <Stone variant="empty" />
+      <Example label="Foundation 주춧돌 (220)">
+        <Stone type="foundation" className="mx-auto w-55" />
+      </Example>
+      <Example label="Mission 미션돌 (110)">
+        <Stone type="mission" className="mx-auto w-[110px]" />
       </Example>
     </Examples>
   ),

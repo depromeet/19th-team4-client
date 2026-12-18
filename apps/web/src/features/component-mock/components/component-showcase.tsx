@@ -9,7 +9,7 @@ import { AgreeRow } from '@/shared/components/ui/agree-row';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Field } from '@/shared/components/ui/field';
-import { Gem } from '@/shared/components/ui/gem';
+import { Stone } from '@/shared/components/ui/stone';
 import { IconButton, type IconButtonIcon } from '@/shared/components/ui/icon-button';
 import { InlineBanner } from '@/shared/components/ui/inline-banner';
 import { MissionCard } from '@/shared/components/ui/mission-card';
@@ -62,10 +62,11 @@ export function ComponentShowcase() {
         <span className="size-11" aria-hidden />
       </header>
 
-      <Section title="Gem">
-        <div className="flex items-end justify-center gap-6 py-6">
-          <Gem width={200} />
-          <Gem width={80} />
+      <Section title="Stone">
+        <div className="flex flex-wrap items-end justify-center gap-6 py-6">
+          <Stone type="gem" className="w-28" />
+          <Stone type="foundation" className="w-28" />
+          <Stone type="mission" className="w-28" />
         </div>
       </Section>
 

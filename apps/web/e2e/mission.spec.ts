@@ -383,7 +383,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   const x = stone.x + stone.width / 2;
   const y = stone.y + stone.height / 2;
   const targetX = tower.x + tower.width / 2;
-  const targetY = tower.y - stone.height / 2 + 11;
+  const targetY = tower.y - stone.height / 2 + 12; // 주춧돌 위 겹침 (STONE_OVERLAP.FOUNDATION)
   const arrow = page.getByText('↑', { exact: true });
   const hint = page.getByText('끌어 올리기', { exact: true });
   const arrowBefore = await arrow.boundingBox();
@@ -391,7 +391,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   expect(arrowBefore).not.toBeNull();
   expect(hintBefore).not.toBeNull();
   if (!arrowBefore || !hintBefore) return;
-  await expect(draggable.locator('img')).toHaveAttribute('src', '/images/stone/mission.png');
+  await expect(draggable.locator('img')).toHaveAttribute('src', '/images/stone/mission.webp');
   await expect(page.getByText(/\d+cm/)).toHaveCount(0);
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -410,7 +410,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   await expect(page).toHaveURL(/\/home\?stacked=1$/);
   await expect(page.getByRole('img', { name: '2번째 돌' }).locator('img')).toHaveAttribute(
     'src',
-    '/images/stone/mission.png',
+    '/images/stone/mission.webp',
   );
   await expect(page.getByText('6cm')).toBeVisible();
   const placed = await page.getByRole('img', { name: '2번째 돌' }).boundingBox();

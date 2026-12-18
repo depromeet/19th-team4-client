@@ -31,9 +31,9 @@ export function Landing() {
           </svg>
           <div className="relative flex flex-col items-center drop-shadow-[0_0_34px_rgba(110,180,255,0.35)]">
             <div className="z-10 -mb-3">
-              <Stone variant="mission" />
+              <Stone type="mission" className="w-55" />
             </div>
-            <Stone variant="foundation" />
+            <Stone type="foundation" className="w-55" />
           </div>
         </div>
       </div>

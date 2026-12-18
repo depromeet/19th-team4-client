@@ -164,7 +164,7 @@ export function OnboardingFlow() {
         className="absolute top-1.5 -left-1 z-10"
       />
 
-      <GemIllustration variant="entry" />
+      <GemIllustration />
 
       <div className="relative">
         <div className="flex flex-col gap-2">

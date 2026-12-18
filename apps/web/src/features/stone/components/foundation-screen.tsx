@@ -33,11 +33,17 @@ export function FoundationScreen({
         </p>
       </div>
       <div className="relative mt-24 flex h-40 items-center justify-center">
-        <m.div
-          {...riseIn(0, { distance: -16 })}
-          className="w-[212px] drop-shadow-[0_0_30px_rgba(134,220,255,0.6)]"
-        >
-          <Stone variant="foundation" />
+        {/* Figma glow와 haze: 블루 글로우 */}
+        <span
+          aria-hidden
+          className="absolute h-50 w-75 translate-y-1 rounded-full bg-accent-glow/35 blur-[30px]"
+        />
+        <span
+          aria-hidden
+          className="absolute h-[98px] w-[226px] -translate-y-[15px] rounded-full bg-accent-glow/35 blur-[25px]"
+        />
+        <m.div {...riseIn(0, { distance: -16 })}>
+          <Stone type="foundation" className="w-55" />
         </m.div>
       </div>
       <div className="mt-12 text-center">

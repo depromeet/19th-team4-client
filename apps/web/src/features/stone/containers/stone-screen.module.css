@@ -66,9 +66,8 @@
   bottom: -10px;
   width: 254px;
   height: 14px;
-  border-radius: 50%;
   pointer-events: none;
-  background-color: var(--color-background-dim);
+  background: var(--background-image-ground-shadow);
   filter: blur(4px);
 }
 

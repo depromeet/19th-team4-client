@@ -90,12 +90,17 @@ export function StoneStackingControls({
           if (settling.current) return;
           setShowAlignmentNotice(false);
           if (tower && stone && area) {
-            const topStone = towerRef.current?.lastElementChild?.getBoundingClientRect();
+            const topSlot = towerRef.current?.lastElementChild;
+            const topStone = topSlot?.getBoundingClientRect();
             const targetX = topStone
               ? topStone.left + topStone.width / 2
               : tower.left + tower.width / 2;
             const targetY = topStone
-              ? topStone.top - stone.height / 2 + STONE_OVERLAP
+              ? topStone.top -
+                stone.height / 2 +
+                STONE_OVERLAP[
+                  topSlot?.getAttribute('data-mission') === 'true' ? 'MISSION' : 'FOUNDATION'
+                ]
               : tower.top - stone.height / 2;
             landingTarget.current = {
               x: targetX - (stone.left + stone.width / 2),

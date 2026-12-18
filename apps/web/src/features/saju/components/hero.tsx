@@ -4,7 +4,7 @@ import Image from 'next/image';
 
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Card } from '@/shared/components/ui/card';
-import { Gem } from '@/shared/components/ui/gem';
+import { Stone } from '@/shared/components/ui/stone';
 import { IconLink } from '@/shared/components/ui/icon-button';
 import { ELEMENT_NAME } from '@/shared/utils/element';
 import { riseIn } from '@/shared/utils/motion';
@@ -34,7 +34,7 @@ export function Hero({ name, gem, calculation, firstChapterId }: HeroProps) {
       <ScreenHeader right={<IconLink icon="close" href="/" aria-label="결과 닫기" />} />
       <div className="flex flex-col items-center gap-6">
         <m.div {...riseIn(0)}>
-          <Gem width={171} />
+          <Stone type="gemLarge" className="w-[171px]" />
         </m.div>
         <div className="flex flex-col gap-4 text-center">
           <m.p {...riseIn(1)} className="text-body-lg text-label-alternative">
