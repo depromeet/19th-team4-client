@@ -20,9 +20,18 @@ type StoneRecordProps = Pick<ComponentPropsWithRef<'section'>, 'ref' | 'style' |
   onRetry: () => void;
 };
 
-export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: StoneRecordProps) {
-  const record = detail?.record?.trim();
+// 스크롤 영역과 분리해 본문의 원래 높이를 측정한다.
+function observeContentHeight(content: HTMLDivElement | null) {
+  const viewport = content?.parentElement;
+  if (!content || !viewport) return;
+  const observer = new ResizeObserver(() => {
+    viewport.style.height = `${content.offsetHeight}px`;
+  });
+  observer.observe(content);
+  return () => observer.disconnect();
+}
 
+export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: StoneRecordProps) {
   return (
     <section
       {...sectionProps}
@@ -31,7 +40,6 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
       className={cn(
         styles.record,
         'absolute left-1/2 z-60 flex -translate-x-1/2 flex-col text-body-md',
-        record ? 'h-[436px]' : '[@media(min-height:501px)]:min-h-[155px]',
       )}
     >
       <div
@@ -39,25 +47,29 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
         className={cn(
           styles.surface,
           'absolute inset-0 rounded-t-3xl bg-background-card backdrop-blur-[25px]',
-          record && '-top-0.5',
         )}
       />
-      <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-3 overflow-y-auto overscroll-contain [@media(max-height:500px)]:gap-1">
-        {pending ? (
-          <div role="status" aria-label="기록을 불러오는 중" className="flex flex-col gap-3">
-            <Skeleton className="w-24" />
-            <Skeleton className="h-[54px] max-w-none rounded-12" />
-          </div>
-        ) : !detail ? (
-          <div role="alert">
-            기록을 불러오지 못했어요
-            <button type="button" className="ml-3 min-h-11 underline" onClick={onRetry}>
-              다시 시도
-            </button>
-          </div>
-        ) : (
-          <RecordContent detail={detail} />
-        )}
+      <div className="relative min-h-0 overflow-y-auto overscroll-contain px-6 motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-out [@media(max-height:500px)]:px-4">
+        <div
+          ref={observeContentHeight}
+          className="flex flex-col gap-3 [@media(max-height:500px)]:gap-1"
+        >
+          {pending ? (
+            <div role="status" aria-label="기록을 불러오는 중" className="flex flex-col gap-3">
+              <Skeleton className="w-24" />
+              <Skeleton className="h-[54px] max-w-none rounded-12" />
+            </div>
+          ) : !detail ? (
+            <div role="alert">
+              기록을 불러오지 못했어요
+              <button type="button" className="ml-3 min-h-11 underline" onClick={onRetry}>
+                다시 시도
+              </button>
+            </div>
+          ) : (
+            <RecordContent detail={detail} />
+          )}
+        </div>
       </div>
     </section>
   );
@@ -66,7 +78,7 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
 function RecordContent({ detail }: { detail: Mission }) {
   return (
     <>
-      <div className="min-h-5 overflow-y-auto overscroll-contain">
+      <div className="min-h-5 break-words">
         <time className="text-label-assistive" dateTime={detail.date}>
           {recordDate.format(new Date(detail.date))}
         </time>
