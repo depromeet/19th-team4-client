@@ -178,3 +178,24 @@ it('지난 실패 결과가 남은 같은 키로 다시 분석하면 실패 Aler
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(posts()).toBe(1);
 });
+
+it.each([
+  ['birthDate', 'birth-date', '생년월일'],
+  ['calendarType', 'birth-date', '생년월일'],
+  ['name', 'concern', '분석에 실패했어요'],
+  [undefined, 'concern', '분석에 실패했어요'],
+] as const)('입력 오류의 필드가 %s이면 %s 단계로 돌아간다', async (field, step, message) => {
+  const errors = field ? [{ field, reason: '입력 오류' }] : undefined;
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ code: 'INVALID_INPUT', errors }, { status: 400 }),
+  );
+  render(
+    <QueryClientProvider client={client()}>
+      <SajuAnalyzingContainer />
+    </QueryClientProvider>,
+  );
+  await advance(1);
+  expect(screen.getByRole('alertdialog')).toHaveTextContent(message);
+  fireEvent.click(screen.getByRole('button', { name: '확인' }));
+  expect(replace).toHaveBeenCalledWith(`/onboarding?step=${step}`);
+});

@@ -1,5 +1,13 @@
 import {
+  SajuAnalysisRequestGender,
+  SajuAnalysisRequestCalendarType,
+  SajuAnalysisRequestConcernCategory,
+} from '@moun/api/server';
+import * as v from 'valibot';
+
+import {
   AGREEMENT_ITEMS,
+  NAME_MAX_LENGTH,
   ONBOARDING_STEPS,
   type OnboardingStep,
 } from '@/features/onboarding/constants';
@@ -12,28 +20,31 @@ export function hasAgreedRequiredTerms(agreements: OnboardingForm['agreements'])
   return AGREEMENT_ITEMS.every(({ id, required }) => !required || agreements[id]);
 }
 
-/** 해당 단계의 필수 입력을 모두 채웠는지 (다음 버튼 활성화 조건) */
+const stepSchemas = {
+  name: v.object({
+    name: v.pipe(v.string(), v.trim(), v.maxLength(NAME_MAX_LENGTH), v.check(isValidName)),
+    gender: v.enum(SajuAnalysisRequestGender),
+  }),
+  'birth-date': v.pipe(
+    v.object({
+      birthDate: v.string(),
+      calendarType: v.enum(SajuAnalysisRequestCalendarType),
+    }),
+    v.check(({ birthDate, calendarType }) => isValidBirthDate(birthDate, calendarType)),
+  ),
+  'birth-time': v.object({ birthTime: v.nullable(v.pipe(v.string(), v.check(isValidBirthTime))) }),
+  concern: v.object({ concernCategory: v.enum(SajuAnalysisRequestConcernCategory) }),
+};
+
 export function isStepComplete(step: OnboardingStep, form: OnboardingForm): boolean {
-  switch (step) {
-    case 'name':
-      return isValidName(form.name) && form.gender !== null;
-    case 'birth-date':
-      return isValidBirthDate(form.birthDate, form.calendarType);
-    case 'birth-time':
-      return form.birthTime === null || isValidBirthTime(form.birthTime);
-    case 'concern':
-      return form.concernCategory !== null;
-  }
+  return v.is(stepSchemas[step], form);
 }
 
 export function parseOnboardingStep(value: string | null): OnboardingStep {
   return ONBOARDING_STEPS.find((step) => step === value) ?? ONBOARDING_STEPS[0];
 }
 
-/**
- * 요청한 단계로 바로 들어올 수 있는지 확인하고, 앞 단계가 비어 있으면 처음 비어 있는 단계를 돌려준다.
- * (새로고침·직접 URL 접근으로 입력값 없이 중간 단계에 들어오는 경우 대비)
- */
+// 직접 진입 시 입력이 덜 끝난 첫 단계로 돌아간다.
 export function resolveAccessibleStep(
   requested: OnboardingStep,
   form: OnboardingForm,
