@@ -1,32 +1,28 @@
 import { animate, m, useDragControls, useMotionValue, type Transition } from 'motion/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+
+import { TowerStone } from '@/features/stone/components/tower-stone';
 import {
   isWithinLandingRange,
   LANDING_RADIUS,
   STONE_OVERLAP,
 } from '@/features/stone/utils/landing';
-import { TowerStone } from '@/features/stone/components/tower-stone';
 import { Icon } from '@/shared/components/ui/icon';
 import { Toast } from '@/shared/components/ui/toast';
 import { cn } from '@/shared/utils/cn';
 
 type Props = {
   towerRef: RefObject<HTMLDivElement | null>;
-  home: boolean;
-  receivedStone: boolean;
   stackingPending: boolean;
   stackError: boolean;
   onDragStart: () => void;
-  /** 돌탑이 화면보다 길어 아래가 끌어 올릴 돌 밑으로 이어질 때 */
   towerOverflows: boolean;
   reducedMotion: boolean | null;
-  onStack: () => Promise<void>;
+  onStack: () => Promise<boolean>;
 };
 
 export function StoneStackingControls({
   towerRef,
-  home,
-  receivedStone,
   stackingPending,
   stackError,
   onDragStart,
@@ -49,21 +45,21 @@ export function StoneStackingControls({
     return () => window.clearTimeout(timer);
   }, [showAlignmentNotice]);
 
+  const transition: Transition = reducedMotion
+    ? { duration: 0 }
+    : { type: 'spring', stiffness: 350, damping: 28 };
+
+  function moveTo({ x, y }: { x: number; y: number }) {
+    return Promise.all([animate(dragX, x, transition), animate(dragY, y, transition)]);
+  }
+
   async function stack() {
-    try {
-      await onStack();
-    } finally {
-      if (home) {
-        dragX.set(0);
-        dragY.set(0);
-      }
-    }
+    if (!(await onStack())) await moveTo({ x: 0, y: 0 });
   }
 
   return (
     <>
-      {/* 미션 기록에서 넘어올 때 돌 자리가 이어지도록 기존 돌 쌓기 화면의 위치를 그대로 쓴다.
-          돌탑이 길면 Figma 44 덮개(끌어 올릴 돌 위 169px부터 풀려 돌 위 30px 아래로 불투명)를 이 위치에 맞춰 쓴다. */}
+      {/* 긴 돌탑은 아래쪽을 가려 끌어 올릴 돌과 구분한다. */}
       <div
         aria-hidden
         className={cn(
@@ -85,8 +81,7 @@ export function StoneStackingControls({
       <m.button
         type="button"
         aria-label="돌을 끌어 올려 쌓기"
-        disabled={stackingPending || (Boolean(home) && !receivedStone)}
-        // 오프라인이 되면 끌던 돌도 놓는다. (stackingPending 에 오프라인이 포함된다)
+        disabled={stackingPending}
         drag={!stackingPending}
         dragListener={false}
         dragControls={dragControls}
@@ -128,25 +123,16 @@ export function StoneStackingControls({
           }
           dragControls.start(event, { distanceThreshold: 0 });
         }}
-        onDragEnd={(event) => {
+        onDragEnd={async (event) => {
           const canLand =
             event.type !== 'pointercancel' &&
             isWithinLandingRange({ x: dragX.get(), y: dragY.get() }, landingTarget.current);
           if (!canLand && event.type !== 'pointercancel') setShowAlignmentNotice(true);
           const target = canLand ? landingTarget.current : { x: 0, y: 0 };
           settling.current = true;
-          const transition: Transition = reducedMotion
-            ? { duration: 0 }
-            : { type: 'spring', stiffness: 350, damping: 28 };
-          Promise.all([
-            animate(dragX, target.x, transition),
-            animate(dragY, target.y, transition),
-          ]).then(() => {
-            settling.current = false;
-            if (canLand) {
-              void stack();
-            }
-          });
+          await moveTo(target);
+          settling.current = false;
+          if (canLand) await stack();
         }}
         onClick={(event) => {
           if (event.detail === 0) void stack();
