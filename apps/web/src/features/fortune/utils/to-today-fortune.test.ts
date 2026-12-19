@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toTodayFortune } from '@/features/fortune/utils/to-today-fortune';
 
-const timeScores = { 새벽: 35, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 밤: 30 };
+const timeScores = { 밤: 30, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 새벽: 35 };
 
 const response: DailyFortuneResponse = {
   fortuneDate: '2026-11-26',
@@ -21,12 +21,19 @@ const response: DailyFortuneResponse = {
 };
 
 describe('toTodayFortune', () => {
-  it('서버 응답을 6구간 차트 화면 모델로 바꾼다', () => {
+  it('응답의 키 순서와 무관하게 구간명을 서울 기준 시작과 끝 시각으로 바꾼다', () => {
     expect(toTodayFortune(response)).toEqual({
       date: '2026-11-26',
       dayPillar: '갑자일(甲子日)',
       title: '준비한 만큼 돌아오는 날',
-      rhythm: [35, 60, 82, 70, 45, 30],
+      rhythm: [
+        { start: 0, end: 360, score: 35 },
+        { start: 360, end: 540, score: 60 },
+        { start: 540, end: 720, score: 82 },
+        { start: 720, end: 1020, score: 70 },
+        { start: 1020, end: 1260, score: 45 },
+        { start: 1260, end: 1440, score: 30 },
+      ],
       message: { title: '망설이던 지원서 오늘 내기', body: '본문' },
       stats: { good: '지원서 제출하기', caution: '마감 시간 헷갈리기', lucky: '연두색 · 손목시계' },
     });
