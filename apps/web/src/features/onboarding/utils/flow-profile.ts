@@ -10,5 +10,6 @@ export function toFlowProfile(form: OnboardingForm): FlowDraft['profile'] {
     birthDate: form.birthDate.replaceAll('.', '-'),
     birthTime: form.birthTime,
     calendarType: form.calendarType,
+    ...(form.calendarType === 'LUNAR' && form.leapMonth && { leapMonth: true }),
   };
 }

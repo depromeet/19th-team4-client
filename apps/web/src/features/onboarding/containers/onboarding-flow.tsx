@@ -1,8 +1,9 @@
 'use client';
 
+import { domMax, LazyMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from 'react';
 
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
@@ -46,11 +47,7 @@ const STEP_COPY: Record<OnboardingStep, { title: string; description?: string }>
 
 type StackedField = 'birthTime' | 'birthDate' | 'gender' | 'name';
 
-/**
- * 단계별로 보여줄 입력칸 (위에서부터).
- * 새 단계의 칸이 맨 위에 등장하고, 입력을 마친 항목은 아래에 누적되어 그 자리에서 고칠 수 있다.
- * 고민 분야 단계는 입력칸 대신 카드 목록을 보여준다.
- */
+// 새 입력칸이 위에 쌓이고 이전 값도 수정할 수 있다.
 const STACKED_FIELDS: Record<Exclude<OnboardingStep, 'concern'>, readonly StackedField[]> = {
   name: ['gender', 'name'],
   'birth-date': ['birthDate', 'gender', 'name'],
@@ -66,34 +63,31 @@ export function OnboardingFlow() {
   const searchParams = useSearchParams();
   const { form, updateForm } = useOnboardingForm();
   const { toast, showToast } = useToast();
-  // 시간 모름을 풀면 되살릴 값. 화면 상태라 새로고침하면 남지 않는다
+  // 시간 모름을 해제하면 직전 입력을 복원한다.
   const [typedBirthTime, setTypedBirthTime] = useState(form.birthTime ?? '');
 
   const hasAgreed = hasAgreedRequiredTerms(form.agreements);
-  const requestedStep = parseOnboardingStep(searchParams.get('step'));
-  const step = resolveAccessibleStep(requestedStep, form);
+  const step = parseOnboardingStep(searchParams.get('step'));
+
   const stepIndex = ONBOARDING_STEPS.indexOf(step);
-  const canProceed = isStepComplete(step, form);
+  const accessible = resolveAccessibleStep(step, form);
+  const canProceed = accessible === step && isStepComplete(step, form);
   const copy = STEP_COPY[step];
 
-  // 약관 동의 없이 들어왔거나, 앞 단계가 비어 있는 단계로 들어오면 올바른 화면으로 돌려보낸다
+  // 이전 입력을 고치는 동안에는 단계를 유지한다.
+  const checkEntry = useEffectEvent(() => {
+    if (!hasAgreed) router.replace('/terms');
+    else if (accessible !== step) router.replace(getStepHref(accessible));
+  });
   useEffect(() => {
-    if (!hasAgreed) {
-      router.replace('/terms');
-    } else if (step !== requestedStep) {
-      router.replace(getStepHref(step));
-    }
-  }, [hasAgreed, requestedStep, router, step]);
+    checkEntry();
+  }, [hasAgreed, step]);
 
-  if (!hasAgreed) {
-    return null;
-  }
+  if (!hasAgreed) return null;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canProceed) {
-      return;
-    }
+    if (!canProceed) return;
 
     const nextStep = ONBOARDING_STEPS[stepIndex + 1];
     if (nextStep) {
@@ -133,8 +127,15 @@ export function OnboardingFlow() {
           <BirthDateField
             value={form.birthDate}
             calendarType={form.calendarType}
-            onChange={(birthDate) => updateForm({ birthDate })}
-            onCalendarTypeChange={(calendarType) => updateForm({ calendarType })}
+            leapMonth={form.leapMonth}
+            onLeapChange={(leapMonth) => updateForm({ leapMonth })}
+            onChange={(birthDate) =>
+              updateForm({
+                birthDate,
+                leapMonth: birthDate.slice(0, 7) === form.birthDate.slice(0, 7) && form.leapMonth,
+              })
+            }
+            onCalendarTypeChange={(calendarType) => updateForm({ calendarType, leapMonth: false })}
           />
         );
       case 'birthTime':
@@ -189,20 +190,26 @@ export function OnboardingFlow() {
             />
           </div>
         ) : (
-          <div className="mt-9 flex flex-col gap-4.5">
-            {STACKED_FIELDS[step].map((field, index) => (
-              <m.div
-                key={field}
-                {...(index === 0 ? riseIn(0, { distance: -8, duration: 0.4 }) : {})}
-              >
-                {renderField(field)}
-              </m.div>
-            ))}
-          </div>
+          <LazyMotion features={domMax}>
+            <div className="mt-9 flex flex-col gap-4.5">
+              {STACKED_FIELDS[step].map((field, index) => (
+                <m.div
+                  key={field}
+                  layout="position"
+                  {...(index === 0 ? riseIn(0, { distance: -8, duration: 0.4 }) : {})}
+                >
+                  {renderField(field)}
+                </m.div>
+              ))}
+            </div>
+          </LazyMotion>
         )}
       </div>
 
-      <BottomActions overlay={toast && <Toast variant={toast.variant}>{toast.message}</Toast>}>
+      <BottomActions
+        sticky={false}
+        overlay={toast && <Toast variant={toast.variant}>{toast.message}</Toast>}
+      >
         <Button type="submit" disabled={!canProceed}>
           다음
         </Button>

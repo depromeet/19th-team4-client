@@ -178,3 +178,16 @@ it('지난 실패 결과가 남은 같은 키로 다시 분석하면 실패 Aler
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(posts()).toBe(1);
 });
+
+it('입력 오류는 생일과 달력 종류를 고칠 수 있는 단계로 돌아간다', async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({ code: 'INVALID_INPUT' }, { status: 400 }));
+  render(
+    <QueryClientProvider client={client()}>
+      <SajuAnalyzingContainer />
+    </QueryClientProvider>,
+  );
+  await advance(1);
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('생년월일');
+  fireEvent.click(screen.getByRole('button', { name: '확인' }));
+  expect(replace).toHaveBeenCalledWith('/onboarding?step=birth-date');
+});

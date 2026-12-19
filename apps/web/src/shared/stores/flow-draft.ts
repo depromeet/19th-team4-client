@@ -78,6 +78,7 @@ const flowDraftSchema = z.object({
       birthDate: z.string(),
       calendarType: z.enum(SajuAnalysisRequestCalendarType),
       birthTime: z.string().nullable(),
+      leapMonth: z.boolean().optional(),
       concernCategory: z.enum(SajuAnalysisRequestConcernCategory).nullable(),
     })
     .optional()

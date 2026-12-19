@@ -15,6 +15,7 @@ export type OnboardingForm = {
   gender: Gender | null;
   birthDate: string;
   calendarType: CalendarType;
+  leapMonth?: boolean;
   birthTime: string | null;
   concernCategory: ConcernCategory | null;
 };
