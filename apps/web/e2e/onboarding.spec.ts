@@ -1,8 +1,37 @@
 import { expect, test } from '@playwright/test';
 
+test('로그인 후 소원이 없으면 랜딩에서 홈을 거쳐 온보딩을 진행한다', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'moun-access', value: 'access', httpOnly: true, url: new URL('/', baseURL).href },
+  ]);
+  await page.addInitScript(() => {
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (input === '/api/home')
+        return Promise.resolve(Response.json({ code: 'WISH_NOT_FOUND' }, { status: 404 }));
+      if (input === '/api/fortunes/today') return Promise.resolve(Response.json({ data: {} }));
+      return fetch(input, init);
+    };
+  });
+
+  const response = await page.goto('/');
+  expect(response?.url()).toBe(new URL('/home', baseURL).href);
+  await expect(page).toHaveURL('/terms');
+  await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
+  await page.getByRole('button', { name: '동의하기' }).click();
+  await expect(page.getByRole('textbox', { name: '이름' })).toBeVisible();
+  await expect(page).toHaveURL('/onboarding');
+});
+
 test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요청한다', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeVisible();
+  await page.getByRole('link', { name: '사주 확인하기' }).click();
+  await expect(page).toHaveURL(/\/terms$/);
   await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
   await page.getByRole('button', { name: '동의하기' }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
@@ -58,7 +87,7 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
 });
 
 test('정보 입력 중에 새로고침해도 같은 단계에서 입력값을 이어서 쓴다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/terms');
   await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
   await page.getByRole('button', { name: '동의하기' }).click();
   await page.getByRole('textbox', { name: '이름' }).fill('김돌탑');
@@ -78,12 +107,12 @@ test('미동의 상태에서 정보 입력으로 직접 들어오면 약관 동�
   page,
 }) => {
   await page.goto('/onboarding?step=birth-date');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/terms$/);
   await expect(page.getByRole('button', { name: '동의하기' })).toBeDisabled();
 });
 
-test('기존 약관 주소는 루트의 약관 동의 화면으로 이동한다', async ({ page }) => {
+test('약관 주소에서 바로 동의할 수 있다', async ({ page }) => {
   await page.goto('/terms');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/terms$/);
   await expect(page.getByRole('checkbox', { name: /전체 이용약관/ })).toBeVisible();
 });

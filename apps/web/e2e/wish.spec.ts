@@ -84,7 +84,7 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
   });
 
-  test('알림 선택은 새로고침해도 남고, 임시 로그인 버튼은 다음 단계로 넘어간다', async ({
+  test('알림 선택을 유지하고 로그인한 사용자는 재인증 없이 주춧돌 화면으로 이동한다', async ({
     page,
   }) => {
     await page.goto('/towers/new/wish?reading=reading-1');
@@ -98,7 +98,12 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
       'false',
     );
 
-    await page.getByRole('link', { name: '카카오로 시작하기' }).click();
+    await expect(page.getByRole('button', { name: '카카오로 시작하기' })).toBeVisible();
+    await page.evaluate(() =>
+      sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'test-token' })),
+    );
+    await page.reload();
+    await page.getByRole('link', { name: '계속하기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\/complete$/);
   });
 

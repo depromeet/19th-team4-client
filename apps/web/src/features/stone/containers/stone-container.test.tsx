@@ -6,9 +6,10 @@ import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 import { StoneContainer } from './stone-container';
 
+const push = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace }),
+  useRouter: () => ({ push, replace }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -70,16 +71,14 @@ function renderContainer(page: 'home' | 'stacking' = 'home') {
 }
 
 afterEach(() => {
+  replace.mockClear();
+  push.mockClear();
   clearFlowDraft();
   sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
 it('홈을 조회하고 받은 돌을 쌓은 뒤 홈 목록을 갱신한다', async () => {
-  sessionStorage.setItem(
-    'auth-tokens',
-    JSON.stringify({ accessToken: 'login-token', refreshToken: 'refresh' }),
-  );
   let stacked = false;
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/stones/2/stack') && init?.method === 'POST') {
@@ -110,7 +109,10 @@ it('홈을 조회하고 받은 돌을 쌓은 뒤 홈 목록을 갱신한다', as
     fetchMock.mock.calls
       .filter(([url]) => url.endsWith('/home') || url.endsWith('/stones/2/stack'))
       .every(
-        ([, init]) => new Headers(init?.headers).get('Authorization') === 'Bearer login-token',
+        ([url, init]) =>
+          url.startsWith('/api/') &&
+          init?.credentials === 'same-origin' &&
+          !new Headers(init?.headers).has('Authorization'),
       ),
   ).toBe(true);
 });
@@ -118,14 +120,12 @@ it('홈을 조회하고 받은 돌을 쌓은 뒤 홈 목록을 갱신한다', as
 it('인증 없이 401 응답을 받으면 가짜 돌탑 대신 로그인을 안내한다', async () => {
   vi.stubGlobal(
     'fetch',
-    vi
-      .fn()
-      .mockResolvedValue(
-        Response.json(
-          { code: 'MISSING_ACCESS_TOKEN', message: '인증이 필요합니다.' },
-          { status: 401 },
-        ),
+    vi.fn(async () =>
+      Response.json(
+        { code: 'MISSING_ACCESS_TOKEN', message: '인증이 필요합니다.' },
+        { status: 401 },
       ),
+    ),
   );
   renderContainer();
   expect(await screen.findByText('로그인이 필요해요')).toBeInTheDocument();
@@ -151,18 +151,23 @@ it('돌 쌓기 요청이 실패하면 기존 돌탑을 유지한다', async () =
 });
 
 it('로그인 토큰이 거절되면 임시 돌 화면 대신 로그인 만료를 안내한다', async () => {
-  sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'expired' }));
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue(Response.json({ code: 'INVALID_ACCESS_TOKEN' }, { status: 401 })),
+    vi.fn(async (url: string) =>
+      Response.json(
+        { code: url === '/api/auth/refresh' ? 'REFRESH_FAILED' : 'INVALID_ACCESS_TOKEN' },
+        { status: 401 },
+      ),
+    ),
   );
   renderContainer();
   expect(await screen.findByText('로그인이 만료됐어요')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '로그인으로 이동' }));
+  expect(push).toHaveBeenCalledWith('/');
   expect(screen.queryByText('돌 화면 미리보기')).not.toBeInTheDocument();
 });
 
 it('홈에 쌓지 않은 미션돌이 있으면 별도 쌓기 화면으로 복귀한다', async () => {
-  sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'login-token' }));
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
@@ -176,7 +181,6 @@ it('홈에 쌓지 않은 미션돌이 있으면 별도 쌓기 화면으로 복�
 });
 
 it('홈의 미션과 ID가 같은 오늘의 미션 속성을 카드에 전달한다', async () => {
-  sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'login-token' }));
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
@@ -191,7 +195,6 @@ it('홈의 미션과 ID가 같은 오늘의 미션 속성을 카드에 전달한
 });
 
 it('홈과 다른 미션의 응답은 배지에 사용하지 않는다', async () => {
-  sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'login-token' }));
   let resolveMission!: (value: Response) => void;
   const missionResponse = new Promise<Response>((resolve) => {
     resolveMission = resolve;
@@ -211,4 +214,31 @@ it('홈과 다른 미션의 응답은 배지에 사용하지 않는다', async (
     expect(client.getQueryState(['/daily-missions/today'])?.status).toBe('success'),
   );
   expect(screen.queryByText('미션 속성 FIRE')).not.toBeInTheDocument();
+});
+
+it('홈에서 활성 소원이 없을 때만 온보딩으로 이동한다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url.endsWith('/home')
+        ? Response.json({ code: 'WISH_NOT_FOUND' }, { status: 404 })
+        : Response.json({ data: {} }),
+    ),
+  );
+  renderContainer();
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/onboarding'));
+  expect(push).not.toHaveBeenCalled();
+});
+
+it.each([
+  [500, 'INTERNAL_ERROR'],
+  [404, 'MISSION_NOT_FOUND'],
+] as const)('홈 조회 오류 %s %s는 온보딩으로 보내지 않는다', async (status, code) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ code }, { status })),
+  );
+  const { client } = renderContainer();
+  await waitFor(() => expect(client.getQueryState(['/home'])?.status).toBe('error'));
+  expect(replace).not.toHaveBeenCalled();
 });

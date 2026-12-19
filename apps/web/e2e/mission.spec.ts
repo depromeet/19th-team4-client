@@ -176,10 +176,6 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
 
 test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기록이 보인다', async ({ page }) => {
   await page.addInitScript(() => {
-    sessionStorage.setItem(
-      'auth-tokens',
-      JSON.stringify({ accessToken: 'test-token', refreshToken: 'test-refresh' }),
-    );
     const originalFetch = window.fetch.bind(window);
     let received = false;
     let stacked = false;
@@ -218,7 +214,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       const requestUrl = new URL(url, window.location.origin);
       if (requestUrl.searchParams.has('_rsc')) return originalFetch(input, init);
-      const path = requestUrl.pathname.replace(/^\/backend(?=\/)/, '');
+      const path = requestUrl.pathname.replace(/^\/api(?=\/)/, '');
       if (
         ![
           '/home',
@@ -233,7 +229,11 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
       const calls = JSON.parse(sessionStorage.getItem('test-api-calls') ?? '[]') as string[];
       calls.push(`${init?.method ?? 'GET'} ${path}`);
       sessionStorage.setItem('test-api-calls', JSON.stringify(calls));
-      if (new Headers(init?.headers).get('authorization') !== 'Bearer test-token')
+      if (
+        !requestUrl.pathname.startsWith('/api/') ||
+        init?.credentials !== 'same-origin' ||
+        new Headers(init?.headers).has('authorization')
+      )
         return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 });
       if (path === '/daily-missions/5/complete') {
         sessionStorage.setItem('test-record', String(init?.body));
@@ -313,7 +313,6 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
 
 test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', async ({ page }) => {
   await page.addInitScript(() => {
-    sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'test-token' }));
     const originalFetch = window.fetch.bind(window);
     let stacked = false;
     const foundation = {
@@ -336,7 +335,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       const requestUrl = new URL(url, window.location.origin);
       if (requestUrl.searchParams.has('_rsc')) return originalFetch(input, init);
-      const path = requestUrl.pathname.replace(/^\/backend(?=\/)/, '');
+      const path = requestUrl.pathname.replace(/^\/api(?=\/)/, '');
       if (path === '/stones/2/stack') {
         stacked = true;
         return Response.json({ status: 200, data: { ...stone, status: 'STACKED' } });

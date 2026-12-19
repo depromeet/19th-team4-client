@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { updateFlowDraft } from '@/shared/stores/flow-draft';
 
 const NAV_ITEMS = [
-  { href: '/', label: '약관 동의' },
+  { href: '/', label: '시작 화면' },
+  { href: '/terms', label: '약관 동의' },
   { href: '/saju/reading-1', label: '사주 결과 (예시)' },
   { href: '/missions/1', label: '개운 미션 (예시)' },
   { href: '/fortune/today', label: '오늘의 운세 상세' },
