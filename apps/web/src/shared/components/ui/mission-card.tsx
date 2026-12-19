@@ -29,7 +29,7 @@ export function MissionCard({
   return (
     <div
       className={cn(
-        'flex min-h-16 items-center gap-3 rounded-full border py-2 pr-2.5 pl-3 motion-safe:transition-colors',
+        'relative flex min-h-16 items-center gap-3 rounded-full border py-2 pr-2.5 pl-3 motion-safe:transition-colors',
         state === 'error'
           ? 'border-status-negative bg-status-negative-bg'
           : 'border-line-outline bg-background-card',
@@ -67,7 +67,8 @@ export function MissionCard({
           onClick={onAction}
           disabled={!onAction}
           className={cn(
-            'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+            'cursor-pointer focus-visible:outline-none disabled:cursor-not-allowed',
+            'after:absolute after:inset-0 after:rounded-full focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-line-focus',
             'flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-body-md-strong active:opacity-80 disabled:opacity-40 motion-safe:transition-opacity',
             state === 'error' ? 'bg-background-card-strong' : 'bg-button-normal text-label-inverse',
           )}

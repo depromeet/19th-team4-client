@@ -65,6 +65,6 @@ it('미션만 받지 못하면 돌탑은 그대로 두고 카드만 오류로 �
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(retry).toHaveBeenCalledOnce();
   rerender(<StoneScreen page="home" home={home} />);
-  expect(screen.getByRole('button', { name: '알림 받기' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: '알림 받기' })).toBeDisabled();
   expect(screen.getByRole('link', { name: '마이페이지' })).toHaveAttribute('href', '/my');
 });

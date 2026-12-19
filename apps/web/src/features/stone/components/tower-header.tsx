@@ -53,7 +53,12 @@ export function TowerHeader({
           )}
         </div>
         <div className="-mr-2.5 flex shrink-0 items-center" inert={recordOpen}>
-          <button type="button" aria-label="알림" className={ACTION_CLASS}>
+          <button
+            type="button"
+            disabled
+            aria-label="알림 준비 중"
+            className={cn(ACTION_CLASS, 'cursor-default opacity-40')}
+          >
             <Icon name="bell" />
           </button>
           <Link href="/my" aria-label="마이페이지" className={ACTION_CLASS}>
@@ -70,7 +75,7 @@ export function TowerHeader({
         )}
       >
         {fortunePending ? (
-          // 날짜도 운세와 함께 보여준다. (정적 셸에 빌드한 날의 날짜가 남지 않게)
+          // 정적 셸에 빌드 날짜가 남지 않도록 운세와 함께 표시한다.
           <div
             role="status"
             aria-label="오늘의 운세를 불러오는 중"

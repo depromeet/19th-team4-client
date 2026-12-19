@@ -91,6 +91,6 @@ it('다시 뽑기를 다 쓴 뒤 누르면 확인 대신 Toast 로 알린다', a
   );
   await renderMission('5', newClient());
   fireEvent.click(await screen.findByRole('button', { name: '미션 다시 뽑기' }));
-  expect(screen.getByRole('status')).toHaveTextContent('다시 뽑기는 내일 오전 9시에 다시 생겨요');
+  expect(screen.getByRole('status')).toHaveTextContent('다시 뽑기는 자정에 다시 생겨요');
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });

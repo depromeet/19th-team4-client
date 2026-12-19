@@ -24,7 +24,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     await expect(page.getByText('火 채우기 · 1분 · 오후 추천')).toBeVisible();
     await expect(page.getByText('오늘 다시 뽑기를 모두 사용했어요')).toBeVisible();
     await page.getByRole('button', { name: '미션 다시 뽑기' }).click();
-    await expect(page.getByText('다시 뽑기는 내일 오전 9시에 다시 생겨요')).toBeVisible();
+    await expect(page.getByText('다시 뽑기는 자정에 다시 생겨요')).toBeVisible();
     await expect(dialog).toBeHidden();
   });
 
@@ -417,4 +417,12 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   await expect(page.getByText('6cm')).toBeVisible();
   const placed = await page.getByRole('img', { name: '2번째 돌' }).boundingBox();
   expect(placed?.y).toBeCloseTo(targetY - stone.height / 2 + 24, 0);
+});
+
+test('홈에서 개운법 제목을 눌러도 미션을 연다', async ({ page }) => {
+  await page.goto('/home');
+  const title = await page.getByText(/책상 위에 초록색 물건/).boundingBox();
+  expect(title).not.toBeNull();
+  await page.mouse.click(title!.x + 4, title!.y + title!.height / 2);
+  await expect(page).toHaveURL(/\/missions\/1$/);
 });

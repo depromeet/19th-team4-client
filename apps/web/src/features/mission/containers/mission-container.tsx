@@ -80,7 +80,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
             onClick={() => {
               // 다 쓴 뒤에도 눌리고, 언제 다시 생기는지 Toast 로 알린다.
               if (mission.remainingRedraws === 0)
-                return showToast('다시 뽑기는 내일 오전 9시에 다시 생겨요', 'default');
+                return showToast('다시 뽑기는 자정에 다시 생겨요', 'default');
               redraw.reset();
               setConfirmingRedraw(true);
             }}
