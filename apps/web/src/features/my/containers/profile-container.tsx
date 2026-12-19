@@ -17,7 +17,7 @@ export function ProfileContainer() {
       {myPage.saju && (
         <MenuGroup title="내 사주">
           <MenuLinkRow label="내 사주 풀이 다시 보기" href={'/saju/me' as Route} />
-          <MenuLinkRow label="사주 정보 수정" href="/my/profile" />
+          <MenuLinkRow label="사주 정보 수정" href="/my/profile" value="준비 중" />
         </MenuGroup>
       )}
     </>

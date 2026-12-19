@@ -38,7 +38,7 @@ function begin(entry: string) {
 it.each([
   ['landing', true, '/home'],
   ['landing', false, '/terms'],
-  ['notify', true, '/home'],
+  ['notify', true, '/home?existing=1'],
   ['notify', false, '/towers/new/complete'],
 ] as const)(
   '%s 진입, 활성 소원 %s이면 %s로 보내고 쿠키로만 인증한다',

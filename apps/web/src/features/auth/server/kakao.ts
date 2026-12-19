@@ -105,12 +105,10 @@ export async function finishLogin(request: NextRequest) {
     });
     if (!status.ok) return finish(retry);
     const { data } = onboarding.parse(await status.json());
-    const destination = data.hasActiveWish
-      ? '/home'
-      : saved.entry === 'landing'
-        ? '/terms'
-        : '/towers/new/complete';
-    const response = finish(new URL(destination, redirectUri));
+    const destinations = data.hasActiveWish
+      ? { landing: '/home', notify: '/home?existing=1' }
+      : { landing: '/terms', notify: '/towers/new/complete' };
+    const response = finish(new URL(destinations[saved.entry], redirectUri));
     setSession(response, tokens);
     return response;
   } catch {

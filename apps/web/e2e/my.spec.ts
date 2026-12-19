@@ -174,3 +174,11 @@ test.describe('마이페이지', () => {
     expect(response?.status()).toBe(404);
   });
 });
+
+test('소원 선택 뒤 기존 계정으로 돌아오면 기존 돌탑을 안내한다', async ({ page }) => {
+  await page.goto('/home?existing=1');
+  await expect(page.getByText('이미 쌓고 있는 돌탑이 있어요')).toBeVisible();
+  await page.getByRole('button', { name: '내 돌탑 보기' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('button', { name: '완료' })).toBeVisible();
+});
