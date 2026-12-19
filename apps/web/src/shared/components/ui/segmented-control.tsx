@@ -64,7 +64,7 @@ export function SegmentedControl<T extends string>({
               'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
               'flex items-center justify-center text-center whitespace-nowrap group-aria-invalid:ring-[1.5px] group-aria-invalid:ring-status-negative group-aria-invalid:ring-inset disabled:text-label-disabled aria-disabled:text-label-disabled motion-safe:transition-colors',
               isSegment
-                ? 'rounded-full px-2.5 py-1.5 text-body-sm font-semibold'
+                ? 'rounded-full px-2.5 py-1.5 text-caption leading-[1.2] font-semibold tracking-[0.01em]'
                 : 'h-14 flex-1 rounded-16 text-title-sm',
               selected
                 ? cn('text-label-inverse', !isSegment && 'bg-surface-selected')

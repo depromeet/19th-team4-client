@@ -15,7 +15,7 @@ const labels: Record<MissionState, string> = {
 
 export function MissionCard({
   title,
-  label = '오늘의 개운법',
+  label = '오늘의 개운 법',
   state = 'default',
   badge,
   onAction,
@@ -29,7 +29,7 @@ export function MissionCard({
   return (
     <div
       className={cn(
-        'flex min-h-16 items-center gap-3 rounded-[32px] border px-3 py-2 motion-safe:transition-colors',
+        'flex min-h-16 items-center gap-3 rounded-full border py-2 pr-2.5 pl-3 motion-safe:transition-colors',
         state === 'error'
           ? 'border-status-negative bg-status-negative-bg'
           : 'border-line-outline bg-background-card',
@@ -37,17 +37,20 @@ export function MissionCard({
     >
       <div
         aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-background-card-strong text-label-alternative"
+        className={cn(
+          'grid size-9 shrink-0 place-items-center rounded-full text-body-md-strong text-label-normal',
+          state === 'error' ? 'bg-background-card-strong' : 'bg-background-raised',
+        )}
       >
         {state === 'locked' ? (
-          <Icon name="lock" size={18} />
+          <Icon name="lock" size={18} className="text-label-strong" />
         ) : state === 'error' ? (
-          <Icon name="exclamation-circle" size={18} />
+          <Icon name="exclamation-circle" size={18} className="text-status-negative" />
         ) : (
           badge
         )}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-caption text-label-assistive">{label}</p>
         <p className={cn('text-body-md-strong', state === 'completed' && 'text-label-assistive')}>
           {title}
@@ -65,10 +68,8 @@ export function MissionCard({
           disabled={!onAction}
           className={cn(
             'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-            'flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 text-body-md-strong active:opacity-80 disabled:opacity-40 motion-safe:transition-opacity',
-            state === 'default'
-              ? 'bg-button-normal text-label-inverse'
-              : 'bg-background-card-strong',
+            'flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-body-md-strong active:opacity-80 disabled:opacity-40 motion-safe:transition-opacity',
+            state === 'error' ? 'bg-background-card-strong' : 'bg-button-normal text-label-inverse',
           )}
         >
           {state === 'error' && <Icon name="refresh" size={18} />}

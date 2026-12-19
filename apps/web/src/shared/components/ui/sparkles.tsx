@@ -22,13 +22,13 @@ export function Sparkles({ motion = 'pulse' }: SparklesProps) {
       {SPARKLES.map(({ left, top, size }, index) => {
         const position = { left: `${left}%`, top: `${top}%` };
         const image = (
-          // eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘
-          <img
-            src="/images/icons/sparkle.svg"
-            alt=""
-            width={size}
-            height={size}
-            className="block"
+          <span
+            className="block bg-label-system"
+            style={{
+              width: size,
+              height: size,
+              mask: 'url(/images/icons/sparkle.svg) center / contain no-repeat',
+            }}
           />
         );
 

@@ -35,8 +35,8 @@ export function OptionCard({
       <span className="text-title-sm">{title}</span>
       <span
         className={cn(
-          'text-caption motion-safe:transition-colors',
-          selected ? 'text-label-inverse' : 'text-label-alternative',
+          'text-body-sm motion-safe:transition-colors',
+          selected ? 'text-label-inverse' : 'text-label-assistive',
         )}
       >
         {description}

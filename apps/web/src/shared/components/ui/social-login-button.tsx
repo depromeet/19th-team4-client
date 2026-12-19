@@ -10,6 +10,13 @@ const providerLabels = {
   apple: '애플로 시작하기',
 };
 
+/** 로고는 마스크로 그려 애플 로고가 테마의 글자색을 따른다. */
+const iconColors = {
+  naver: 'bg-brand-naver',
+  kakao: 'bg-static-black',
+  apple: 'bg-label-strong',
+};
+
 export type SocialProvider = keyof typeof providerLabels;
 type SocialLoginProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'> & {
   provider: SocialProvider;
@@ -25,25 +32,22 @@ export function SocialLoginButton({
   onClick,
 }: SocialLoginProps) {
   const label = providerLabels[provider];
-  const content = (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG 아이콘 */}
-      <img
-        src={`/images/social/${provider}.svg`}
-        alt=""
-        width={22}
-        height={22}
-        className="absolute left-[22px]"
-      />
-      {loading ? '연결 중…' : label}
-    </>
-  );
   const className = cn(
     'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
     'relative flex min-h-13 w-full items-center justify-center rounded-12 px-12 py-3.5 text-center text-title-sm active:opacity-80 disabled:opacity-60 motion-safe:transition-opacity',
-    provider === 'naver' && 'bg-static-white text-static-black',
+    provider === 'naver' && 'bg-button-secondary text-static-black',
     provider === 'kakao' && 'bg-brand-kakao text-static-black',
-    provider === 'apple' && 'bg-static-black text-static-white',
+    provider === 'apple' && 'bg-background-card-strong text-label-strong',
+  );
+  const content = (
+    <>
+      <span
+        aria-hidden
+        className={cn('absolute left-[22px] size-6', iconColors[provider])}
+        style={{ mask: `url(/images/social/${provider}.svg) center / contain no-repeat` }}
+      />
+      {loading ? '연결 중…' : label}
+    </>
   );
   return href && !loading && !disabled ? (
     <Link href={href} className={className}>

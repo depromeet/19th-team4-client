@@ -3,10 +3,9 @@
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { InlineBanner } from '@/shared/components/ui/inline-banner';
-import { FortuneHeader } from '@/features/fortune/components/fortune-header';
+import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { FortuneStats } from '@/features/fortune/components/fortune-stats';
 import { RhythmChart } from '@/features/fortune/components/rhythm-chart';
-import { useOnlineStatus } from '@/features/fortune/hooks/use-online-status';
 import type { TodayFortune } from '@/features/fortune/types';
 import { formatFortuneDate } from '@/features/fortune/utils/format-fortune-date';
 
@@ -18,27 +17,11 @@ type TodayFortuneDetailProps = {
 export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
   const isOnline = useOnlineStatus();
 
-  // 공유 시트를 지원하지 않는 환경(데스크톱 등)에서는 링크를 복사한다
-  const handleShare = async () => {
-    const shareData = { title: fortune.title, url: window.location.href };
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else {
-        await navigator.clipboard.writeText(shareData.url);
-      }
-    } catch {
-      // 사용자가 공유 시트를 닫은 경우 등은 무시한다
-    }
-  };
-
   // TODO: 14. 개운법 상세 화면이 생기면 이동 (예: /fortune/mission)
   const openMission = () => {};
 
   return (
     <div className="flex flex-1 flex-col">
-      <FortuneHeader onShare={handleShare} />
-
       {/* 32 · C · 오프라인 (Figma `354:2369`) */}
       {!isOnline && (
         <InlineBanner variant="offline">

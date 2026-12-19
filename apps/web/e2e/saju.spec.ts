@@ -107,8 +107,8 @@ test.describe('사주 분석 → 결과', () => {
 
   test('없는 결과는 오류를 알리고 다시 시도 버튼을 보여준다', async ({ page }) => {
     await page.goto('/saju/reading-unknown');
-    await expect(page.getByRole('alert').filter({ hasText: '불러오지 못했어요' })).toContainText(
-      '사주 분석을 찾을 수 없어요.',
+    await expect(page.getByRole('alert').filter({ hasText: '잠시 문제가 생겼어요' })).toContainText(
+      '돌을 읽는 중에 오류가 났어요.',
     );
     await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
   });

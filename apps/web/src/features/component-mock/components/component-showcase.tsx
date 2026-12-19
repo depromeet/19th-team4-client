@@ -3,14 +3,23 @@
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 
+import { ConfirmDialog } from '@/shared/components/confirm-dialog';
+import { STATE_PRESETS, StateMessage, StateMessageButton } from '@/shared/components/state-message';
+import { AgreeRow } from '@/shared/components/ui/agree-row';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Field } from '@/shared/components/ui/field';
 import { Gem } from '@/shared/components/ui/gem';
 import { IconButton, type IconButtonIcon } from '@/shared/components/ui/icon-button';
+import { InlineBanner } from '@/shared/components/ui/inline-banner';
+import { MissionCard } from '@/shared/components/ui/mission-card';
+import { OptionCard } from '@/shared/components/ui/option-card';
 import { SegmentedControl } from '@/shared/components/ui/segmented-control';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import { SocialLoginButton } from '@/shared/components/ui/social-login-button';
 import { Switch } from '@/shared/components/ui/switch';
 import { TextField } from '@/shared/components/ui/text-field';
+import { Toast } from '@/shared/components/ui/toast';
 
 const ICONS: ReadonlyArray<{ icon: IconButtonIcon; label: string }> = [
   { icon: 'back', label: '뒤로' },
@@ -43,6 +52,7 @@ export function ComponentShowcase() {
   const [agreed, setAgreed] = useState(false);
   const [notification, setNotification] = useState(false);
   const [lastAction, setLastAction] = useState('-');
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
     <main className="flex flex-1 flex-col gap-10 py-4 pb-10">
@@ -79,6 +89,9 @@ export function ComponentShowcase() {
           <Button variant="sub" onClick={() => setLastAction('Button: sub')}>
             기록 없이 돌 받기
           </Button>
+          <SocialLoginButton provider="naver" />
+          <SocialLoginButton provider="kakao" />
+          <SocialLoginButton provider="apple" />
         </div>
       </Section>
 
@@ -119,6 +132,19 @@ export function ComponentShowcase() {
               onClear={() => setName('')}
             />
           </Field>
+          <Field label="이름 (Error)" htmlFor="mock-name-error">
+            <TextField
+              id="mock-name-error"
+              value="김하늘!"
+              readOnly
+              aria-invalid
+              onClear={() => {}}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-2.5">
+            <OptionCard title="직장·취업" description="지금 이 길이 맞을까" />
+            <OptionCard selected title="연애·인연" description="그 사람과 이어질까" />
+          </div>
         </div>
       </Section>
 
@@ -128,6 +154,18 @@ export function ComponentShowcase() {
             <Checkbox checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
             서비스 이용약관 동의 (필수)
           </label>
+          <AgreeRow
+            all
+            label="전체 이용약관에 동의합니다."
+            checked={agreed}
+            onChange={(event) => setAgreed(event.target.checked)}
+          />
+          <AgreeRow
+            label="서비스 이용약관 동의 (필수)"
+            checked={agreed}
+            onChange={(event) => setAgreed(event.target.checked)}
+          />
+          <AgreeRow label="마케팅 정보 수신 동의 (선택)" />
           <div className="flex items-center justify-between text-body-md">
             <span id="mock-notification">알림 받기</span>
             <Switch
@@ -137,6 +175,60 @@ export function ComponentShowcase() {
             />
           </div>
         </div>
+      </Section>
+
+      <Section title="Toast, InlineBanner">
+        <div className="flex flex-col gap-3">
+          <Toast>알림 시간은 설정에서 바꿀 수 있어요</Toast>
+          <Toast variant="error">잠시 후 다시 시도해주세요</Toast>
+          <Toast variant="offline">인터넷 연결을 확인해주세요</Toast>
+          <InlineBanner onClick={() => setLastAction('InlineBanner: retry')}>
+            운세를 불러오지 못했어요. 탭해서 다시 시도
+          </InlineBanner>
+          <InlineBanner variant="offline">
+            오프라인 상태예요. 마지막으로 받은 운세를 보여드려요
+          </InlineBanner>
+        </div>
+      </Section>
+
+      <Section title="MissionCard, Skeleton">
+        <div className="flex flex-col gap-3">
+          <MissionCard title="책상에 초록 물건 하나 두기" badge="木" onAction={() => {}} />
+          <MissionCard
+            state="locked"
+            label="내일의 개운 법"
+            title="내일 오전 12시에 열려요"
+            onAction={() => {}}
+          />
+          <MissionCard state="error" title="개운법을 불러오지 못했어요" onAction={() => {}} />
+          <Skeleton />
+          <Skeleton variant="card" />
+          <Skeleton variant="mission" />
+        </div>
+      </Section>
+
+      <Section title="State View, Dialog">
+        {(['network', 'server', 'timeout'] as const).map((type) => (
+          <StateMessage
+            key={type}
+            className="py-6"
+            {...STATE_PRESETS[type]}
+            action={<StateMessageButton>다시 시도</StateMessageButton>}
+          />
+        ))}
+        <Button variant="sub" onClick={() => setDialogOpen(true)}>
+          Dialog 열기
+        </Button>
+        <ConfirmDialog
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          title="개운법을 다시 뽑을까요?"
+          description={'오늘 다시 뽑기는 1회만 가능해요.\n지금 개운법은 사라져요.'}
+          confirmLabel="다시 뽑기"
+          onConfirm={() => setDialogOpen(false)}
+          pending={false}
+          error={null}
+        />
       </Section>
 
       <Section title="현재 상태">

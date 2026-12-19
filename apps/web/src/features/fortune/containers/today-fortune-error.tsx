@@ -3,7 +3,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
-import { FortuneHeader } from '@/features/fortune/components/fortune-header';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 type TodayFortuneErrorProps = {
@@ -19,7 +18,6 @@ export function TodayFortuneError({ error, reset }: TodayFortuneErrorProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <FortuneHeader />
       <StateMessage
         role="alert"
         title="오늘의 운세를 불러오지 못했어요"

@@ -10,6 +10,22 @@ type StateMessageProps = {
   className?: string;
 };
 
+/** Figma `State View` 의 Type 별 문구 */
+export const STATE_PRESETS = {
+  network: {
+    title: '인터넷 연결이 끊겼어요',
+    description: '연결 상태를 확인한 뒤\n다시 시도해주세요',
+  },
+  server: {
+    title: '잠시 문제가 생겼어요',
+    description: '돌을 읽는 중에 오류가 났어요.\n입력한 정보는 그대로 남아 있어요.',
+  },
+  timeout: {
+    title: '생각보다 오래 걸리고 있어요',
+    description: '조금만 더 기다리거나\n다시 시도해주세요',
+  },
+} satisfies Record<string, Pick<StateMessageProps, 'title' | 'description'>>;
+
 export function StateMessage({
   title,
   description,

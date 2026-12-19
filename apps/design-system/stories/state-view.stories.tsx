@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
+import { STATE_PRESETS, StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 import { Examples, Example } from './examples';
 
@@ -35,13 +35,10 @@ export const States: StoryObj = {
   render: () => (
     <Examples title="State View">
       <Example label="Network">
-        <State
-          title="인터넷 연결이 끊겼어요"
-          description="연결 상태를 확인한 뒤 다시 시도해주세요."
-        />
+        <State {...STATE_PRESETS.network} />
       </Example>
       <Example label="Server">
-        <State title="잠시 문제가 생겼어요" description="돌을 읽는 중에 오류가 났어요." />
+        <State {...STATE_PRESETS.server} />
       </Example>
       <Example label="Empty">
         <State
@@ -51,10 +48,7 @@ export const States: StoryObj = {
         />
       </Example>
       <Example label="Timeout">
-        <State
-          title="생각보다 오래 걸리고 있어요"
-          description="조금만 더 기다리거나 다시 시도해주세요."
-        />
+        <State {...STATE_PRESETS.timeout} />
       </Example>
     </Examples>
   ),
