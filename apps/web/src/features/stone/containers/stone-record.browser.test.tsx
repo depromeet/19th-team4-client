@@ -32,7 +32,7 @@ const home: HomeResponse = {
 afterEach(() => vi.unstubAllGlobals());
 
 async function renderTower(data = home, animateHeightInitially = false) {
-  await render(
+  return render(
     <QueryClientProvider client={new QueryClient()}>
       <MobileShell>
         <StoneScreen
@@ -339,6 +339,45 @@ it('미션돌 기록 조회에 실패하면 재시도할 수 있다', async () =
   await expect.element(bubble).not.toBeInTheDocument();
 });
 
+it('돌이 8개까지는 스크롤하지 않고, 9개부터 넘친 만큼 스크롤하며 맨 위로 버튼을 보여준다', async () => {
+  const withStones = (count: number) => ({
+    ...home,
+    stackedStoneCount: count,
+    stackedStones: Array.from({ length: count }, (_, i) => ({
+      ...home.stackedStones[i ? 1 : 0]!,
+      id: i + 1,
+    })),
+  });
+  const top = page.getByRole('button', { name: '돌탑 맨 위로 이동' });
+  for (const [width, height] of [
+    [402, 874],
+    [390, 844],
+  ] as const) {
+    await page.viewport(width, height);
+    const eight = await renderTower(withStones(8));
+    const tower = page.getByLabelText('돌탑', { exact: true });
+    await new Promise(requestAnimationFrame);
+    expect(tower.element().scrollHeight).toBe(tower.element().clientHeight);
+    await expect.element(top).not.toBeInTheDocument();
+    const summit = graphic(8).element().getBoundingClientRect().top;
+    const base = graphic(1).element().getBoundingClientRect().bottom;
+    await eight.unmount();
+    const nine = await renderTower(withStones(9));
+    await expect.element(top).toBeVisible();
+    // 꼭대기 높이는 그대로 두고 바닥이 아래로 내려간다.
+    expect(tower.element().scrollTop).toBe(0);
+    expect(graphic(9).element().getBoundingClientRect().top).toBe(summit);
+    expect(graphic(1).element().getBoundingClientRect().bottom).toBeGreaterThan(base);
+    await nine.unmount();
+    // 쌓은 직후(높이 표시 등장 효과)에도 8개면 스크롤하지 않는다.
+    const stacked = await renderTower(withStones(8), true);
+    await new Promise(requestAnimationFrame);
+    expect(tower.element().scrollHeight).toBe(tower.element().clientHeight);
+    await stacked.unmount();
+  }
+  await page.viewport(402, 874);
+});
+
 it('작은 화면에서 스크롤한 돌을 선택해도 말풍선과 개운법을 볼 수 있고 닫으면 원래 위치로 돌아간다', async () => {
   await page.viewport(320, 568);
   try {
@@ -360,23 +399,22 @@ it('작은 화면에서 스크롤한 돌을 선택해도 말풍선과 개운법�
       })),
     });
     const heading = page.getByRole('heading', { name: home.wish.content }).element();
-    const headerVisible = () => heading.checkVisibility({ opacityProperty: true });
-    expect(headerVisible()).toBe(true);
+    const tower = page.getByLabelText('돌탑', { exact: true }).element();
     stone(3).element().scrollIntoView({ block: 'center' });
-    await expect.poll(headerVisible).toBe(false);
+    await expect.poll(() => tower.scrollTop).toBeGreaterThan(0);
+    // 헤더는 고정 레이어라 스크롤해도 가리지 않는다.
+    expect(heading.checkVisibility({ opacityProperty: true })).toBe(true);
     const before = stone(3).element().getBoundingClientRect().bottom;
     await stone(3).click();
     await expect.element(bubble.getByText('산책하기')).toBeVisible();
     await expect.poll(() => stone(3).element().getBoundingClientRect().bottom).toBeCloseTo(516, 0);
     await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(339, 0);
-    expect(headerVisible()).toBe(false);
     await stone(3).click();
     await expect
       .poll(() => stone(3).element().getBoundingClientRect().bottom)
       .toBeCloseTo(before, 0);
-    expect(headerVisible()).toBe(false);
     await page.getByRole('button', { name: '돌탑 맨 위로 이동' }).click();
-    await expect.poll(headerVisible).toBe(true);
+    await expect.poll(() => tower.scrollTop).toBe(0);
   } finally {
     await page.viewport(402, 874);
   }

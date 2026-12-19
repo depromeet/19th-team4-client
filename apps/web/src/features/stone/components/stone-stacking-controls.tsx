@@ -6,7 +6,9 @@ import {
   STONE_OVERLAP,
 } from '@/features/stone/utils/landing';
 import { TowerStone } from '@/features/stone/components/tower-stone';
+import { Icon } from '@/shared/components/ui/icon';
 import { Toast } from '@/shared/components/ui/toast';
+import { cn } from '@/shared/utils/cn';
 
 type Props = {
   towerRef: RefObject<HTMLDivElement | null>;
@@ -14,6 +16,9 @@ type Props = {
   receivedStone: boolean;
   stackingPending: boolean;
   stackError: boolean;
+  onDragStart: () => void;
+  /** 돌탑이 화면보다 길어 아래가 끌어 올릴 돌 밑으로 이어질 때 */
+  towerOverflows: boolean;
   reducedMotion: boolean | null;
   onStack: () => Promise<void>;
 };
@@ -24,6 +29,8 @@ export function StoneStackingControls({
   receivedStone,
   stackingPending,
   stackError,
+  onDragStart,
+  towerOverflows,
   reducedMotion,
   onStack,
 }: Props) {
@@ -55,9 +62,14 @@ export function StoneStackingControls({
 
   return (
     <>
+      {/* 미션 기록에서 넘어올 때 돌 자리가 이어지도록 기존 돌 쌓기 화면의 위치를 그대로 쓴다.
+          돌탑이 길면 Figma 44 덮개(끌어 올릴 돌 위 169px부터 풀려 돌 위 30px 아래로 불투명)를 이 위치에 맞춰 쓴다. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute right-[-24px] bottom-0 left-[-24px] h-[240px] bg-gradient-to-b from-transparent via-black/80 to-black"
+        className={cn(
+          'pointer-events-none absolute -inset-x-6 bottom-0 bg-linear-to-b from-transparent to-background-normal',
+          towerOverflows ? 'h-[303px] to-66%' : 'h-[240px] via-background-normal/80',
+        )}
       />
       <p
         aria-hidden
@@ -65,17 +77,17 @@ export function StoneStackingControls({
       >
         끌어 올리기
       </p>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute bottom-[161px] left-1/2 -translate-x-1/2 text-xl text-label-strong/18"
-      >
-        ↑
-      </span>
+      <Icon
+        name="arrow-up"
+        data-testid="lift-arrow"
+        className="pointer-events-none absolute bottom-[163px] left-1/2 -translate-x-1/2 text-label-strong/18"
+      />
       <m.button
         type="button"
         aria-label="돌을 끌어 올려 쌓기"
         disabled={stackingPending || (Boolean(home) && !receivedStone)}
-        drag
+        // 오프라인이 되면 끌던 돌도 놓는다. (stackingPending 에 오프라인이 포함된다)
+        drag={!stackingPending}
         dragListener={false}
         dragControls={dragControls}
         dragConstraints={dragBounds}
@@ -89,6 +101,7 @@ export function StoneStackingControls({
           const handle = event.currentTarget.getBoundingClientRect();
           if (settling.current) return;
           setShowAlignmentNotice(false);
+          onDragStart();
           if (tower && stone && area) {
             const topSlot = towerRef.current?.lastElementChild;
             const topStone = topSlot?.getBoundingClientRect();
@@ -145,12 +158,12 @@ export function StoneStackingControls({
         </div>
       </m.button>
       {stackError && (
-        <div className="absolute right-0 bottom-[150px] left-0 z-30">
+        <div className="pointer-events-none absolute right-0 bottom-[150px] left-0 z-30">
           <Toast variant="error">돌을 쌓지 못했어요. 다시 시도해주세요</Toast>
         </div>
       )}
       {showAlignmentNotice && (
-        <div className="absolute right-0 bottom-[150px] left-0 z-30">
+        <div className="pointer-events-none absolute right-0 bottom-[150px] left-0 z-30">
           <Toast variant="error">돌의 좌우를 맞춰 다시 올려주세요</Toast>
         </div>
       )}

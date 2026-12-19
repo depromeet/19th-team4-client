@@ -10,7 +10,7 @@ const labels: Record<MissionState, string> = {
   default: '완료',
   completed: '완료됨',
   locked: '알림 받기',
-  error: '다시',
+  error: '다시 시도',
 };
 
 export function MissionCard({
@@ -72,7 +72,6 @@ export function MissionCard({
             state === 'error' ? 'bg-background-card-strong' : 'bg-button-normal text-label-inverse',
           )}
         >
-          {state === 'error' && <Icon name="refresh" size={18} />}
           {labels[state]}
         </button>
       )}

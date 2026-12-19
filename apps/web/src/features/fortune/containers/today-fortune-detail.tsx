@@ -10,7 +10,7 @@ import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { FortuneStats } from '@/features/fortune/components/fortune-stats';
 import { RhythmChart } from '@/features/fortune/components/rhythm-chart';
 import type { TodayFortune } from '@/features/fortune/types';
-import { formatFortuneDate } from '@/features/fortune/utils/format-fortune-date';
+import { formatFortuneDate } from '@/shared/utils/format-fortune-date';
 
 type TodayFortuneDetailProps = {
   fortune: TodayFortune;

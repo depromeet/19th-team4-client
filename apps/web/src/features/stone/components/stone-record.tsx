@@ -1,6 +1,7 @@
 import type { Mission } from '@moun/api/server';
 import type { ComponentPropsWithRef } from 'react';
 
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/utils/cn';
 
 import styles from './stone-record.module.css';
@@ -43,7 +44,10 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
       />
       <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-3 overflow-y-auto overscroll-contain [@media(max-height:500px)]:gap-1">
         {pending ? (
-          <p role="status">기록을 불러오고 있어요</p>
+          <div role="status" aria-label="기록을 불러오는 중" className="flex flex-col gap-3">
+            <Skeleton className="w-24" />
+            <Skeleton className="h-[54px] max-w-none rounded-12" />
+          </div>
         ) : !detail ? (
           <div role="alert">
             기록을 불러오지 못했어요
