@@ -64,6 +64,9 @@ afterEach(() => {
 it('완료한 뒤 화면을 옮기는 동안 완료 안내로 바뀌지 않는다', async () => {
   window.history.replaceState(null, '', '/missions/5/record');
   const client = await renderRecord();
+  client.setQueryData(['/home'], {
+    data: { wish: { id: 1 }, dailyMission: mission, receivedStones: [] },
+  });
   fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=101'));
   await waitFor(() =>
@@ -71,6 +74,9 @@ it('완료한 뒤 화면을 옮기는 동안 완료 안내로 바뀌지 않는�
       data: { status: 'COMPLETED' },
     }),
   );
+  expect(client.getQueryData(['/home'])).toMatchObject({
+    data: { dailyMission: { status: 'COMPLETED' }, receivedStones: [stone] },
+  });
   expect(screen.queryByText('이미 오늘의 돌을 받았어요')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '기록 안하기' })).toBeDisabled();
 });
