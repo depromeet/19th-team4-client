@@ -15,15 +15,19 @@ type ConcernChapterProps = {
 
 export function ConcernChapter({ label, card, quarterScores }: ConcernChapterProps) {
   const bestQuarter = quarterScores.indexOf(Math.max(...quarterScores));
+  const quarters =
+    card.quarters ?? card.quarterlyGuidance.map((guidance) => ({ name: undefined, guidance }));
+  const pursue = card.pursueItems ?? [card.pursue];
+  const avoid = card.avoidItems ?? [card.avoid];
   return (
     <>
       <ChapterPage label={label}>
-        <ChapterTitle>{card.title}</ChapterTitle>
+        {card.title && <ChapterTitle>{card.title}</ChapterTitle>}
         <p className="text-body-lg">{card.overview}</p>
         <ChapterLabel className="mt-6">시기별 흐름</ChapterLabel>
         <Card className="p-2">
           <ol className="flex flex-col gap-1">
-            {card.quarters.map(({ name, guidance }, index) => {
+            {quarters.map(({ name, guidance }, index) => {
               const isBest = index === bestQuarter;
               return (
                 <li
@@ -34,7 +38,7 @@ export function ConcernChapter({ label, card, quarterScores }: ConcernChapterPro
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <h4 className="text-body-lg">{name}</h4>
+                    {name ? <h4 className="text-body-lg">{name}</h4> : <span />}
                     <p
                       className={cn(
                         'text-body-sm',
@@ -55,10 +59,10 @@ export function ConcernChapter({ label, card, quarterScores }: ConcernChapterPro
         <ChapterTitle>이건 잡고, 이건 피해요</ChapterTitle>
         <Card className="flex flex-col gap-2.5 p-5">
           <ChapterLabel as="h4">좋은 것</ChapterLabel>
-          <BulletList items={card.pursue} dot="accent" />
+          <BulletList items={pursue} dot="accent" />
           <div aria-hidden className="h-px bg-line-normal" />
           <ChapterLabel as="h4">조심할 것</ChapterLabel>
-          <BulletList items={card.avoid} dot="cream" />
+          <BulletList items={avoid} dot="cream" />
         </Card>
       </ChapterPage>
     </>

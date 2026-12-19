@@ -11,5 +11,5 @@ export interface HomeWishResponse {
   content: string;
   startedOn: string;
   dayCount: number;
-  concernCategory: HomeWishResponseConcernCategory;
+  concernCategory?: HomeWishResponseConcernCategory;
 }
