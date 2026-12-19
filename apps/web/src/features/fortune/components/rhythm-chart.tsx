@@ -3,7 +3,7 @@
 import { useId } from 'react';
 
 import { useNowMinutes } from '@/features/fortune/hooks/use-now-minutes';
-import type { TodayFortune } from '@/features/fortune/types';
+import type { RhythmSegment } from '@/features/fortune/types';
 import { clamp } from '@/features/fortune/utils/clamp';
 import { createMonotoneCurve } from '@/features/fortune/utils/monotone-curve';
 
@@ -14,7 +14,7 @@ import { createMonotoneCurve } from '@/features/fortune/utils/monotone-curve';
 const WIDTH = 354;
 const HEIGHT = 230;
 /** 점수 100 / 0 일 때 곡선 높이 */
-const Y_TOP = 29;
+const Y_TOP = 46;
 const Y_BOTTOM = 160;
 const BASELINE = 196;
 const ZONES = [
@@ -24,41 +24,47 @@ const ZONES = [
   { label: '6시', labelX: 271.5 },
 ];
 
-const toX = (minutes: number) => (minutes / 1440) * WIDTH;
+const toX = (minutes: number) => (minutes / (24 * 60)) * WIDTH;
 const toY = (score: number) => Y_BOTTOM - (clamp(score, 0, 100) / 100) * (Y_BOTTOM - Y_TOP);
 const percent = (x: number) => `${(x / WIDTH) * 100}%`;
 
 type RhythmChartProps = {
-  rhythm: TodayFortune['rhythm'];
+  rhythm: RhythmSegment[];
 };
 
 export function RhythmChart({ rhythm }: RhythmChartProps) {
   const areaGradientId = useId();
   const nowMinutes = useNowMinutes();
 
-  // 점수는 2시간 구간의 가운데(1, 3, …, 23시)에 두고, 양 끝 바깥(-1시, 25시)에 처음과 마지막 점수를 한 번 더 둔다
-  const scores = rhythm.map(({ score }) => score);
-  const points = [scores[0], ...scores, scores.at(-1)].map((score = 0, i) => ({
-    x: toX(i * 120 - 60),
+  // 각 구간의 중간 시각에 점을 놓고, 양 끝은 첫 점수와 마지막 점수로 유지한다.
+  const points = rhythm.map(({ start, end, score }) => ({
+    x: toX((start + end) / 2),
     y: toY(score),
   }));
-  const { path, getY } = createMonotoneCurve(points);
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last) return null;
 
-  const now =
-    nowMinutes === null
-      ? null
-      : {
-          x: toX(nowMinutes),
-          y: getY(toX(nowMinutes)),
-          zone: Math.floor(nowMinutes / 360),
-          score: scores[Math.floor(nowMinutes / 120)],
-        };
+  const { path, getY } = createMonotoneCurve([
+    { x: 0, y: first.y },
+    ...points,
+    { x: WIDTH, y: last.y },
+  ]);
+
+  let now = null;
+  if (nowMinutes !== null) {
+    const current = rhythm.find(({ start, end }) => start <= nowMinutes && nowMinutes < end);
+    if (current) {
+      const x = toX(nowMinutes);
+      now = { x, y: getY(x), zone: Math.floor(nowMinutes / (6 * 60)), score: current.score };
+    }
+  }
 
   return (
     <div
       role="img"
       aria-label={now ? `시간대별 운세 그래프, 지금 ${now.score}점` : '시간대별 운세 그래프'}
-      className="relative mt-2.5 shrink-0"
+      className="relative shrink-0"
       style={{ height: HEIGHT }}
     >
       {/* 구간 배경, 격자, 곡선은 양 끝을 흐리게 한다 (Figma edge fade 14%) */}
@@ -105,7 +111,7 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
         ))}
         <rect y={BASELINE} width={WIDTH} height="1" className="fill-line-normal" />
         <path
-          d={`${path} L ${toX(1500)} ${BASELINE} L ${toX(-60)} ${BASELINE} Z`}
+          d={`${path} L ${WIDTH} ${BASELINE} L 0 ${BASELINE} Z`}
           fill={`url(#${areaGradientId})`}
         />
         <path
@@ -160,7 +166,7 @@ export function RhythmChart({ rhythm }: RhythmChartProps) {
         <div
           aria-hidden
           className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center"
-          style={{ left: percent(now.x), top: now.y - 16 }}
+          style={{ left: `clamp(8px, ${percent(now.x)}, 100% - 8px)`, top: now.y - 16 }}
         >
           <span className="rounded-lg bg-background-tooltip px-[9px] py-[5px] text-[13px] leading-[1.23] font-semibold tracking-[-0.02em] whitespace-nowrap text-label-inverse">
             {now.score}점

@@ -22,6 +22,7 @@ import type {
   CompleteMissionRequest,
   DailyFortuneResponse,
   DailyMissionResponse,
+  HomeResponse,
   MyPageResponse,
   SajuAnalysisRequest,
   SajuAnalysisResponse,
@@ -70,10 +71,11 @@ type MockState = {
   missions: Record<string, Mission>;
   todayMission: DailyMissionResponse;
   receivedStone?: StoneResponse;
+  stackedStones: StoneResponse[];
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state-v4';
+const STORAGE_KEY = 'mock-api-state-v5';
 
 function initialTodayMission(): DailyMissionResponse {
   const fixture = getGetMissionResponseMock();
@@ -101,6 +103,15 @@ const initialState = (): MockState => ({
   analyses: {},
   todayMission: initialTodayMission(),
   missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
+  // 돌탑 높이를 바꿔 보려면 sessionStorage 상태(STORAGE_KEY)의 stackedStones 에 돌을 더한다.
+  stackedStones: [1, 2, 3].map((id): StoneResponse => ({
+    id,
+    wishId: 1,
+    type: id === 1 ? 'FOUNDATION' : 'MISSION',
+    status: 'STACKED',
+    element: 'WOOD',
+    stoneDate: seoulToday(),
+  })),
   notificationSettings: getGetNotificationSettingsResponseMock(),
 });
 
@@ -119,6 +130,8 @@ function load(): MockState {
   try {
     const raw = storage()?.getItem(STORAGE_KEY);
     memory = raw ? (JSON.parse(raw) as MockState) : initialState();
+    // 처음 상태도 저장해 두어, sessionStorage 에서 값을 바꿔 다른 상태를 확인할 수 있게 한다.
+    if (!raw) save();
   } catch {
     memory = initialState();
   }
@@ -226,6 +239,7 @@ function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
     : {
         requestKey,
         status: 'COMPLETED',
+        resultFormat: 'ENGINE_V2',
         result: personalize(sajuResult, analysis?.name ?? '하늘'),
       };
 }
@@ -430,18 +444,70 @@ const todayMissionHandlers = [
   ),
 ];
 
+// ── 홈 ────────────────────────────────────────────────────
+const MOCK_WISH = '올해 안에 취뽀하기';
+
+const homeHandlers = [
+  http.get('/api/home', async () => {
+    await latency();
+    const { signedIn, todayMission, stackedStones, receivedStone } = load();
+    if (!signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    return apiResponse<HomeResponse>({
+      wish: {
+        id: 1,
+        content: MOCK_WISH,
+        startedOn: '2026-01-01',
+        dayCount: 12,
+      },
+      stackedStones,
+      receivedStones: receivedStone?.status === 'RECEIVED' ? [receivedStone] : [],
+      dailyMission: {
+        id: todayMission.id,
+        name: todayMission.name,
+        missionDate: todayMission.missionDate,
+        status: todayMission.status,
+      },
+      stackedStoneCount: stackedStones.length,
+    });
+  }),
+  // 쌓은 돌을 누르면 보이는 기록. 미션 이름은 오늘 미션으로 대신한다.
+  http.get<{ id: string }>('/api/stones/:id', async ({ params }) => {
+    await latency();
+    const state = load();
+    if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    const stone = state.stackedStones.find(({ id }) => String(id) === params.id);
+    if (!stone) return apiProblem(404, 'STONE_NOT_FOUND', '돌을 찾을 수 없어요.');
+    return apiResponse(
+      stone.type === 'FOUNDATION'
+        ? { date: stone.stoneDate, content: MOCK_WISH }
+        : { date: stone.stoneDate, name: state.todayMission.name, record: null },
+    );
+  }),
+  http.post<{ id: string }>('/api/stones/:id/stack', async ({ params }) => {
+    await latency();
+    const state = load();
+    if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    if (String(state.receivedStone?.id) !== params.id)
+      return apiProblem(404, 'STONE_NOT_FOUND', '돌을 찾을 수 없어요.');
+    if (state.receivedStone?.status === 'RECEIVED') {
+      state.receivedStone = { ...state.receivedStone, status: 'STACKED' };
+      state.stackedStones.push(state.receivedStone);
+      save();
+    }
+    return apiResponse(state.receivedStone);
+  }),
+];
+
 // ── 오늘의 운세 ────────────────────────────────────────────
 const fortuneHandlers = [
   http.get('/api/fortunes/today', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
-    // API 변경 제안서(api-diff) 예시 값을 그대로 쓴다. Figma 32 곡선에서 잰 값은 아니다.
-    const scores = [32, 28, 35, 52, 66, 82, 76, 70, 58, 45, 38, 30];
     return apiResponse<DailyFortuneResponse>({
       fortuneDate: seoulToday(),
       dayPillar: '갑자일(甲子日)',
+      resultFormat: 'ENGINE_V2',
       timeScores: { 새벽: 35, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 밤: 30 },
-      hourlyScores: scores.map((score, index) => ({ hour: index * 2, score })),
       headline: '준비한 만큼 돌아오는 날',
       adviceTitle: '망설이던 지원서 오늘 내기',
       adviceBody:
@@ -510,7 +576,6 @@ const myPageHandlers = [
         leapMonth: false,
         gemstoneName: '흙 속에 묻힌 보석',
       },
-      account: { provider: 'KAKAO' },
       stackedStoneCount: 48,
       fulfilledWishCount: 1,
       longestStreakDays: 7,
@@ -522,6 +587,7 @@ const myPageHandlers = [
       ? apiResponse<SajuAnalysisResponse>({
           requestKey: '45925a31-4a6e-4b24-b4c9-2ba5a02dfa68',
           status: 'COMPLETED',
+          resultFormat: 'ENGINE_V2',
           result: sajuResult,
         })
       : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
@@ -544,6 +610,7 @@ export const handlers = [
   ...wishHandlers,
   ...missionHandlers,
   ...todayMissionHandlers,
+  ...homeHandlers,
   ...fortuneHandlers,
   ...meHandlers,
   ...myPageHandlers,

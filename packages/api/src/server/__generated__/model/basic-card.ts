@@ -9,25 +9,15 @@ import type { BasicTrait } from './basic-trait';
 export interface BasicCard {
   title: string;
   personality: string;
-  /**
-   * 3개
-   * @minItems 3
-   * @maxItems 3
-   */
+  /** 3개 */
   traits: BasicTrait[];
   traitsConclusion: string;
+  /** 중심 기운 이름 줄. 예: 큰 바다의 물, 임수 */
+  dayMasterName: string;
   dayMasterDescription: string;
-  /**
-   * 3개
-   * @minItems 3
-   * @maxItems 3
-   */
+  /** 3개 */
   strengths: string[];
-  /**
-   * 3개
-   * @minItems 3
-   * @maxItems 3
-   */
+  /** 3개 */
   weaknesses: string[];
   impression: string;
   impressionNote: string;

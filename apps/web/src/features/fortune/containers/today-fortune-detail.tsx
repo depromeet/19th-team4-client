@@ -10,7 +10,7 @@ import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { FortuneStats } from '@/features/fortune/components/fortune-stats';
 import { RhythmChart } from '@/features/fortune/components/rhythm-chart';
 import type { TodayFortune } from '@/features/fortune/types';
-import { formatFortuneDate } from '@/features/fortune/utils/format-fortune-date';
+import { formatFortuneDate } from '@/shared/utils/format-fortune-date';
 
 type TodayFortuneDetailProps = {
   fortune: TodayFortune;
@@ -40,9 +40,13 @@ export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
       </p>
       <h1 className="mt-2 text-headline font-semibold text-label-strong">{fortune.title}</h1>
 
-      <RhythmChart rhythm={fortune.rhythm} />
+      {fortune.rhythm && (
+        <div className="mt-2.5">
+          <RhythmChart rhythm={fortune.rhythm} />
+        </div>
+      )}
 
-      <section className="mt-12">
+      <section className={fortune.rhythm ? 'mt-[30px]' : 'mt-12'}>
         <h2 className="text-title-lg font-bold text-label-strong">{fortune.message.title}</h2>
         <p className="mt-2 text-body-lg font-medium text-label-strong">{fortune.message.body}</p>
       </section>

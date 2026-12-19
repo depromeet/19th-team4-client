@@ -49,7 +49,7 @@ const received = {
   stoneDate: '2026-12-12',
 };
 const home = {
-  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1, concernCategory: 'CAREER' },
+  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1 },
   stackedStones: [foundation],
   receivedStones: [received],
   stackedStoneCount: 1,
@@ -180,6 +180,9 @@ it('홈에 쌓지 않은 미션돌이 있으면 별도 쌓기 화면으로 복�
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=2'));
 });
 
+// 미션을 마치기 전에만 오늘의 미션을 조회한다.
+const dailyMission = { ...home.dailyMission, status: 'ASSIGNED' };
+
 it('홈의 미션과 ID가 같은 오늘의 미션 속성을 카드에 전달한다', async () => {
   vi.stubGlobal(
     'fetch',
@@ -187,7 +190,7 @@ it('홈의 미션과 ID가 같은 오늘의 미션 속성을 카드에 전달한
       if (url.endsWith('/daily-missions/today'))
         return Response.json({ status: 200, data: { id: 5, element: 'FIRE' } });
       if (url.endsWith('/fortunes/today')) return Response.json({ status: 200, data: {} });
-      return Response.json({ status: 200, data: { ...home, receivedStones: [] } });
+      return Response.json({ status: 200, data: { ...home, receivedStones: [], dailyMission } });
     }),
   );
   renderContainer();
@@ -202,7 +205,7 @@ it('홈과 다른 미션의 응답은 배지에 사용하지 않는다', async (
   const fetchMock = vi.fn(async (url: string) => {
     if (url.endsWith('/daily-missions/today')) return missionResponse;
     if (url.endsWith('/fortunes/today')) return Response.json({ status: 200, data: {} });
-    return Response.json({ status: 200, data: { ...home, receivedStones: [] } });
+    return Response.json({ status: 200, data: { ...home, receivedStones: [], dailyMission } });
   });
   vi.stubGlobal('fetch', fetchMock);
   const { client } = renderContainer();

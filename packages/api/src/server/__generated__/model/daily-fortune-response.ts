@@ -4,29 +4,62 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { DailyFortuneResponseResultFormat } from './daily-fortune-response-result-format';
 import type { DailyFortuneResponseTimeScores } from './daily-fortune-response-time-scores';
-import type { HourlyScore } from './hourly-score';
+import type { EngineGoodToCarry } from './engine-good-to-carry';
+import type { EngineIljin } from './engine-iljin';
+import type { EngineLuck } from './engine-luck';
+import type { EngineTimeScores } from './engine-time-scores';
+import type { NoticeResponse } from './notice-response';
+import type { OnHoldResponse } from './on-hold-response';
 
 export interface DailyFortuneResponse {
   fortuneDate: string;
   dayPillar: string;
-  /**
-   * 서울 기준 새벽 00~06시, 아침 06~09시, 오전 09~12시, 낮 12~17시, 저녁 17~21시, 밤 21~24시. 이전에 저장된 운세는 당시 구간으로 반환한다. hourlyScores로 대체
-   * @deprecated
-   */
+  /** LLM_V1 또는 ENGINE_V2. 엔진 전용 칸(timeFlow, iljin 등)이 이 값으로 정해진다 */
+  resultFormat: DailyFortuneResponseResultFormat;
+  /** 구간 이름과 점수의 맵. 서울 기준 새벽 00–06시, 아침 06–09시, 오전 09–12시, 낮 12–17시, 저녁 17–21시, 밤 21–24시이고 이전에 저장된 LLM_V1 운세는 당시 구간이다. ENGINE_V2는 시진 점수를 겹친 시간만큼 평균한 값이고 정하지 못한 구간은 null이다 */
   timeScores: DailyFortuneResponseTimeScores;
+  /** 시진 열둘과 구간 다섯. ENGINE_V2에만 있다 */
+  timeFlow?: EngineTimeScores | null;
   /**
-   * 서울 기준 오늘 0시부터 2시간 단위 점수 12개
-   * @minItems 12
-   * @maxItems 12
+   * 한 줄 운세. ENGINE_V2는 엔진 문장이고 초고면 null
+   * @nullable
    */
-  hourlyScores: HourlyScore[];
-  headline: string;
+  headline?: string | null;
   adviceTitle: string;
   adviceBody: string;
   goodPoint: string;
   cautionPoint: string;
-  luckyItem: string;
-  luckyColor: string;
-  luckyDirection: string;
+  /**
+   * ENGINE_V2는 엔진 문장이고 초고면 null
+   * @nullable
+   */
+  luckyItem?: string | null;
+  /**
+   * ENGINE_V2는 엔진 문장이고 초고면 null
+   * @nullable
+   */
+  luckyColor?: string | null;
+  /**
+   * ENGINE_V2는 엔진 문장이고 초고면 null
+   * @nullable
+   */
+  luckyDirection?: string | null;
+  /** 일진 두 글자. ENGINE_V2에만 있다 */
+  iljin?: EngineIljin | null;
+  /** 행운의 기운과 방위. ENGINE_V2에만 있다 */
+  luck?: EngineLuck | null;
+  /** 지니면 좋은 것. ENGINE_V2에만 있다 */
+  goodToCarry?: EngineGoodToCarry | null;
+  /**
+   * ENGINE_V2에만 있다
+   * @nullable
+   */
+  notices?: NoticeResponse[] | null;
+  /**
+   * 정해지지 않은 칸. ENGINE_V2에만 있다
+   * @nullable
+   */
+  onHold?: OnHoldResponse[] | null;
 }

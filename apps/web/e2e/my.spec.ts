@@ -7,7 +7,7 @@ test.describe('마이페이지', () => {
     await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
     await expect(page.getByText('2001.01.18 21:05 · 양력 · 여성')).toBeVisible();
     await expect(page.getByText('48개')).toBeVisible();
-    await expect(page.getByRole('link', { name: '로그인 정보' })).toContainText('카카오');
+    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
 
     await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
     await expect(page).toHaveURL(/\/saju\/me$/);
@@ -23,7 +23,6 @@ test.describe('마이페이지', () => {
               Response.json({
                 status: 200,
                 data: {
-                  account: { provider: 'NAVER' },
                   saju: null,
                   stackedStoneCount: 0,
                   fulfilledWishCount: 0,
@@ -36,7 +35,7 @@ test.describe('마이페이지', () => {
     await page.goto('/my');
     await expect(page.getByText('아직 사주 정보가 없어요')).toBeVisible();
     await expect(page.getByText('쌓은 돌')).toBeVisible();
-    await expect(page.getByRole('link', { name: '로그인 정보' })).toContainText('네이버');
+    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
     await expect(page.getByRole('link', { name: '내 사주 풀이 다시 보기' })).toHaveCount(0);
   });
 

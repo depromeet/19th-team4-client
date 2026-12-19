@@ -1,4 +1,9 @@
-import type { TargetYearCard, YearChangeAspect, YearFlowResult } from '@moun/api/server';
+import type {
+  HalfYearFlow,
+  TargetYearCard,
+  YearChangeAspect,
+  YearFlowResult,
+} from '@moun/api/server';
 
 import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/utils/cn';
@@ -43,38 +48,55 @@ export function TargetYearChapter({ flow, card }: TargetYearChapterProps) {
       </ChapterPage>
       {card && (
         <ChapterPage>
-          <div className="flex flex-col gap-3 py-1.5">
-            <ChapterLabel>{flow.year}년에 들어오는 기운</ChapterLabel>
-            <h3 className="text-title-lg">{card.incomingEnergy.name}</h3>
-            <p className="text-body-lg">{card.incomingEnergy.description}</p>
-          </div>
+          {card.incomingEnergy && (
+            <div className="flex flex-col gap-3 py-1.5">
+              <ChapterLabel>{flow.year}년에 들어오는 기운</ChapterLabel>
+              <h3 className="text-title-lg">{card.incomingEnergy.name}</h3>
+              <p className="text-body-lg">{card.incomingEnergy.description}</p>
+            </div>
+          )}
           <Card className="flex gap-6 p-5">
-            {[card.firstHalf, card.secondHalf].map(({ title, description }, index) => (
+            {[
+              halfYear(card.firstHalfFlow, card.firstHalf),
+              halfYear(card.secondHalfFlow, card.secondHalf),
+            ].map(({ title, description }, index) => (
               <div key={index} className="flex flex-1 flex-col gap-1.5 py-1.5">
                 <ChapterLabel as="h4" className={cn(index === 0 && 'text-accent-normal')}>
                   {index ? '하반기' : '상반기'}
                 </ChapterLabel>
-                <p className="text-title-sm">{title}</p>
+                {title && <p className="text-title-sm">{title}</p>}
                 <p className="text-body-sm text-label-alternative">{description}</p>
               </div>
             ))}
           </Card>
           <ChapterLabel>{flow.year - 1}년과 달라지는 것</ChapterLabel>
-          <Card className="p-5">
-            <InfoRows
-              rows={card.changes.map(({ aspect, from, to }) => ({
-                label: CHANGE_ASPECT[aspect],
-                value: (
-                  <>
-                    <span className="text-label-alternative">{from} →</span> {to}
-                  </>
-                ),
-                accent: true,
-              }))}
-            />
-          </Card>
+          {card.changes ? (
+            <Card className="p-5">
+              <InfoRows
+                rows={card.changes.map(({ aspect, from, to }) => ({
+                  label: CHANGE_ASPECT[aspect],
+                  value: (
+                    <>
+                      <span className="text-label-alternative">{from} →</span> {to}
+                    </>
+                  ),
+                  accent: true,
+                }))}
+              />
+            </Card>
+          ) : (
+            <p className="text-body-lg">{card.changeFromPastYear}</p>
+          )}
         </ChapterPage>
       )}
     </>
   );
+}
+
+/** 새 상·하반기 흐름이 없으면 라이브 문자열을 설명으로 쓴다 */
+function halfYear(
+  flow: HalfYearFlow | undefined,
+  fallback: string,
+): { title?: string; description: string } {
+  return flow ?? { description: fallback };
 }

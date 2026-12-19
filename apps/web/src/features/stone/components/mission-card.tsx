@@ -21,7 +21,8 @@ export function MissionCard({ completed, onComplete, title, element }: MissionCa
           <span className="text-sm leading-5 font-semibold">{ELEMENT_HANJA[element]}</span>
         ) : undefined
       }
-      onAction={!completed ? onComplete : undefined}
+      // TODO(담당 미정): 34 "알림 받기"의 동작. 정해지기 전까지 누를 수만 있게 둔다.
+      onAction={completed ? () => {} : onComplete}
     />
   );
 }

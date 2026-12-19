@@ -269,7 +269,6 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
               content: '소원',
               startedOn: '2026-01-01',
               dayCount: 1,
-              concernCategory: 'CAREER',
             },
             dailyMission: {
               id: 5,
@@ -357,7 +356,6 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
               content: '소원',
               startedOn: '2026-01-01',
               dayCount: 1,
-              concernCategory: 'CAREER',
             },
             dailyMission: { id: 5, name: '미션', missionDate: '2026-01-01', status: 'COMPLETED' },
             stackedStones: stacked ? [foundation, { ...stone, status: 'STACKED' }] : [foundation],
@@ -386,7 +384,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   const y = stone.y + stone.height / 2;
   const targetX = tower.x + tower.width / 2;
   const targetY = tower.y - stone.height / 2 + 12; // 주춧돌 위 겹침 (STONE_OVERLAP.FOUNDATION)
-  const arrow = page.getByText('↑', { exact: true });
+  const arrow = page.getByTestId('lift-arrow');
   const hint = page.getByText('끌어 올리기', { exact: true });
   const arrowBefore = await arrow.boundingBox();
   const hintBefore = await hint.boundingBox();

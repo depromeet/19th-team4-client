@@ -8,11 +8,7 @@ import type { LackingElementRemedy } from './lacking-element-remedy';
 
 export interface LackingElementCard {
   meaning: string;
-  /**
-   * 3개
-   * @minItems 3
-   * @maxItems 3
-   */
+  /** 3개 */
   effects: string[];
   remedy: LackingElementRemedy;
   /**

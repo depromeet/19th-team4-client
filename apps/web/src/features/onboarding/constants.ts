@@ -9,6 +9,8 @@ type AgreementItem = {
   id: AgreementId;
   label: string;
   required: boolean;
+  /** 전문을 보여주는 화면. 있으면 행 끝에 상세 보기(>)가 붙는다 */
+  href?: '/terms/privacy' | '/terms/service';
 };
 
 export const AGREEMENT_ITEMS: readonly AgreementItem[] = [
@@ -16,8 +18,14 @@ export const AGREEMENT_ITEMS: readonly AgreementItem[] = [
     id: 'privacy',
     label: '(필수) 개인정보 수집·이용에 동의합니다.',
     required: true,
+    href: '/terms/privacy',
   },
-  { id: 'service', label: '(필수) 이용약관에 동의합니다.', required: true },
+  {
+    id: 'service',
+    label: '(필수) 이용약관에 동의합니다.',
+    required: true,
+    href: '/terms/service',
+  },
   { id: 'age', label: '(필수) 만 14세 이상입니다.', required: true },
   {
     id: 'marketing',
