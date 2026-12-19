@@ -6,7 +6,9 @@
   background-color: var(--color-background-normal);
 }
 
-.bloom[data-shell-bloom='peach'] {
+/* peach-dark 는 다크에서는 피치 블룸, 라이트에서는 흰 바탕이다. */
+.bloom[data-shell-bloom='peach'],
+.bloom[data-shell-bloom='peach-dark'] {
   --bloom-image: url('/images/bloom/peach.svg');
   --bloom-gradient:
     radial-gradient(570px 355px at calc(50% + 185px) 12%, rgb(255 168 159 / 9%), transparent 78%),
@@ -74,6 +76,11 @@
 
   :root:not(:has([data-theme='dark'])) .bloom[data-shell-bloom='calm'] {
     --bloom-image: url('/images/bloom/calm-light.svg');
+  }
+
+  :root:not(:has([data-theme='dark'])) .bloom[data-shell-bloom='peach-dark'] {
+    --bloom-image: none;
+    --bloom-gradient: none;
   }
 }
 
