@@ -1,15 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
-function readNowMinutes(): number {
-  const now = new Date();
-  return now.getHours() * 60 + now.getMinutes();
-}
+import { seoulNow } from '@/features/fortune/utils/seoul-now';
+
+const readNowMinutes = () => seoulNow().minutes;
 
 let snapshot: number | null = null;
 
 /**
- * 화면에 들어온 시점(또는 앱이 다시 보이게 된 시점)의 기기 현재 시각.
- * 계속 흐르는 시계가 아니라 진입 시점 기준이며, 재진입(구독 시작·화면 복귀) 때만 갱신한다.
+ * 화면에 들어온 시점(또는 앱이 다시 보이게 된 시점)의 서울 현재 시각.
+ * 계속 흐르는 시계가 아니라 진입 시점 기준이며, 다시 구독하거나 화면으로 돌아올 때만 갱신한다.
  */
 function subscribe(onChange: () => void) {
   snapshot = readNowMinutes();

@@ -5,8 +5,8 @@ export type TodayFortune = {
   dayPillar: string;
   /** 오늘 운세 한 줄 제목 */
   title: string;
-  /** 시간대별 운세 점수 (0~100). TIME_SEGMENTS 와 같은 순서·개수 */
-  rhythm: number[];
+  /** 2시간 단위 운세 점수 (0~100) 12개. hour 는 구간 시작 시각(0, 2, …, 22) */
+  rhythm: { hour: number; score: number }[];
   message: {
     title: string;
     body: string;

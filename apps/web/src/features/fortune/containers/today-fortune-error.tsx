@@ -6,14 +6,15 @@ import { useEffect } from 'react';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 type TodayFortuneErrorProps = {
-  error: unknown;
+  /** 요청 실패일 때만 넘긴다. 오프라인에 지난 운세만 있으면 없음 */
+  error?: unknown;
   reset: () => void;
 };
 
 /** 32 · B · 운세 불러오기 실패 (Figma `354:2284`) */
 export function TodayFortuneError({ error, reset }: TodayFortuneErrorProps) {
   useEffect(() => {
-    Sentry.captureException(error);
+    if (error) Sentry.captureException(error);
   }, [error]);
 
   return (
