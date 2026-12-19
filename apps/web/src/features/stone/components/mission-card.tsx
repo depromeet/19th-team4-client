@@ -14,7 +14,7 @@ export function MissionCard({ completed, onComplete, title, element }: MissionCa
   return (
     <SharedMissionCard
       state={completed ? 'locked' : 'default'}
-      label={completed ? '내일의 개운 법' : '오늘의 개운 법'}
+      label={completed ? '내일의 개운법' : '오늘의 개운법'}
       title={completed ? '내일 오전 12시에 열려요' : (title ?? '책상에 초록 물건 하나 두기')}
       badge={
         element ? (

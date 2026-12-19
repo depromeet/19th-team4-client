@@ -209,7 +209,7 @@ export function StoneScreen({
           {screen === 'tower' && (
             <m.div
               inert={recordOpen}
-              className="-mx-1 mt-2.5"
+              className="-mx-2 mt-2.5"
               initial={animateHeightInitially && !reducedMotion ? { opacity: 0, y: 8 } : false}
               animate={{ opacity: recordOpen ? 0 : 1, y: 0 }}
               transition={
@@ -373,7 +373,7 @@ export function StoneScreen({
                 behavior: reducedMotion ? 'auto' : 'smooth',
               })
             }
-            className="absolute right-0 bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40"
+            className="absolute -right-2 bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40"
             aria-label="돌탑 맨 위로 이동"
           />
         )}
@@ -382,10 +382,10 @@ export function StoneScreen({
           icon="stack"
           aria-label="돌탑 보기"
           onClick={() => setScreen('tower')}
-          // Figma 33(360:2647)은 x 26, 31은 x 24다.
+          // Figma 돌 쌓기는 x 26, 홈은 x 16 이다.
           className={cn(
             'absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40',
-            screen === 'stacking' ? 'left-0.5' : 'left-0',
+            screen === 'stacking' ? 'left-0.5' : '-left-2',
           )}
         />
         {stackedStones && (

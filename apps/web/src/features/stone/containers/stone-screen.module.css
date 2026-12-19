@@ -57,6 +57,17 @@
   pointer-events: none;
 }
 
+/* 라이트 시안은 흰 배경에 아주 옅은 헤이즈만 둔다. */
+@media (prefers-color-scheme: light) {
+  :global(:root:not(:has([data-theme='dark']))) .background {
+    background: var(--color-background-normal);
+  }
+
+  :global(:root:not(:has([data-theme='dark']))) .haze {
+    opacity: 0.04;
+  }
+}
+
 .stone,
 .shadow {
   translate: 0 0;

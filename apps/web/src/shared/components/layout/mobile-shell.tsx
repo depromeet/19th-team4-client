@@ -34,7 +34,11 @@ export function MobileShell({ children, bloom = 'peach' }: MobileShellProps) {
  * 셸 배경 블룸. 화면마다 다른 블룸이 필요하면 페이지에서 한 번 더 그린다.
  * (나중에 그린 쪽이 위에 깔려 기본 블룸을 덮는다.)
  */
-export function ShellBloom({ variant }: { variant: BloomVariant | 'none' }) {
+export function ShellBloom({
+  variant,
+}: {
+  variant: BloomVariant | 'peach-dark' | 'calm-dark' | 'none';
+}) {
   return (
     <div aria-hidden data-shell-bloom={variant} className={cn(styles.background, styles.bloom)}>
       {variant !== 'none' && <div className={styles.artwork} />}

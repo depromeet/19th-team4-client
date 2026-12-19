@@ -37,7 +37,7 @@ export function TowerHeader({
 }: Props) {
   return (
     <>
-      <header className="-mx-1 flex h-14 items-center justify-between gap-2 [@media(max-height:640px)]:h-12">
+      <header className="-mx-2 flex h-14 items-center justify-between gap-2 [@media(max-height:640px)]:h-12">
         <div className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
           {homeState ? (
             <Skeleton className="my-1 w-40" />
@@ -65,7 +65,7 @@ export function TowerHeader({
         href="/fortune/today"
         inert={recordOpen}
         className={cn(
-          'flex h-26 items-center justify-between motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-[ease] [@media(max-height:640px)]:h-11',
+          '-mx-2 flex h-26 items-center justify-between motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-[ease] [@media(max-height:640px)]:h-11',
           recordOpen && 'opacity-0',
         )}
       >
@@ -90,7 +90,7 @@ export function TowerHeader({
             </p>
           </div>
         )}
-        <Icon name="chevron-right" size={20} className="shrink-0 text-label-strong/16" />
+        <Icon name="chevron-right" size={20} className="shrink-0 text-label-alternative" />
       </Link>
     </>
   );

@@ -131,7 +131,7 @@ export function ServiceTerms() {
         />
       </TermsSection>
       <TermsSection title="부칙">
-        <p>이 약관은 2026.12.19부터 시행합니다.</p>
+        <p>이 약관은 2026.12.20부터 시행합니다.</p>
       </TermsSection>
     </>
   );
