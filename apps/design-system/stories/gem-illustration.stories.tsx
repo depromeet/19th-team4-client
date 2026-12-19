@@ -9,11 +9,8 @@ export default meta;
 export const States: StoryObj = {
   render: () => (
     <Examples title="Gem Illustration">
-      <Example label="Entry · 사주 입력">
-        <GemIllustration variant="entry" />
-      </Example>
-      <Example label="Analysis · 사주 분석 중">
-        <GemIllustration variant="analysis" />
+      <Example label="사주 입력">
+        <GemIllustration />
       </Example>
     </Examples>
   ),

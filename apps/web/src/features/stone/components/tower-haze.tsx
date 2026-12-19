@@ -1,14 +1,10 @@
+/** 돌탑 뒤 블루 헤이즈 (Figma tower haze: 홈 300×360, 돌 쌓기 300×380) */
 export function TowerHaze({ mode }: { mode: 'tower' | 'stacking' }) {
   const stacking = mode === 'stacking';
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- Figma에서 내보낸 원본 블러 레이어
-    <img
-      src={stacking ? '/images/stone/tower-haze-stacking.svg' : '/images/stone/tower-haze-home.svg'}
-      alt=""
-      aria-hidden="true"
-      width={440}
-      height={stacking ? 520 : 500}
-      className={`pointer-events-none absolute left-1/2 -z-10 max-w-none -translate-x-1/2 ${stacking ? 'bottom-[100px] opacity-60' : 'bottom-[max(0px,var(--tower-bottom)-78px)]'}`}
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute left-1/2 -z-10 w-75 -translate-x-1/2 rounded-full bg-accent-normal blur-[35px] ${stacking ? 'bottom-[170px] h-95 opacity-6' : 'bottom-[calc(max(0px,var(--tower-bottom)-78px)+70px)] h-90 opacity-12'}`}
     />
   );
 }

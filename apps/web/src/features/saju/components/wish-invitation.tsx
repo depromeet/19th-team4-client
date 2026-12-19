@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useId } from 'react';
 
-import { Gem } from '@/shared/components/ui/gem';
+import { Stone } from '@/shared/components/ui/stone';
 import { WISH_TRANSITION, WishGemTransition } from '@/shared/components/wish-transition';
 
 /** 아직 비어 있는 돌탑 층 (아래부터). Figma 306×168 영역 기준 % */
@@ -26,7 +26,7 @@ export function WishInvitation({ href }: WishInvitationProps) {
         />
         <div className="flex w-full flex-col items-center gap-4">
           <div aria-hidden className="relative aspect-[306/168] w-full max-w-[306px]">
-            <div className="absolute top-[89.3%] left-[28.4%] h-[7.1%] w-[43.1%] rounded-[50%] bg-common-black/55 blur-[3.4px]" />
+            <div className="absolute top-[89.3%] left-[28.4%] h-[7.1%] w-[43.1%] bg-ground-shadow blur-[4px]" />
             {EMPTY_STONES.map(({ left, top, width, height, opacity }) => (
               <div
                 key={top}
@@ -42,9 +42,7 @@ export function WishInvitation({ href }: WishInvitationProps) {
             ))}
             {/* 돌탑 소개로 넘어가면 그 화면의 원석 자리로 날아간다. */}
             <WishGemTransition>
-              <div className="absolute top-[56%] left-[39.2%] w-[21.6%] drop-shadow-[0_0_24px_rgba(128,204,242,0.45)]">
-                <Gem width="100%" />
-              </div>
+              <Stone type="gemLarge" className="absolute top-[42.9%] left-[32%] w-[36.1%]" />
             </WishGemTransition>
           </div>
           <div className="flex flex-col gap-4 text-center">

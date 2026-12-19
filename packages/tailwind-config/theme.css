@@ -79,6 +79,14 @@
   /* ── Blur: Figma background blur 20 (CSS 는 절반 값) */
   --blur-glass: 10px;
 
+  /* Figma 돌 바닥 그림자 (주춧돌 ground shadow, 돌탑 Ground shadow) */
+  --background-image-ground-shadow: radial-gradient(
+    closest-side,
+    rgb(62 92 122 / 30%),
+    rgb(90 120 150 / 12%) 60%,
+    transparent
+  );
+
   /* ── Typography (Pretendard): 크기, 행간, 자간, 굵기를 한 클래스로 */
   --text-display: 1.625rem;
   --text-display--line-height: 2.25rem;

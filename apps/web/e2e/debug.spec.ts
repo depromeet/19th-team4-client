@@ -12,7 +12,7 @@ test('넓거나 긴 화면에서도 배경 SVG의 전체 구도를 유지한다'
 
   const bloom = page.locator('[data-shell-bloom="peach"]');
   const artwork = bloom.locator(':scope > div');
-  await expect(artwork).toHaveCSS('background-image', /peach\.svg/);
+  await expect(artwork).toHaveCSS('background-image', /peach(-light)?\.svg/);
 
   for (const { width, height } of [
     { width: 402, height: 874 },

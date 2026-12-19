@@ -1,19 +1,13 @@
-import { Gem } from './gem';
-import { Sparkles } from './sparkles';
+import { Stone } from './stone';
 
-export function GemIllustration({ variant }: { variant: 'entry' | 'analysis' }) {
-  const analysis = variant === 'analysis';
+/** 정보 입력 화면 위쪽의 흐린 원석과 헤이즈 (Figma `image` 사주 입력 이미지 영역 402×218) */
+export function GemIllustration() {
   return (
-    <div
-      aria-hidden
-      className="relative grid w-full place-items-center overflow-clip"
-      style={{ aspectRatio: analysis ? '402 / 280' : '402 / 218' }}
-    >
-      {analysis && <Sparkles />}
-      <Gem
-        width={analysis ? '57%' : '40%'}
-        className={analysis ? undefined : 'opacity-45 blur-lg'}
-      />
+    <div aria-hidden className="grid aspect-[402/218] w-full place-items-center">
+      <div className="relative w-[40.3%]">
+        <span className="absolute top-[1.58%] left-[2.73%] h-[96.84%] w-[94.54%] rounded-full bg-accent-glow opacity-16 blur-[18px]" />
+        <Stone type="gem" className="opacity-55 brightness-[.87] grayscale" />
+      </div>
     </div>
   );
 }

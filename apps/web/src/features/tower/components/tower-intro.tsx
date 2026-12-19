@@ -1,6 +1,6 @@
 import * as m from 'motion/react-m';
 
-import { Gem } from '@/shared/components/ui/gem';
+import { Stone } from '@/shared/components/ui/stone';
 import { Sparkles } from '@/shared/components/ui/sparkles';
 import { WishGemTransition } from '@/shared/components/wish-transition';
 import { riseIn } from '@/shared/utils/motion';
@@ -20,7 +20,7 @@ export function TowerIntro() {
             animate={{ opacity: [1, 0.5, 1] }}
             transition={{ duration: 2, ease: 'easeInOut', repeat: 1 }}
           >
-            <Gem width={206} />
+            <Stone type="gem" className="w-57" />
           </m.div>
         </WishGemTransition>
       </div>

@@ -253,8 +253,12 @@ export function StoneScreen({
                     <div
                       key={stone?.id ?? index}
                       className={styles.slot}
-                      data-mission={stone?.type === 'MISSION'}
-                      style={{ marginBottom: index === 0 ? 0 : -STONE_OVERLAP }}
+                      // 첫 돌은 주춧돌이고 나머지는 미션돌이다.
+                      data-mission={index > 0}
+                      style={{
+                        marginBottom:
+                          index === 0 ? 0 : -STONE_OVERLAP[index === 1 ? 'FOUNDATION' : 'MISSION'],
+                      }}
                       data-selected={active}
                     >
                       <m.div
