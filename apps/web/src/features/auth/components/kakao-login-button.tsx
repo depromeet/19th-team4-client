@@ -6,19 +6,24 @@ import { Suspense, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { SocialLoginButton } from '@/shared/components/ui/social-login-button';
 
+/** 서버 인증 엔드포인트로 이동한다. 흐름 정보를 읽지 못하면 던진다. */
+export function startKakaoLogin(entry: 'landing' | 'notify') {
+  const params = new URLSearchParams({ entry });
+  if (entry === 'notify') {
+    if (!sessionStorage.getItem('flow-draft')) throw new Error();
+    const reading = new URLSearchParams(window.location.search).get('reading');
+    if (reading) params.set('reading', reading);
+  }
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 카카오로 303 응답하는 인증 엔드포인트는 브라우저가 직접 열어야 한다.
+  window.location.assign('/auth/kakao/login?' + params.toString());
+}
+
 export function KakaoLoginButton({ entry = 'notify' }: { entry?: 'landing' | 'notify' }) {
   const [error, setError] = useState('');
 
   function start() {
     try {
-      const params = new URLSearchParams({ entry });
-      if (entry === 'notify') {
-        if (!sessionStorage.getItem('flow-draft')) throw new Error();
-        const reading = new URLSearchParams(window.location.search).get('reading');
-        if (reading) params.set('reading', reading);
-      }
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 카카오로 303 응답하는 인증 엔드포인트는 브라우저가 직접 열어야 한다.
-      window.location.assign('/auth/kakao/login?' + params.toString());
+      startKakaoLogin(entry);
     } catch {
       setError('로그인 정보를 확인할 수 없어요. 브라우저 설정을 확인해 주세요.');
     }

@@ -1,14 +1,10 @@
 import type { Route } from 'next';
 import * as m from 'motion/react-m';
-import Image from 'next/image';
 import Link from 'next/link';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { ListOption } from '@/shared/components/ui/list-option';
 import { riseIn } from '@/shared/utils/motion';
-
-import check from '../assets/check.svg';
-import plus from '../assets/plus.svg';
 
 type WishOptionsProps = {
   label: string;
@@ -18,6 +14,8 @@ type WishOptionsProps = {
   /** 직접 입력한 소원. 있으면 '직접 입력하기' 자리에 보여주고 선택된 상태로 둔다. */
   customWish: string | null;
   customHref: Route;
+  /** 추천을 불러오지 못했을 때 목록 자리에 띄울 배너 */
+  notice?: ReactNode;
 };
 
 /** 추천 소원 중 하나를 고르거나(라디오) 직접 입력하러 가는 목록 */
@@ -28,13 +26,15 @@ export function WishOptions({
   onSelect,
   customWish,
   customHref,
+  notice,
 }: WishOptionsProps) {
   const name = useId();
   const customSelected = selectedContent === null && customWish !== null;
   return (
     <div className="flex flex-col gap-2.5">
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-3 text-body-sm text-label-alternative">{label}</legend>
+        <legend className="mb-2.5 text-body-sm text-label-alternative">{label}</legend>
+        {notice}
         {suggestions.map((content, index) => {
           const selected = content === selectedContent;
           return (
@@ -42,7 +42,7 @@ export function WishOptions({
               key={content}
               render={<m.label {...riseIn(index)} />}
               selected={selected}
-              className="relative h-14 justify-between has-focus-visible:ring-2 has-focus-visible:ring-accent-normal"
+              className="relative h-14 has-focus-visible:ring-2 has-focus-visible:ring-accent-normal"
             >
               <input
                 type="radio"
@@ -53,7 +53,6 @@ export function WishOptions({
                 className="absolute inset-0 cursor-pointer opacity-0"
               />
               {content}
-              <Image src={selected ? check : plus} alt="" width={20} height={20} />
             </ListOption>
           );
         })}
@@ -63,11 +62,10 @@ export function WishOptions({
           render={<Link href={customHref} aria-current={customSelected || undefined} />}
           selected={customSelected}
           input
-          className="h-14 justify-between"
+          className="h-14"
         >
           {customWish ?? '직접 입력하기'}
           {customSelected && <span className="sr-only">(고른 소원, 눌러서 고치기)</span>}
-          <Image src={customSelected ? check : plus} alt="" width={20} height={20} />
         </ListOption>
       </m.div>
     </div>

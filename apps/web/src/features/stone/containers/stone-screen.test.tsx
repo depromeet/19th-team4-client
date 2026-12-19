@@ -6,7 +6,7 @@ import { StoneScreen } from './stone-screen';
 it('홈으로 직접 진입하면 주춧돌 소개 대신 홈을 보여준다', () => {
   render(<StoneScreen page="home" />);
   expect(screen.getByText('오늘의 개운 법')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '주춧돌 놓으러 가기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '다음' })).not.toBeInTheDocument();
 });
 
 it('홈 로딩과 오류에 개운법 상태를 표시하고 다시 시도한다', () => {
