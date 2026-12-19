@@ -120,3 +120,31 @@ test('약관 주소에서 바로 동의할 수 있다', async ({ page }) => {
   await expect(page).toHaveURL(/\/terms$/);
   await expect(page.getByRole('checkbox', { name: /전체 이용약관/ })).toBeVisible();
 });
+
+test('시간 단계에서 생일을 고쳐도 단계가 유지되고 유효한 날짜만 허용한다', async ({ page }) => {
+  await page.goto('/terms');
+  await page.getByRole('checkbox', { name: /전체/ }).check();
+  const next = page.getByRole('button', { name: '다음' });
+  await next.click();
+  await page.getByRole('textbox', { name: '이름' }).fill('하늘');
+  await page.getByRole('radio', { name: '여자' }).click();
+  await next.click();
+  const date = page.getByRole('textbox', { name: '생년월일' });
+  await date.fill('20000101');
+  await next.click();
+  await page.getByRole('checkbox', { name: '시간 모름' }).check();
+  await date.fill('2000010');
+  await expect(next).toBeDisabled();
+  await date.fill('20170131');
+  await page.getByText('음력', { exact: true }).click();
+  await expect(page.getByText('존재하지 않는 날짜예요')).toBeVisible();
+  await expect(page).toHaveURL(/step=birth-time$/);
+  await date.fill('20230201');
+  await expect(page.getByRole('checkbox', { name: '윤달' })).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 667 });
+  const nameBox = await page.getByRole('textbox', { name: '이름' }).boundingBox();
+  expect((await next.boundingBox())!.y).toBeGreaterThan(nameBox!.y + nameBox!.height);
+  await expect(next).toBeEnabled();
+  await page.reload();
+  await expect(date).toHaveValue('2023.02.01');
+});
