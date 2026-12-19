@@ -41,13 +41,16 @@ export function Hero({ name, gem, calculation, concernCategory, firstChapterId }
         <m.div {...riseIn(0)}>
           <Stone type="gemLarge" className="w-[171px]" />
         </m.div>
+        {/* Figma 360:2768: 이름 → 제목 10px, 제목 → 요약 16px */}
         <div className="flex flex-col gap-4 text-center">
-          <m.p {...riseIn(1)} className="text-body-lg text-label-alternative">
-            {name ? `${name}님의 원석은` : '나의 원석은'}
-          </m.p>
-          <m.h1 {...riseIn(2)} className="text-display text-balance">
-            {gem ? `${gem.title}이에요` : '나의 사주 결과'}
-          </m.h1>
+          <div className="flex flex-col gap-2.5">
+            <m.p {...riseIn(1)} className="text-body-lg text-label-alternative">
+              {name ? `${name}님의 원석은` : '나의 원석은'}
+            </m.p>
+            <m.h1 {...riseIn(2)} className="text-display text-balance">
+              {gem ? `${gem.title}이에요` : '나의 사주 결과'}
+            </m.h1>
+          </div>
           {gem && (
             <m.p {...riseIn(3)} className="text-body-lg text-label-alternative">
               {gem.summary}
