@@ -1,4 +1,4 @@
-import { INITIAL_ONBOARDING_FORM } from '@/features/onboarding/constants';
+import { INITIAL_ONBOARDING_FORM, NAME_MAX_LENGTH } from '@/features/onboarding/constants';
 import type { OnboardingForm } from '@/features/onboarding/types';
 import {
   hasAgreedRequiredTerms,
@@ -29,6 +29,15 @@ describe('isStepComplete', () => {
     expect(isStepComplete('name', { ...filledForm, name: '김하늘2!' })).toBe(false);
     expect(isStepComplete('name', { ...filledForm, gender: null })).toBe(false);
     expect(isStepComplete('name', filledForm)).toBe(true);
+    const name = '가'.repeat(NAME_MAX_LENGTH);
+    expect(isStepComplete('name', { ...filledForm, name: ` ${name} ` })).toBe(true);
+    expect(isStepComplete('name', { ...filledForm, name: name + '나' })).toBe(false);
+  });
+
+  it('생년월일은 선택한 달력 기준으로 확인한다', () => {
+    const form = { ...filledForm, birthDate: '2001.02.30' };
+    expect(isStepComplete('birth-date', { ...form, calendarType: 'SOLAR' })).toBe(false);
+    expect(isStepComplete('birth-date', { ...form, calendarType: 'LUNAR' })).toBe(true);
   });
 
   it('태어난 시간 단계는 시간 모름을 고르면 시간 없이도 통과한다', () => {
