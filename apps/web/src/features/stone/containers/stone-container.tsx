@@ -12,8 +12,9 @@ import {
   type ApiResultHomeResponse,
 } from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
+import { animate, useReducedMotion } from 'motion/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { StoneScreen } from '@/features/stone/containers/stone-screen';
 import { STATE_PRESETS, StateMessage, StateMessageButton } from '@/shared/components/state-message';
@@ -25,7 +26,8 @@ import { useFlowDraft } from '@/shared/stores/flow-draft';
 export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const previewCompleted = searchParams.get('stacked') === '1';
+  const scroller = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
   const targetStoneId = searchParams.get('stone');
   const queryClient = useQueryClient();
 
@@ -37,6 +39,8 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const draftWish = useFlowDraft((draft) => draft.wish);
   const online = useOnlineStatus();
   const homeQuery = useGetHome({ query: { retry: false, refetchOnReconnect: 'always' } });
+  const stacked = page === 'home' && searchParams.get('stacked') === '1';
+  const [restoringStack] = useState(stacked && homeQuery.isPending);
   const fortuneQuery = useGetTodayFortune({ query: { retry: false } });
   const fortune = {
     fortune: fortuneQuery.data?.data?.headline?.trim() || fortuneQuery.data?.data?.adviceTitle,
@@ -57,7 +61,10 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const errorCode = homeQuery.error instanceof ApiError ? homeQuery.error.code : undefined;
   const missingWish = errorCode === 'WISH_NOT_FOUND';
   const pendingStone = homeQuery.data?.data?.receivedStones.find(
-    (stone) => stone.type === 'MISSION' && stone.status === 'RECEIVED',
+    (stone) =>
+      stone.type === 'MISSION' &&
+      stone.status === 'RECEIVED' &&
+      (page === 'home' || targetStoneId === null || String(stone.id) === targetStoneId),
   );
   const lift =
     page === 'home' && pendingStone
@@ -68,8 +75,21 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   useEffect(() => {
     if (page !== 'home') return;
     if (missingWish) router.replace('/onboarding');
-    else if (lift) router.replace(lift);
-  }, [page, missingWish, lift, router]);
+    else if (lift) {
+      const area = scroller.current;
+      if (!area || reducedMotion || !completion.isSuccess) return router.replace(lift);
+      // 카드가 사라지는 동안 스크롤을 복귀한 뒤 같은 위치에서 쌓기를 시작한다.
+      const animation = animate(area.scrollTop, 0, {
+        duration: area.scrollTop ? 0.42 : 0.2,
+        ease: 'easeOut',
+        onUpdate: (top) => {
+          area.scrollTop = top;
+        },
+        onComplete: () => router.replace(lift),
+      });
+      return () => animation.stop();
+    }
+  }, [page, missingWish, lift, router, reducedMotion, completion.isSuccess]);
 
   if (homeQuery.isPending) return <StoneScreen page={page} homeState="pending" {...fortune} />;
   // 다시 불러오다 실패해도 받아 둔 돌탑은 그대로 보여준다.
@@ -142,14 +162,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   }
 
   const { dailyMission } = homeQuery.data.data;
-  if (
-    page === 'stacking' &&
-    !stackSucceeded &&
-    !homeQuery.data.data.receivedStones.some(
-      (stone) =>
-        stone.type === 'MISSION' && (targetStoneId === null || String(stone.id) === targetStoneId),
-    )
-  ) {
+  if (page === 'stacking' && !stackSucceeded && !pendingStone) {
     return (
       <StateMessage
         title="쌓을 돌이 없어요"
@@ -189,9 +202,10 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
 
   async function stackStone(id: number) {
     const response = await stacking.mutateAsync({ id });
-    if (!response.data || response.data.status !== 'STACKED')
+    if (!response.data || response.data.id !== id || response.data.status !== 'STACKED')
       throw new Error('돌을 쌓지 못했어요.');
     const stone = response.data;
+    await queryClient.cancelQueries({ queryKey: getGetHomeQueryKey() });
     setStackSucceeded(true);
     queryClient.setQueryData<ApiResultHomeResponse>(getGetHomeQueryKey(), (current) => {
       if (!current?.data) return current;
@@ -212,15 +226,17 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
 
   return (
     <StoneScreen
+      key={stacked ? 'stacked' : page}
       page={page}
       onOpenMission={() => router.push(`/missions/${dailyMission.id}`)}
       missionPending={completion.isPending}
+      scroller={scroller}
       leavingForLift={!!lift}
       missionError={completion.isError ? toast?.message : undefined}
       onCompleteMission={online && dailyMission.status === 'ASSIGNED' ? completeMission : undefined}
       onStacked={() => router.replace('/home?stacked=1')}
-      animateHeightInitially={page === 'home' && previewCompleted}
-      targetStoneId={targetStoneId}
+      animateHeightInitially={stacked && !restoringStack}
+      receivedStoneId={pendingStone?.id}
       home={homeQuery.data.data}
       {...fortune}
       // 조회 중에는 배지 없는 카드를 그대로 둔다. (Figma 31 B 상태: 짧으면 스켈레톤을 생략한다)
