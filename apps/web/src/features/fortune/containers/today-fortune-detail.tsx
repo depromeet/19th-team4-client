@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/ui/button';
 import { InlineBanner } from '@/shared/components/ui/inline-banner';
 import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { FortuneStats } from '@/features/fortune/components/fortune-stats';
+import { HourlyRhythmChart } from '@/features/fortune/components/hourly-rhythm-chart';
 import { RhythmChart } from '@/features/fortune/components/rhythm-chart';
 import type { TodayFortune } from '@/features/fortune/types';
 import { formatFortuneDate } from '@/features/fortune/utils/format-fortune-date';
@@ -40,11 +41,15 @@ export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
       </p>
       <h1 className="mt-2 text-headline font-semibold text-label-strong">{fortune.title}</h1>
 
-      <div className="mt-2.5">
-        <RhythmChart rhythm={fortune.rhythm} />
-      </div>
+      {fortune.chart.kind === 'hourly' ? (
+        <HourlyRhythmChart rhythm={fortune.chart.rhythm} />
+      ) : (
+        <div className="mt-2.5">
+          <RhythmChart rhythm={fortune.chart.rhythm} />
+        </div>
+      )}
 
-      <section className="mt-[30px]">
+      <section className={fortune.chart.kind === 'hourly' ? 'mt-12' : 'mt-[30px]'}>
         <h2 className="text-title-lg font-bold text-label-strong">{fortune.message.title}</h2>
         <p className="mt-2 text-body-lg font-medium text-label-strong">{fortune.message.body}</p>
       </section>

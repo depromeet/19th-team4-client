@@ -439,6 +439,10 @@ const fortuneHandlers = [
       fortuneDate: seoulToday(),
       dayPillar: '갑자일(甲子日)',
       timeScores: { 새벽: 35, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 밤: 30 },
+      hourlyScores: [32, 28, 35, 52, 66, 82, 76, 70, 58, 45, 38, 30].map((score, index) => ({
+        hour: index * 2,
+        score,
+      })),
       headline: '준비한 만큼 돌아오는 날',
       adviceTitle: '망설이던 지원서 오늘 내기',
       adviceBody:
