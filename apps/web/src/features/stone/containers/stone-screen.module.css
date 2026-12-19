@@ -62,6 +62,10 @@
   :global(:root:not(:has([data-theme='dark']))) .background {
     background: var(--color-background-normal);
   }
+
+  :global(:root:not(:has([data-theme='dark']))) .haze {
+    opacity: 0.04;
+  }
 }
 
 .stone,

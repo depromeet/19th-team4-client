@@ -22,7 +22,7 @@ export function MissionDetail({ mission }: { mission: DailyMissionResponse }) {
         {mission.illustrationUrl?.startsWith('https://') ? (
           <Image src={mission.illustrationUrl} alt="" fill unoptimized className="object-cover" />
         ) : (
-          <p aria-hidden className="text-caption font-medium text-label-alternative">
+          <p aria-hidden className="text-caption text-label-alternative">
             미션 일러스트
           </p>
         )}

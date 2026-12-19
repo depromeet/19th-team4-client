@@ -10,14 +10,19 @@ import { RecordContainer } from './record-container';
 export function RecordScreen({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="flex flex-1 flex-col">
-      <ShellBloom variant="calm" />
-      <ScreenHeader
-        left={<BackButton fallback="/home" />}
-        right={<IconLink icon="close" href="/home" aria-label="기록 그만두기" />}
-      />
-      <ClientBoundary fallback={null}>
-        <RecordContainer params={params} />
-      </ClientBoundary>
+      <ShellBloom variant="calm-dark" />
+      {/* 이 화면의 좌우 여백은 셸 기본(24px)이 아닌 16px 이다. */}
+      <div className="-mx-2 flex flex-1 flex-col">
+        <div className="px-1">
+          <ScreenHeader
+            left={<BackButton fallback="/home" />}
+            right={<IconLink icon="close" href="/home" aria-label="기록 그만두기" />}
+          />
+        </div>
+        <ClientBoundary fallback={null}>
+          <RecordContainer params={params} />
+        </ClientBoundary>
+      </div>
     </main>
   );
 }
