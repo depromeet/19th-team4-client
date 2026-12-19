@@ -92,7 +92,7 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
   await expect.element(bubble.getByText('집 앞을 걸었다.')).toBeInTheDocument();
   const record = bubble.element();
   expect(record.getBoundingClientRect().width).toBeLessThan(322);
-  expect(getComputedStyle(record).transformOrigin).toBe('161px 436px');
+  expect(getComputedStyle(record).transformOrigin).toBe(`161px ${record.clientHeight}px`);
   checkTower();
   await expect.poll(checkTower).toBeCloseTo(208, 1);
   await expect.poll(() => record.getBoundingClientRect().width).toBe(322);
@@ -125,8 +125,11 @@ it('돌탑 진입 중 기록을 열어도 이동이 끝나면 말풍선과 돌 �
   trigger.click();
   await expect.element(bubble.getByText('산책하기')).toBeInTheDocument();
   await expect.poll(() => tower.getBoundingClientRect().bottom).toBe(720);
-  const gap = trigger.getBoundingClientRect().top - bubble.element().getBoundingClientRect().bottom;
-  expect(gap).toBeCloseTo(25, 1);
+  await expect
+    .poll(
+      () => trigger.getBoundingClientRect().top - bubble.element().getBoundingClientRect().bottom,
+    )
+    .toBeCloseTo(25, 1);
 });
 
 it('말풍선이 닫히는 중 다른 돌을 열면 새 버튼은 새 말풍선만 가리킨다', async () => {
@@ -239,7 +242,9 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   expect(fetchStone).toHaveBeenCalledTimes(1);
   await expect.element(bubble.getByText('26년 12월 7일')).toBeVisible();
   await expect.element(bubble.getByText('책상에 화분을 놓았다.')).toBeVisible();
-  await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(436, 0);
+  await expect.poll(() => bubble.element().getBoundingClientRect().width).toBe(322);
+  const shortHeight = bubble.element().getBoundingClientRect().height;
+  expect(shortHeight).toBeLessThan(300);
   await expect.poll(() => stone(2).element().getBoundingClientRect().bottom).toBeCloseTo(693, 0);
   await expect.poll(() => stone(2).element().getBoundingClientRect().height).toBeCloseTo(71, 0);
   await expect.poll(() => stone(3).element().getBoundingClientRect().bottom).toBeCloseTo(641, 0);
@@ -251,7 +256,8 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   await expect.element(bubble.getByText('일찍 일어나기')).toBeVisible();
   await expect.element(bubble.getByText('26년 12월 11일')).toBeVisible();
   await expect.element(bubble.getByText('책상에 화분을 놓았다.')).not.toBeInTheDocument();
-  await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(155, 0);
+  await expect.poll(() => bubble.element().getBoundingClientRect().width).toBe(322);
+  expect(bubble.element().getBoundingClientRect().height).toBeLessThan(shortHeight);
   await expect.poll(() => stone(6).element().getBoundingClientRect().bottom).toBeCloseTo(693, 0);
 
   await page.getByRole('button', { name: '돌 기록 닫기' }).click({ position: { x: 10, y: 400 } });
@@ -457,4 +463,21 @@ it('화면이 바뀌어도 말풍선과 선택한 미션돌이 헤더 아래에 
   } finally {
     await page.viewport(402, 874);
   }
+});
+
+it('늦게 도착한 기록의 길이에 맞춰 말풍선 높이가 부드럽게 변한다', async () => {
+  const resolveRecord = await openPendingRecord();
+  await expect.poll(() => bubble.element().getBoundingClientRect().width).toBe(322);
+  const box = bubble.element();
+  const initial = box.clientHeight;
+  const heightTransition = () =>
+    box
+      .getAnimations({ subtree: true })
+      .some(
+        (animation) =>
+          animation instanceof CSSTransition && animation.transitionProperty === 'height',
+      );
+  await resolveRecord();
+  await expect.poll(heightTransition, { interval: 10 }).toBe(true);
+  await expect.poll(() => box.clientHeight).toBeGreaterThan(initial);
 });
