@@ -9,7 +9,7 @@ import type { IncomingEnergy } from './incoming-energy';
 export interface PastYearCard {
   title: string;
   description: string;
-  lowestMonthNote: string;
-  energyTitle: string;
-  incomingEnergy: IncomingEnergy;
+  lowestMonthNote?: string;
+  energyTitle?: string;
+  incomingEnergy?: IncomingEnergy;
 }

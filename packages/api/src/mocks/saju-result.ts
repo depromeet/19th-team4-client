@@ -94,11 +94,13 @@ export const sajuResult: SajuAnalysisResult = {
         description:
           '물은 나무를 키우고, 나무는 물이 흘러갈 길이 돼요. 고여 있던 하늘님의 물이 드디어 쓰일 곳을 찾는 해예요.',
       },
-      firstHalf: {
+      firstHalf: '기회가 몰려와요. 망설이지 말고 지원하세요.',
+      secondHalf: '새로 얻은 자리에서 뿌리를 내려요.',
+      firstHalfFlow: {
         title: '열리고 움직여요',
         description: '기회가 몰려와요. 망설이지 말고 지원하세요.',
       },
-      secondHalf: { title: '자리를 다져요', description: '새로 얻은 자리에서 뿌리를 내려요.' },
+      secondHalfFlow: { title: '자리를 다져요', description: '새로 얻은 자리에서 뿌리를 내려요.' },
       changes: [
         { aspect: 'FLOW', from: '막혀 있던', to: '열리는' },
         { aspect: 'PEOPLE', from: '혼자 버티던', to: '연결되는' },
@@ -112,12 +114,18 @@ export const sajuResult: SajuAnalysisResult = {
         '물은 그릇을 만나야 모양이 생겨요. 내년엔 하늘님을 담아줄 자리가 나타나는 흐름이에요.',
       quarters,
       quarterlyGuidance: quarters.map(({ guidance }) => guidance),
-      pursue: [
+      pursue: '글·기획처럼 깊이 파고드는 일',
+      avoid: '완벽해질 때까지 지원을 미루기',
+      pursueItems: [
         '글·기획처럼 깊이 파고드는 일',
         '아는 사람의 추천으로 열리는 문',
         '작은 팀에서 맡는 큰 역할',
       ],
-      avoid: ['완벽해질 때까지 지원을 미루기', '10월의 충동적인 이직', '혼자 다 끌어안고 버티기'],
+      avoidItems: [
+        '완벽해질 때까지 지원을 미루기',
+        '10월의 충동적인 이직',
+        '혼자 다 끌어안고 버티기',
+      ],
     },
     lackingElement: {
       meaning:

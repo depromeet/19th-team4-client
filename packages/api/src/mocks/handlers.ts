@@ -435,13 +435,10 @@ const fortuneHandlers = [
   http.get('/api/fortunes/today', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
-    // API 변경 제안서(api-diff) 예시 값을 그대로 쓴다. Figma 32 곡선에서 잰 값은 아니다.
-    const scores = [32, 28, 35, 52, 66, 82, 76, 70, 58, 45, 38, 30];
     return apiResponse<DailyFortuneResponse>({
       fortuneDate: seoulToday(),
       dayPillar: '갑자일(甲子日)',
       timeScores: { 새벽: 35, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 밤: 30 },
-      hourlyScores: scores.map((score, index) => ({ hour: index * 2, score })),
       headline: '준비한 만큼 돌아오는 날',
       adviceTitle: '망설이던 지원서 오늘 내기',
       adviceBody:

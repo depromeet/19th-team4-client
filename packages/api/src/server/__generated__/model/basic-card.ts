@@ -7,30 +7,30 @@
 import type { BasicTrait } from './basic-trait';
 
 export interface BasicCard {
-  title: string;
+  title?: string;
   personality: string;
   /**
    * 3개
    * @minItems 3
    * @maxItems 3
    */
-  traits: BasicTrait[];
-  traitsConclusion: string;
-  dayMasterDescription: string;
+  traits?: BasicTrait[];
+  traitsConclusion?: string;
+  dayMasterDescription?: string;
   /**
    * 3개
    * @minItems 3
    * @maxItems 3
    */
-  strengths: string[];
+  strengths?: string[];
   /**
    * 3개
    * @minItems 3
    * @maxItems 3
    */
-  weaknesses: string[];
+  weaknesses?: string[];
   impression: string;
-  impressionNote: string;
+  impressionNote?: string;
   /**
    * traits와 strengths로 대체
    * @deprecated

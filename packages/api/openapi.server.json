@@ -1329,19 +1329,7 @@
             "description": "weaknesses로 대체"
           }
         },
-        "required": [
-          "challenge",
-          "dayMasterDescription",
-          "impression",
-          "impressionNote",
-          "personality",
-          "strength",
-          "strengths",
-          "title",
-          "traits",
-          "traitsConclusion",
-          "weaknesses"
-        ]
+        "required": ["challenge", "impression", "personality", "strength"]
       },
       "CalculationResult": {
         "type": "object",
@@ -1414,6 +1402,12 @@
             "description": "quarters로 대체"
           },
           "pursue": {
+            "type": "string"
+          },
+          "avoid": {
+            "type": "string"
+          },
+          "pursueItems": {
             "type": "array",
             "items": {
               "type": "string"
@@ -1422,7 +1416,7 @@
             "minItems": 3,
             "maxItems": 3
           },
-          "avoid": {
+          "avoidItems": {
             "type": "array",
             "items": {
               "type": "string"
@@ -1432,7 +1426,7 @@
             "maxItems": 3
           }
         },
-        "required": ["avoid", "overview", "pursue", "quarterlyGuidance", "quarters", "title"]
+        "required": ["avoid", "overview", "pursue", "quarterlyGuidance"]
       },
       "GemResult": {
         "type": "object",
@@ -1496,7 +1490,7 @@
             "description": "remedy.action으로 대체"
           }
         },
-        "required": ["action", "effect", "effects", "meaning", "remedy"]
+        "required": ["action", "effect"]
       },
       "MonthPeriod": {
         "type": "object",
@@ -1531,7 +1525,7 @@
             "$ref": "#/components/schemas/IncomingEnergy"
           }
         },
-        "required": ["description", "energyTitle", "incomingEnergy", "lowestMonthNote", "title"]
+        "required": ["description", "title"]
       },
       "PillarResult": {
         "type": "object",
@@ -1646,9 +1640,15 @@
             "$ref": "#/components/schemas/IncomingEnergy"
           },
           "firstHalf": {
-            "$ref": "#/components/schemas/HalfYearFlow"
+            "type": "string"
           },
           "secondHalf": {
+            "type": "string"
+          },
+          "firstHalfFlow": {
+            "$ref": "#/components/schemas/HalfYearFlow"
+          },
+          "secondHalfFlow": {
             "$ref": "#/components/schemas/HalfYearFlow"
           },
           "changes": {
@@ -1672,14 +1672,7 @@
             "type": ["string", "null"]
           }
         },
-        "required": [
-          "changeFromPastYear",
-          "changes",
-          "firstHalf",
-          "incomingEnergy",
-          "secondHalf",
-          "summary"
-        ]
+        "required": ["changeFromPastYear", "firstHalf", "secondHalf", "summary"]
       },
       "WishSuggestions": {
         "type": "object",
@@ -2297,7 +2290,7 @@
             "format": "int32"
           }
         },
-        "required": ["account", "fulfilledWishCount", "longestStreakDays", "stackedStoneCount"]
+        "required": ["fulfilledWishCount", "longestStreakDays", "stackedStoneCount"]
       },
       "MyPageSajuResponse": {
         "type": "object",
@@ -2455,7 +2448,7 @@
             "enum": ["LOVE", "CAREER", "WEALTH", "STUDY", "HEALTH", "RELATIONSHIP"]
           }
         },
-        "required": ["concernCategory", "content", "dayCount", "id", "startedOn"]
+        "required": ["content", "dayCount", "id", "startedOn"]
       },
       "ApiResultDailyFortuneResponse": {
         "type": "object",
@@ -2493,17 +2486,7 @@
               "type": "integer",
               "format": "int32"
             },
-            "deprecated": true,
-            "description": "서울 기준 새벽 00~06시, 아침 06~09시, 오전 09~12시, 낮 12~17시, 저녁 17~21시, 밤 21~24시. 이전에 저장된 운세는 당시 구간으로 반환한다. hourlyScores로 대체"
-          },
-          "hourlyScores": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HourlyScore"
-            },
-            "description": "서울 기준 오늘 0시부터 2시간 단위 점수 12개",
-            "minItems": 12,
-            "maxItems": 12
+            "description": "서울 기준 새벽 00~06시, 아침 06~09시, 오전 09~12시, 낮 12~17시, 저녁 17~21시, 밤 21~24시. 이전에 저장된 운세는 당시 구간으로 반환한다."
           },
           "headline": {
             "type": "string"
@@ -2538,7 +2521,6 @@
           "fortuneDate",
           "goodPoint",
           "headline",
-          "hourlyScores",
           "luckyColor",
           "luckyDirection",
           "luckyItem",
@@ -2624,24 +2606,6 @@
           }
         },
         "required": ["action", "color", "time"]
-      },
-      "HourlyScore": {
-        "type": "object",
-        "properties": {
-          "hour": {
-            "type": "integer",
-            "format": "int32",
-            "description": "구간 시작 시각(0, 2, …, 22)",
-            "minimum": 0,
-            "maximum": 22,
-            "multipleOf": 2
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "required": ["hour", "score"]
       },
       "MyPageAccountResponse": {
         "type": "object",

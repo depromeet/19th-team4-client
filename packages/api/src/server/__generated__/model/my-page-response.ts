@@ -9,7 +9,7 @@ import type { MyPageSajuResponse } from './my-page-saju-response';
 
 export interface MyPageResponse {
   saju?: MyPageSajuResponse | null;
-  account: MyPageAccountResponse;
+  account?: MyPageAccountResponse;
   stackedStoneCount: number;
   fulfilledWishCount: number;
   longestStreakDays: number;

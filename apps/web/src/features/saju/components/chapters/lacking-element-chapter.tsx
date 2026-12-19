@@ -26,6 +26,8 @@ export function LackingElementChapter({
   const { lackingElement, fiveElements } = calculation;
   const element = ELEMENT_NAME[lackingElement];
   const subject = withParticle(element, '이', '가');
+  const effects = card?.effects ?? (card ? [card.effect] : []);
+  const remedyRows = card ? remedyInfoRows(card) : [];
   return (
     <>
       <ChapterPage label="부족한 기운" hideBar>
@@ -34,7 +36,7 @@ export function LackingElementChapter({
             ? `${subject} 비어 있어요`
             : `${name ? `${name}님에겐\n` : ''}${subject} 하나도 없어요`}
         </ChapterTitle>
-        {card && <p className="text-body-lg">{card.meaning}</p>}
+        {card?.meaning && <p className="text-body-lg">{card.meaning}</p>}
         <Card className="p-5">
           <ElementBars counts={fiveElements} lacking={lackingElement} />
         </Card>
@@ -46,19 +48,13 @@ export function LackingElementChapter({
       {card && (
         <ChapterPage label="부족한 기운" hideBar>
           <ChapterTitle>{subject} 비어 있으면 이런 일이 생겨요</ChapterTitle>
-          <BulletList items={card.effects} dot="cream" spacing="tight" />
+          <BulletList items={effects} dot="cream" spacing="tight" />
           {/* 다시 보기에서는 채우는 법 카드를 숨긴다. */}
           {canChooseWish && (
             <Card className="flex flex-col gap-3.5 p-5">
               <ChapterLabel as="h4">{withParticle(element, '을', '를')} 채우는 법</ChapterLabel>
               <div inert className="[&_:is(dt,dd)]:blur-[3px] [&_dd]:text-title-sm">
-                <InfoRows
-                  rows={[
-                    { label: '색', value: card.remedy.color },
-                    { label: '시간', value: card.remedy.time },
-                    { label: '행동', value: card.remedy.action },
-                  ]}
-                />
+                <InfoRows rows={remedyRows} />
               </div>
               <p className="mt-4 flex items-center gap-2 rounded-16 bg-background-card px-3.5 py-3 text-body-sm">
                 {/* 아이콘 색은 테마의 보조 글자색을 따른다 (SVG 는 모양만 쓴다). */}
@@ -75,4 +71,13 @@ export function LackingElementChapter({
       )}
     </>
   );
+}
+
+/** 새 처방 카드가 없으면 라이브 `action`만 보여 주고, 색·시간은 있을 때만 넣는다 */
+function remedyInfoRows(card: LackingElementCard) {
+  return [
+    card.remedy?.color ? { label: '색', value: card.remedy.color } : undefined,
+    card.remedy?.time ? { label: '시간', value: card.remedy.time } : undefined,
+    { label: '행동', value: card.remedy?.action ?? card.action },
+  ].filter((row) => row !== undefined);
 }

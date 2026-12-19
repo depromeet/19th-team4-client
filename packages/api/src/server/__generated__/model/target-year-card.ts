@@ -10,15 +10,17 @@ import type { YearChange } from './year-change';
 
 export interface TargetYearCard {
   summary: string;
-  incomingEnergy: IncomingEnergy;
-  firstHalf: HalfYearFlow;
-  secondHalf: HalfYearFlow;
+  incomingEnergy?: IncomingEnergy;
+  firstHalf: string;
+  secondHalf: string;
+  firstHalfFlow?: HalfYearFlow;
+  secondHalfFlow?: HalfYearFlow;
   /**
    * 흐름, 사람, 마음 3개
    * @minItems 3
    * @maxItems 3
    */
-  changes: YearChange[];
+  changes?: YearChange[];
   /**
    * changes로 대체
    * @deprecated

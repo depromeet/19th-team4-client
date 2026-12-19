@@ -30,12 +30,12 @@ export function PastYearChapter({ id, flow, card }: PastYearChapterProps) {
             tone="strong"
           />
         </Card>
-        {card && <p className="text-body-lg">{card.lowestMonthNote}</p>}
+        {card?.lowestMonthNote && <p className="text-body-lg">{card.lowestMonthNote}</p>}
       </ChapterPage>
       <ChapterPage label="지난 한 해">
-        {card && <ChapterTitle>{card.energyTitle}</ChapterTitle>}
+        {card?.energyTitle && <ChapterTitle>{card.energyTitle}</ChapterTitle>}
         <Card className="flex flex-col gap-3 p-5">
-          {card && (
+          {card?.incomingEnergy && (
             <>
               <ChapterLabel>{flow.year}년에 들어온 기운</ChapterLabel>
               <h4 className="text-title-lg">{card.incomingEnergy.name}</h4>
