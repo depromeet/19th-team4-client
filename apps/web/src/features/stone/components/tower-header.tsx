@@ -1,7 +1,4 @@
-'use client';
-
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
 import type { HomeResponse } from '@moun/api/server';
 import { Icon } from '@/shared/components/ui/icon';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -38,9 +35,6 @@ export function TowerHeader({
   fortunePending,
   recordOpen,
 }: Props) {
-  // 프리렌더에는 날짜를 넣지 않고 브라우저에서만 읽는다.
-  const today = useSyncExternalStore(subscribeNothing, formatToday, () => '');
-
   return (
     <>
       <header className="-mx-2 flex h-14 items-center justify-between gap-2 [@media(max-height:640px)]:h-12">
