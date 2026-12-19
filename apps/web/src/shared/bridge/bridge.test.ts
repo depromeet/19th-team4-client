@@ -8,11 +8,11 @@ afterEach(() => {
 
 describe('requestApp', () => {
   it('브라우저에서는 바로 null 이다', async () => {
-    await expect(requestApp('auth.get')).resolves.toBeNull();
+    await expect(requestApp('app.info')).resolves.toBeNull();
   });
 
   it('앱이 같은 id 로 보낸 응답을 돌려준다', async () => {
-    const payload = { accessToken: 'a', refreshToken: 'r' };
+    const payload = { platform: 'ios', appVersion: '1.0.0' } as const;
     window.ReactNativeWebView = {
       postMessage: (raw) => {
         const { id } = JSON.parse(raw) as { id: string };
@@ -25,6 +25,6 @@ describe('requestApp', () => {
         );
       },
     };
-    await expect(requestApp('auth.get')).resolves.toEqual(payload);
+    await expect(requestApp('app.info')).resolves.toEqual(payload);
   });
 });

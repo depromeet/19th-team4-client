@@ -9,13 +9,10 @@
 export const BRIDGE_VERSION = 1;
 export const BRIDGE_EVENT = 'moun-bridge';
 
-export type AuthTokens = { accessToken: string; refreshToken: string };
 export type AppInfo = { platform: 'ios' | 'android'; appVersion: string };
 
 /** 응답을 받는 요청. 앱과 교환할 데이터가 늘면 여기에 추가한다. */
 export type BridgeRequests = {
-  /** 앱에 저장된 로그인 토큰 */
-  'auth.get': AuthTokens | null;
   /** 앱 실행 환경 */
   'app.info': AppInfo;
 };
@@ -25,10 +22,6 @@ export type WebToAppMessage =
   /** 웹이 앱의 메시지를 받을 준비가 됐다 */
   | { type: 'bridge.ready' }
   | { type: BridgeRequestType; id: string }
-  /** 로그인 성공 */
-  | { type: 'auth.set'; payload: AuthTokens }
-  /** 로그아웃·탈퇴 */
-  | { type: 'auth.clear' }
   /** 웹에 돌아갈 화면이 없으니 앱이 처리한다 */
   | { type: 'navigation.exit' }
   /** 외부 브라우저·앱으로 연다 */
@@ -55,16 +48,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export function isAuthTokens(value: unknown): value is AuthTokens {
-  return (
-    isRecord(value) &&
-    typeof value.accessToken === 'string' &&
-    value.accessToken !== '' &&
-    typeof value.refreshToken === 'string' &&
-    value.refreshToken !== ''
-  );
-}
-
 export function serializeBridgeMessage(message: WebToAppMessage | AppToWebMessage): string {
   return JSON.stringify({ v: BRIDGE_VERSION, ...message });
 }
@@ -85,14 +68,10 @@ export function parseWebToAppMessage(raw: unknown): WebToAppMessage | null {
   const { type, id, payload } = data;
   switch (type) {
     case 'bridge.ready':
-    case 'auth.clear':
     case 'navigation.exit':
       return { type };
-    case 'auth.get':
     case 'app.info':
       return typeof id === 'string' ? { type, id } : null;
-    case 'auth.set':
-      return isAuthTokens(payload) ? { type, payload } : null;
     case 'navigation.open-external':
       return isRecord(payload) && isExternalUrl(payload.url)
         ? { type, payload: { url: payload.url } }

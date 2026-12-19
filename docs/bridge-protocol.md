@@ -16,7 +16,7 @@ Expo 앱(`apps/mobile`)의 WebView 와 그 안의 Next.js 웹(`apps/web`)이 주
 ## 2. 메시지 형식
 
 ```json
-{ "v": 1, "type": "auth.set", "payload": { "accessToken": "…", "refreshToken": "…" } }
+{ "v": 1, "type": "navigation.open-external", "payload": { "url": "https://example.com" } }
 ```
 
 | 필드      | 타입   | 필수          | 설명                        |
@@ -32,15 +32,12 @@ Expo 앱(`apps/mobile`)의 WebView 와 그 안의 Next.js 웹(`apps/web`)이 주
 
 ### 웹 → 앱
 
-| type                       | 종류 | payload                         | 앱의 처리                             |
-| -------------------------- | ---- | ------------------------------- | ------------------------------------- |
-| `bridge.ready`             | 알림 | 없음                            | 이때부터 뒤로 가기·딥링크를 웹에 전달 |
-| `auth.get`                 | 요청 | 없음                            | 보관한 토큰 또는 `null` 응답          |
-| `auth.set`                 | 알림 | `{ accessToken, refreshToken }` | 보안 저장소에 보관                    |
-| `auth.clear`               | 알림 | 없음                            | 보관한 토큰 삭제                      |
-| `app.info`                 | 요청 | 없음                            | `{ platform, appVersion }` 응답       |
-| `navigation.exit`          | 알림 | 없음                            | 앱 종료 (Android)                     |
-| `navigation.open-external` | 알림 | `{ url }`                       | 외부 브라우저·앱으로 열기             |
+| type                       | 종류 | payload   | 앱의 처리                             |
+| -------------------------- | ---- | --------- | ------------------------------------- |
+| `bridge.ready`             | 알림 | 없음      | 이때부터 뒤로 가기·딥링크를 웹에 전달 |
+| `app.info`                 | 요청 | 없음      | `{ platform, appVersion }` 응답       |
+| `navigation.exit`          | 알림 | 없음      | 앱 종료 (Android)                     |
+| `navigation.open-external` | 알림 | `{ url }` | 외부 브라우저·앱으로 열기             |
 
 `navigation.open-external` 의 `url` 은 `http`, `https`, `mailto`, `tel` 만 허용합니다.
 
@@ -57,8 +54,8 @@ Expo 앱(`apps/mobile`)의 WebView 와 그 안의 Next.js 웹(`apps/web`)이 주
 ## 4. 요청과 응답
 
 ```json
-{ "v": 1, "type": "auth.get", "id": "3f2b8c1e-9a4d-4e7b-b6f0-2d5c8a1e7f93" }
-{ "v": 1, "type": "response", "id": "3f2b8c1e-9a4d-4e7b-b6f0-2d5c8a1e7f93", "payload": null }
+{ "v": 1, "type": "app.info", "id": "3f2b8c1e-9a4d-4e7b-b6f0-2d5c8a1e7f93" }
+{ "v": 1, "type": "response", "id": "3f2b8c1e-9a4d-4e7b-b6f0-2d5c8a1e7f93", "payload": { "platform": "ios", "appVersion": "1.0.0" } }
 ```
 
 - 웹은 `requestApp(type)` 으로 요청합니다.
@@ -67,34 +64,32 @@ Expo 앱(`apps/mobile`)의 WebView 와 그 안의 Next.js 웹(`apps/web`)이 주
 
 ## 5. 동작 흐름
 
-### 로그인 토큰
+### 로그인
 
-로그인은 웹에서 하고, 앱은 토큰을 보관합니다.
+**로그인에는 브릿지를 쓰지 않습니다.** 웹 서버가 인증을 처리하고 토큰을 HttpOnly 쿠키에 담으므로, 웹의 JavaScript 와 앱은 토큰을 다루지 않습니다.
 
 ```mermaid
 sequenceDiagram
-    participant W as 웹
-    participant A as 앱
-    participant S as 보안 저장소
+    participant W as WebView
+    participant S as 웹 서버(Next.js)
+    participant K as 카카오
+    participant B as 백엔드
 
-    Note over W: 카카오 로그인 성공
-    W->>A: auth.set
-    A->>S: 토큰 저장
-
-    Note over W,A: 앱을 다시 열어 sessionStorage 가 빈 상태
-    W->>A: auth.get
-    A->>S: 토큰 조회
-    A-->>W: response (토큰 또는 null)
-    Note over W: sessionStorage 에 복원한 뒤 API 요청
-
-    Note over W: 로그아웃 · 탈퇴
-    W->>A: auth.clear
-    A->>S: 토큰 삭제
+    W->>S: GET /auth/kakao/login
+    S-->>W: 303 (카카오 인가 페이지)
+    W->>K: 로그인
+    K-->>W: 리다이렉트 (/auth/kakao/callback)
+    W->>S: 인가 코드
+    S->>B: 로그인 요청
+    B-->>S: 토큰
+    S-->>W: 303 + HttpOnly 쿠키
+    W->>S: API 요청 /api/* (쿠키)
+    S->>B: Authorization 헤더로 전달
 ```
 
-- 웹은 `sessionStorage` 에 토큰이 없을 때만 `auth.get` 을 보냅니다.
-- 복원은 `ClientBoundary` 안의 화면이 그려지기 전에 끝납니다.
-- 앱은 저장·조회·삭제를 순서대로 실행합니다. 로그아웃 직후의 조회가 삭제를 앞지르지 않습니다.
+- 쿠키는 WebView 가 보관합니다. 갱신(`/api/auth/refresh`)과 로그아웃(`/api/v1/auth/logout`)도 웹 서버가 처리합니다.
+- 로그인 상태로 `/` 를 열면 웹 서버가 `/home` 으로 보냅니다.
+- 앱이 여는 웹 주소와 `NEXT_PUBLIC_KAKAO_REDIRECT_URI` 의 origin 이 같아야 합니다. 다르면 콜백이 외부 브라우저로 넘어가 WebView 에 로그인되지 않습니다.
 
 ### 페이지 이동
 
@@ -109,8 +104,7 @@ sequenceDiagram
 
 - 앱은 웹 주소(`EXPO_PUBLIC_WEB_URL`, 개발 중에는 Next.js 개발 서버)의 페이지에서 온 메시지만 처리합니다. 카카오 로그인 같은 외부 페이지의 메시지는 버립니다.
 - 앱이 보내는 메시지는 현재 페이지의 origin 이 웹 주소일 때만 전달합니다.
-- 토큰은 앱에서 `expo-secure-store`(Keychain / Keystore)에 보관합니다. 웹에서는 `sessionStorage` 에 둡니다.
-- 토큰을 로그나 URL 에 남기지 않습니다.
+- 토큰은 브릿지로 주고받지 않습니다. HttpOnly 쿠키에만 둡니다.
 
 ## 7. 메시지를 추가하는 방법
 
@@ -135,15 +129,12 @@ sequenceDiagram
 | 규약 타입·파서    | `packages/shared/src/bridge/index.ts`            |
 | 웹 송수신         | `apps/web/src/shared/bridge/bridge.ts`           |
 | 웹 화면 이동 처리 | `apps/web/src/shared/bridge/bridge-listener.tsx` |
-| 웹 토큰 저장·복원 | `apps/web/src/shared/apis/backend-auth.ts`       |
 | 앱 WebView 연결   | `apps/mobile/src/hooks/use-web-bridge.ts`        |
 | 앱 메시지 처리    | `apps/mobile/src/utils/handle-web-message.ts`    |
-| 앱 토큰 보관      | `apps/mobile/src/utils/token-storage.ts`         |
 
 ## 9. 아직 정하지 않은 것
 
-- 앱을 다시 열었을 때 로그인 사용자의 첫 화면 (지금은 `/`)
-- 토큰 갱신과 만료 처리
+- 앱을 종료한 뒤의 로그인 유지 (토큰 쿠키에 만료 시간이 없어 앱을 다시 열면 로그인이 풀릴 수 있음)
 - 푸시 알림 권한과 기기 토큰 전달
 - 페이지마다 네이티브 화면을 쌓을지 여부
 - 네이티브 소셜 로그인, 공유, 햅틱

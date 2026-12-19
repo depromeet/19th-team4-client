@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { Fragment } from 'react';
 
-import { clearBackendTokens } from '@/shared/apis/backend-auth';
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { clearFlowDraft } from '@/shared/stores/flow-draft';
@@ -16,7 +15,6 @@ export function AccountActionsContainer() {
 
   // 전체를 다시 불러와 Activity가 보존한 이전 계정 화면도 버린다.
   const leave = () => {
-    clearBackendTokens();
     clearFlowDraft();
     queryClient.clear();
     window.location.replace('/');

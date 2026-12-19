@@ -10,8 +10,8 @@ import {
 describe('bridge', () => {
   it('직렬화한 메시지를 그대로 읽는다', () => {
     const message = {
-      type: 'auth.set',
-      payload: { accessToken: 'a', refreshToken: 'r' },
+      type: 'navigation.open-external',
+      payload: { url: 'https://example.com' },
     } as const;
     expect(parseWebToAppMessage(serializeBridgeMessage(message))).toEqual(message);
   });
@@ -20,9 +20,8 @@ describe('bridge', () => {
     for (const raw of [
       '{',
       'null',
-      JSON.stringify({ v: 2, type: 'auth.clear' }),
-      JSON.stringify({ v: 1, type: 'auth.get' }),
-      JSON.stringify({ v: 1, type: 'auth.set', payload: { accessToken: 'a' } }),
+      JSON.stringify({ v: 2, type: 'bridge.ready' }),
+      JSON.stringify({ v: 1, type: 'app.info' }),
       JSON.stringify({
         v: 1,
         type: 'navigation.open-external',

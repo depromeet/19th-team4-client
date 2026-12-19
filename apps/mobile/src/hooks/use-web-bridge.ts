@@ -19,11 +19,10 @@ import type {
 import { decideNavigation, getOrigin } from '@/utils/decide-navigation';
 import { getWebUrl } from '@/utils/get-web-url';
 import { handleWebMessage } from '@/utils/handle-web-message';
-import { tokenStorage } from '@/utils/token-storage';
 
 const WEB_ORIGIN = getOrigin(getWebUrl('/')) ?? '';
 
-/** 토큰이 오가므로 우리 웹 페이지와만 통신한다. (카카오 로그인 같은 외부 페이지 제외) */
+/** 앱 기능을 실행하므로 우리 웹 페이지와만 통신한다. (카카오 로그인 같은 외부 페이지 제외) */
 const isWebPage = (url: string) => getOrigin(url) === WEB_ORIGIN;
 
 /** 해시를 뺀 주소. 지금 보는 문서의 오류인지 비교할 때 쓴다. */
@@ -91,9 +90,6 @@ export function useWebBridge(path?: string) {
   const onMessage = (event: WebViewMessageEvent) => {
     if (!isWebPage(event.nativeEvent.url)) return;
     handleWebMessage(event.nativeEvent.data, {
-      getTokens: tokenStorage.get,
-      setTokens: tokenStorage.set,
-      clearTokens: tokenStorage.clear,
       getAppInfo: () => ({
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
         appVersion: Constants.expoConfig?.version ?? '0.0.0',

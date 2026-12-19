@@ -1,14 +1,6 @@
-import {
-  type AppInfo,
-  type AppToWebMessage,
-  type AuthTokens,
-  parseWebToAppMessage,
-} from '@moun/shared/bridge';
+import { type AppInfo, type AppToWebMessage, parseWebToAppMessage } from '@moun/shared/bridge';
 
 export interface BridgeHost {
-  getTokens: () => Promise<AuthTokens | null>;
-  setTokens: (tokens: AuthTokens) => Promise<void>;
-  clearTokens: () => Promise<void>;
   getAppInfo: () => AppInfo;
   openExternal: (url: string) => Promise<unknown>;
   exit: () => void;
@@ -24,14 +16,8 @@ export async function handleWebMessage(raw: string, host: BridgeHost): Promise<v
   switch (message.type) {
     case 'bridge.ready':
       return host.ready();
-    case 'auth.get':
-      return host.send({ type: 'response', id: message.id, payload: await host.getTokens() });
     case 'app.info':
       return host.send({ type: 'response', id: message.id, payload: host.getAppInfo() });
-    case 'auth.set':
-      return host.setTokens(message.payload);
-    case 'auth.clear':
-      return host.clearTokens();
     case 'navigation.exit':
       return host.exit();
     case 'navigation.open-external':
