@@ -1,9 +1,15 @@
 'use client';
 
-import { ApiError, useGetTodayMissionSuspense, useRedrawMission } from '@moun/api/server';
+import {
+  ApiError,
+  type ApiResultHomeResponse,
+  getGetHomeQueryKey,
+  useGetTodayMissionSuspense,
+  useRedrawMission,
+} from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
@@ -30,10 +36,11 @@ export function MissionContainer({ params }: MissionContainerProps) {
         if (!next) return;
         setConfirmingRedraw(false);
         await queryClient.cancelQueries({ queryKey });
-        if (window.location.pathname === missionPath(missionId)) {
-          router.replace(missionPath(String(next.id)));
-        }
         queryClient.setQueryData(queryKey, response);
+        // 홈 카드도 새 개운법을 가리키게 한다. (홈 캐시가 남아 있으면 이전 미션으로 이동한다)
+        queryClient.setQueryData<ApiResultHomeResponse>(getGetHomeQueryKey(), (current) =>
+          current?.data ? { ...current, data: { ...current.data, dailyMission: next } } : current,
+        );
       },
       // 이미 실천했거나 다 뽑았다면 화면을 최신 상태로 맞춘다.
       onError: (error) => {
@@ -47,8 +54,14 @@ export function MissionContainer({ params }: MissionContainerProps) {
     },
   });
 
-  // 재추첨으로 today 캐시가 갱신되는 동안 이전 경로는 새 화면으로 넘어간다.
-  if (redraw.isSuccess && String(response.data?.id) !== missionId) return null;
+  // 다시 뽑았거나 이전 미션 주소로 들어오면 오늘의 미션으로 바꿔 보여준다.
+  const todayId = response.data ? String(response.data.id) : null;
+  const staleId = todayId !== null && todayId !== missionId;
+  useEffect(() => {
+    if (staleId) router.replace(missionPath(todayId));
+  }, [router, staleId, todayId]);
+
+  if (staleId) return null;
   const mission = requireMission(response.data, missionId);
   const completed = mission.status === 'COMPLETED';
   const canRedraw = mission.remainingRedraws > 0 && !redraw.isPending;

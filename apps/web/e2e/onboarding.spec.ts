@@ -57,6 +57,23 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
   await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
 });
 
+test('정보 입력 중에 새로고침해도 같은 단계에서 입력값을 이어서 쓴다', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
+  await page.getByRole('button', { name: '동의하기' }).click();
+  await page.getByRole('textbox', { name: '이름' }).fill('김돌탑');
+  await page.getByRole('radio', { name: '여자' }).click();
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('textbox', { name: '생년월일' }).fill('19990228');
+  await expect(page).toHaveURL(/\/onboarding\?step=birth-date$/);
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/onboarding\?step=birth-date$/);
+  await expect(page.getByRole('textbox', { name: '생년월일' })).toHaveValue('1999.02.28');
+  await expect(page.getByRole('textbox', { name: '이름' })).toHaveValue('김돌탑');
+  await expect(page.getByRole('radio', { name: '여자' })).toBeChecked();
+});
+
 test('미동의 상태에서 정보 입력으로 직접 들어오면 약관 동의 화면으로 돌아간다', async ({
   page,
 }) => {

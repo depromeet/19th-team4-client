@@ -11,8 +11,8 @@ export function RecordScreen({ params }: { params: Promise<{ id: string }> }) {
     <main className="flex flex-1 flex-col">
       <ShellBloom variant="calm" />
       <ScreenHeader
-        left={<BackButton fallback="/" />}
-        right={<BackButton fallback="/" icon="close" label="기록 그만두기" />}
+        left={<BackButton fallback="/home" />}
+        right={<BackButton fallback="/home" icon="close" label="기록 그만두기" />}
       />
       <ClientBoundary fallback={null}>
         <RecordContainer params={params} />
