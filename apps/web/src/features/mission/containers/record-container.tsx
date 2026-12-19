@@ -17,10 +17,17 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
   const { id: missionId } = use(params);
   const router = useRouter();
   const { data: response } = useGetTodayMissionSuspense();
-  const mission = requireMission(response.data, missionId);
+  const mission = requireMission(response.data);
 
-  const { toast, showToast } = useToast();
   const completeMission = useMissionCompletion();
+  const { toast, showToast } = useToast();
+  const showExpiredToast = (record?: string | null) =>
+    showToast(
+      record
+        ? '날짜가 바뀌어 기록을 저장할 수 없어요.'
+        : '날짜가 바뀌었어요. 오늘의 개운법을 확인해 주세요.',
+      'error',
+    );
 
   // 보존된 화면에 다시 진입하면 이전 제출 상태를 지운다.
   const resetCompletion = completeMission.reset;
@@ -30,7 +37,9 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
 
   // 돌 쌓기로 이동할 때까지 제출 화면을 유지한다.
   const completing = completeMission.isPending || completeMission.isSuccess;
-  if (mission.status === 'COMPLETED' && !completing) {
+  const expired =
+    String(mission.id) !== missionId || completeMission.error?.code === 'MISSION_NOT_TODAY';
+  if (!expired && mission.status === 'COMPLETED' && !completing) {
     return (
       <StateMessage
         title="이미 오늘의 돌을 받았어요"
@@ -50,10 +59,9 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
     <RecordForm
       pending={completing}
       savingRecord={completing && !!completeMission.variables?.data?.record}
-      toast={
-        completeMission.isError && toast && <Toast variant={toast.variant}>{toast.message}</Toast>
-      }
+      toast={!completing && toast && <Toast variant={toast.variant}>{toast.message}</Toast>}
       onSubmit={(data) => {
+        if (expired) return showExpiredToast(data.record);
         completeMission.mutate(
           { id: mission.id, data },
           {
@@ -65,8 +73,9 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
                   : '/home',
               );
             },
-            onError: () => {
-              showToast('미션 완료를 저장하지 못했어요. 다시 시도해주세요', 'error');
+            onError: (error) => {
+              if (error.code === 'MISSION_NOT_TODAY') showExpiredToast(data.record);
+              else showToast('미션 완료를 저장하지 못했어요. 다시 시도해주세요', 'error');
             },
           },
         );

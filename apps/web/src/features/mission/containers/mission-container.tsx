@@ -58,14 +58,14 @@ export function MissionContainer({ params }: MissionContainerProps) {
   });
 
   // 다시 뽑았거나 이전 미션 주소로 들어오면 오늘의 미션으로 바꿔 보여준다.
-  const todayId = response.data ? String(response.data.id) : null;
-  const staleId = todayId !== null && todayId !== missionId;
+  const mission = requireMission(response.data);
+  const todayId = String(mission.id);
+  const staleId = todayId !== missionId;
   useEffect(() => {
     if (staleId) router.replace(missionPath(todayId));
   }, [router, staleId, todayId]);
 
   if (staleId) return null;
-  const mission = requireMission(response.data, missionId);
   const completed = mission.status === 'COMPLETED';
 
   return (
