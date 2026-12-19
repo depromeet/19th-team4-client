@@ -4,11 +4,25 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { HalfYearFlow } from './half-year-flow';
+import type { IncomingEnergy } from './incoming-energy';
+import type { YearChange } from './year-change';
 
 export interface TargetYearCard {
   summary: string;
-  firstHalf: string;
-  secondHalf: string;
+  incomingEnergy: IncomingEnergy;
+  firstHalf: HalfYearFlow;
+  secondHalf: HalfYearFlow;
+  /**
+   * 흐름, 사람, 마음 3개
+   * @minItems 3
+   * @maxItems 3
+   */
+  changes: YearChange[];
+  /**
+   * changes로 대체
+   * @deprecated
+   */
   changeFromPastYear: string;
   /** @nullable */
   description?: string | null;

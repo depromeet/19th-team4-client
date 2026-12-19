@@ -20,6 +20,7 @@ import type {
 } from '../__generated__/model';
 import type {
   CompleteMissionRequest,
+  DailyFortuneResponse,
   DailyMissionResponse,
   MyPageResponse,
   SajuAnalysisRequest,
@@ -46,6 +47,8 @@ export const MOCK_IDS = {
 /** 분석이 끝나기까지 걸리는 시간 */
 export const MOCK_ANALYSIS_MS = 3_000;
 
+const seoulToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+
 const latency = () => delay(400 + Math.round(Math.random() * 200));
 
 function problem(status: number, code: string, detail: string) {
@@ -57,26 +60,27 @@ function problem(status: number, code: string, detail: string) {
 
 // ── 상태 ──────────────────────────────────────────────────
 type StoredReading = { request: CreateSajuReadingRequest; createdAt: number };
+type StoredAnalysis = { startedAt: number; name: string };
 type MockState = {
   seq: number;
   /** 로그아웃·탈퇴하면 false. 이후 내 정보 API 는 401 로 응답한다. */
   signedIn: boolean;
   readings: Record<string, StoredReading>;
-  analysisStartedAt: Record<string, number>;
+  analyses: Record<string, StoredAnalysis>;
   missions: Record<string, Mission>;
   todayMission: DailyMissionResponse;
   receivedStone?: StoneResponse;
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state-v3';
+const STORAGE_KEY = 'mock-api-state-v4';
 
 function initialTodayMission(): DailyMissionResponse {
   const fixture = getGetMissionResponseMock();
   return {
     id: 1,
     name: fixture.title,
-    missionDate: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }),
+    missionDate: seoulToday(),
     status: 'ASSIGNED',
     drawNo: 1,
     remainingRedraws: 1,
@@ -94,7 +98,7 @@ const initialState = (): MockState => ({
   seq: 1,
   signedIn: true,
   readings: {},
-  analysisStartedAt: {},
+  analyses: {},
   todayMission: initialTodayMission(),
   missions: { [MOCK_IDS.mission]: getGetMissionResponseMock() },
   notificationSettings: getGetNotificationSettingsResponseMock(),
@@ -212,13 +216,18 @@ function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
   if (requestKey === MOCK_IDS.readingFailed) return { requestKey, status: 'FAILED', result: null };
 
   const state = load();
-  const createdAt = Object.hasOwn(state.analysisStartedAt, requestKey)
-    ? state.analysisStartedAt[requestKey]
+  const analysis = Object.hasOwn(state.analyses, requestKey)
+    ? state.analyses[requestKey]
     : undefined;
+  const createdAt = analysis?.startedAt;
   if (requestKey !== MOCK_IDS.reading && createdAt === undefined) return undefined;
   return createdAt !== undefined && Date.now() - createdAt < MOCK_ANALYSIS_MS
     ? { requestKey, status: 'PENDING', result: null }
-    : { requestKey, status: 'COMPLETED', result: sajuResult };
+    : {
+        requestKey,
+        status: 'COMPLETED',
+        result: personalize(sajuResult, analysis?.name ?? '하늘'),
+      };
 }
 
 const publicSajuHandlers = [
@@ -236,7 +245,7 @@ const publicSajuHandlers = [
     const existing = analysisOf(body.requestKey);
     if (existing) return apiResponse(existing, existing.status === 'PENDING' ? 202 : 200);
 
-    load().analysisStartedAt[body.requestKey] = Date.now();
+    load().analyses[body.requestKey] = { startedAt: Date.now(), name: body.name.trim() };
     save();
     return apiResponse({ requestKey: body.requestKey, status: 'PENDING', result: null }, 202);
   }),
@@ -421,6 +430,31 @@ const todayMissionHandlers = [
   ),
 ];
 
+// ── 오늘의 운세 ────────────────────────────────────────────
+const fortuneHandlers = [
+  http.get('/api/fortunes/today', async () => {
+    await latency();
+    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    // API 변경 제안서(api-diff) 예시 값을 그대로 쓴다. Figma 32 곡선에서 잰 값은 아니다.
+    const scores = [32, 28, 35, 52, 66, 82, 76, 70, 58, 45, 38, 30];
+    return apiResponse<DailyFortuneResponse>({
+      fortuneDate: seoulToday(),
+      dayPillar: '갑자일(甲子日)',
+      timeScores: { 새벽: 35, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 밤: 30 },
+      hourlyScores: scores.map((score, index) => ({ hour: index * 2, score })),
+      headline: '준비한 만큼 돌아오는 날',
+      adviceTitle: '망설이던 지원서 오늘 내기',
+      adviceBody:
+        '오늘은 甲木(큰 나무)의 날. 하늘님에게 부족한 나무 기운이 들어와 막혀 있던 일이 풀리기 좋아요. 지원서는 낮 시간에 보내보세요.',
+      goodPoint: '미뤄둔 지원서 제출하기',
+      cautionPoint: '마감 시간 헷갈리기',
+      luckyItem: '손목시계',
+      luckyColor: '연두색',
+      luckyDirection: '동쪽',
+    });
+  }),
+];
+
 // ── 내 정보 ────────────────────────────────────────────────
 const meHandlers = [
   http.get('*/api/v1/me', async () => {
@@ -476,6 +510,7 @@ const myPageHandlers = [
         leapMonth: false,
         gemstoneName: '흙 속에 묻힌 보석',
       },
+      account: { provider: 'KAKAO' },
       stackedStoneCount: 48,
       fulfilledWishCount: 1,
       longestStreakDays: 7,
@@ -509,6 +544,7 @@ export const handlers = [
   ...wishHandlers,
   ...missionHandlers,
   ...todayMissionHandlers,
+  ...fortuneHandlers,
   ...meHandlers,
   ...myPageHandlers,
   ...authHandlers,

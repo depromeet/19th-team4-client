@@ -6,6 +6,16 @@
  */
 
 export interface WishSuggestions {
+  /**
+   * 공백 포함 18자 이하
+   * @minItems 3
+   * @maxItems 3
+   * @items.maxLength 18
+   */
   main: string[];
+  /**
+   * 직접 입력 화면의 추천 칩 삭제 후 미사용
+   * @deprecated
+   */
   more: string[];
 }

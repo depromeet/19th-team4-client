@@ -4,12 +4,47 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { BasicTrait } from './basic-trait';
 
 export interface BasicCard {
+  title: string;
   personality: string;
-  strength: string;
-  challenge: string;
+  /**
+   * 3개
+   * @minItems 3
+   * @maxItems 3
+   */
+  traits: BasicTrait[];
+  traitsConclusion: string;
+  dayMasterDescription: string;
+  /**
+   * 3개
+   * @minItems 3
+   * @maxItems 3
+   */
+  strengths: string[];
+  /**
+   * 3개
+   * @minItems 3
+   * @maxItems 3
+   */
+  weaknesses: string[];
   impression: string;
-  /** @nullable */
+  impressionNote: string;
+  /**
+   * traits와 strengths로 대체
+   * @deprecated
+   */
+  strength: string;
+  /**
+   * traits로 대체
+   * @deprecated
+   */
+  challenge: string;
+  /**
+   * weaknesses로 대체
+   * @deprecated
+   * @nullable
+   */
   weakness?: string | null;
 }
