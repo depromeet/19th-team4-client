@@ -96,6 +96,10 @@ pnpm --filter @moun/api codegen   # openapi.yaml → src/__generated__
 - 웹은 브라우저의 MSW 워커가 응답합니다. 개발 서버는 자동으로 켜고(`NEXT_PUBLIC_API_MOCKING=disabled` 로 끔), 프로덕션 빌드는 `NEXT_PUBLIC_API_MOCKING=enabled` 일 때만 켭니다. Playwright 는 목을 켠 채로 실행합니다.
 - 예시 데이터: 사주 결과 `reading-1`, 개운 미션 `mission-1`. 그 밖의 id 는 404 로 응답하고, 목 상태는 탭의 sessionStorage 에 남아 새로고침해도 이어집니다.
 
+## 앱 ↔ 웹 브릿지
+
+WebView 안의 웹과 앱이 주고받는 메시지 규약은 [docs/bridge-protocol.md](./docs/bridge-protocol.md) 에 정리되어 있습니다.
+
 ## 주의 사항
 
 - **NativeWind v5 는 RC 버전**입니다. `nativewind` 와 `react-native-css` 는 서로 짝이 맞는 버전을 정확히 고정해야 합니다.

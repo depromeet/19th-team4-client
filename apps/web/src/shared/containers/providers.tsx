@@ -6,6 +6,7 @@ import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { lazy, type ReactNode, Suspense, useEffect } from 'react';
 
 import { getQueryClient } from '@/shared/apis/query-client';
+import { BridgeListener } from '@/shared/bridge/bridge-listener';
 
 const loadMotionFeatures = () =>
   import('@/shared/utils/motion-features').then((mod) => mod.default);
@@ -35,6 +36,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <NuqsAdapter>{children}</NuqsAdapter>
         </LazyMotion>
       </MotionConfig>
+      <BridgeListener />
       <Suspense>
         <ReactQueryDevtools buttonPosition="bottom-right" />
       </Suspense>
