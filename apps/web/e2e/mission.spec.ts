@@ -100,28 +100,16 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   });
 
   test('저장 중에 기록 화면을 떠나면 기록만 남고 화면은 이동하지 않는다', async ({ page }) => {
-    await page.addInitScript(() => {
-      const finishRecord = new Promise<void>((resolve) => {
-        window.addEventListener('finish-record', () => resolve(), { once: true });
-      });
-      const fetch = window.fetch.bind(window);
-      window.fetch = async (input, init) => {
-        const response = await fetch(input, init);
-        if (typeof input === 'string' && input.endsWith('/complete') && init?.method === 'POST') {
-          await finishRecord;
-        }
-        return response;
-      };
-    });
     await page.goto('/missions/1');
     await page.getByRole('button', { name: '실천했어요' }).click();
+    const resume = await pauseRequest(page, '/complete');
     const request = recordRequest(page);
     await page.getByRole('button', { name: '기록 안하기' }).click();
     await request;
     await page.getByRole('button', { name: '뒤로 가기' }).click();
     await expect(page).toHaveURL(/\/missions\/1$/);
 
-    await page.evaluate(() => window.dispatchEvent(new Event('finish-record')));
+    await resume();
     await expect(page.getByRole('button', { name: '오늘의 실천을 마쳤어요' })).toBeDisabled();
     await expect(page).toHaveURL(/\/missions\/1$/);
   });
@@ -138,28 +126,10 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   });
 
   test('실천 완료 요청이 실패하면 기록을 유지하고 다시 시도한다', async ({ page }) => {
-    await page.addInitScript(() => {
-      const originalFetch = window.fetch.bind(window);
-      let fail = true;
-      window.fetch = async (input, init) => {
-        const url =
-          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        if (
-          new URL(url, window.location.origin).pathname.endsWith('/daily-missions/1/complete') &&
-          fail
-        ) {
-          fail = false;
-          return Response.json(
-            { code: 'SERVER_ERROR', message: '완료에 실패했어요' },
-            { status: 500 },
-          );
-        }
-        return originalFetch(input, init);
-      };
-    });
     await page.goto('/missions/1/record');
     const memo = page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' });
     await memo.fill('오늘 실천했어요');
+    await failNextCompletion(page);
     await page.getByRole('button', { name: '기록하고 행운돌 받기' }).click();
     await expect(page.getByText('미션 완료를 저장하지 못했어요. 다시 시도해주세요')).toBeVisible();
     await expect(memo).toHaveValue('오늘 실천했어요');
@@ -285,7 +255,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
     };
   });
   await page.goto('/home');
-  await page.getByRole('button', { name: '완료' }).click();
+  await page.getByRole('button', { name: /상세 보기/ }).click();
   await expect(page).toHaveURL(/\/missions\/5$/);
   await page.getByRole('button', { name: '실천했어요' }).click();
   await page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' }).fill('오늘 실천했어요');
@@ -410,4 +380,69 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   await expect(page.getByText('6cm')).toBeVisible();
   const placed = await page.getByRole('img', { name: '2번째 돌' }).boundingBox();
   expect(placed?.y).toBeCloseTo(targetY - stone.height / 2 + 24, 0);
+});
+
+test('홈에서 개운법 제목을 눌러도 미션을 연다', async ({ page }) => {
+  await page.goto('/home');
+  const title = await page.getByText(/책상 위에 초록색 물건/).boundingBox();
+  expect(title).not.toBeNull();
+  await page.mouse.click(title!.x + 4, title!.y + title!.height / 2);
+  await expect(page).toHaveURL(/\/missions\/1$/);
+});
+
+async function failNextCompletion(page: Page) {
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (!String(input).endsWith('/complete')) return original(input, init);
+      window.fetch = original;
+      return Promise.resolve(Response.json({ code: 'SERVER_ERROR' }, { status: 500 }));
+    };
+  });
+}
+
+async function pauseRequest(page: Page, suffix: string) {
+  await page.evaluate((suffix) => {
+    const fetch = window.fetch.bind(window);
+    const ready = new Promise((resolve) =>
+      window.addEventListener('resume-request', resolve, { once: true }),
+    );
+    window.fetch = async (input, init) => {
+      const response = await fetch(input, init);
+      if (String(input).endsWith(suffix)) await ready;
+      return response;
+    };
+  }, suffix);
+  return () => page.evaluate(() => window.dispatchEvent(new Event('resume-request')));
+}
+
+test('홈 완료는 노트 없이 한 번만 요청하고 응답으로 받은 돌을 쌓는다', async ({ page }) => {
+  await page.goto('/home');
+  const complete = page.getByRole('button', { name: '완료', exact: true });
+  await expect(complete).toBeEnabled();
+  const resume = await pauseRequest(page, '/complete');
+  const requests: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('/complete')) requests.push(req.postData() ?? '');
+  });
+  await complete.dblclick();
+  await expect(complete).toBeDisabled();
+  await expect(page.getByRole('button', { name: /상세 보기/ })).toBeDisabled();
+  await expect(page).toHaveURL(/\/home$/);
+  await resume();
+  await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=101$/);
+  await expect(page.getByRole('button', { name: '돌을 끌어 올려 쌓기' })).toBeVisible();
+  expect(requests).toEqual(['{}']);
+});
+
+test('홈에서 완료 요청이 실패하면 이동하지 않고 다시 시도할 수 있다', async ({ page }) => {
+  await page.goto('/home');
+  const complete = page.getByRole('button', { name: '완료', exact: true });
+  await expect(complete).toBeEnabled();
+  await failNextCompletion(page);
+  await complete.click();
+  await expect(page.getByText('미션 완료를 저장하지 못했어요. 다시 시도해주세요')).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+  await complete.click();
+  await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=101$/);
 });
