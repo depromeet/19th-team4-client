@@ -27,6 +27,14 @@ const client = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').length;
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
+function renderAnalysis() {
+  render(
+    <QueryClientProvider client={client()}>
+      <SajuAnalyzingContainer />
+    </QueryClientProvider>,
+  );
+}
+
 beforeEach(() => {
   analysisStatus = 'PENDING';
   vi.useFakeTimers();
@@ -51,11 +59,7 @@ afterEach(() => {
 });
 
 it('요청을 보낸 때부터 20초가 지나면 지연 상태로 바꾸고, [다시 시도]는 같은 키로 다시 요청한다', async () => {
-  render(
-    <QueryClientProvider client={client()}>
-      <SajuAnalyzingContainer />
-    </QueryClientProvider>,
-  );
+  renderAnalysis();
 
   await advance(19_999);
   expect(screen.queryByText('생각보다 오래 걸리고 있어요')).not.toBeInTheDocument();
@@ -68,11 +72,7 @@ it('요청을 보낸 때부터 20초가 지나면 지연 상태로 바꾸고, [�
 
 it('분석 요청이 20초 넘게 응답하지 않으면 [다시 시도]는 같은 키로 다시 보낸다', async () => {
   fetchMock.mockImplementationOnce(() => new Promise(() => {}));
-  render(
-    <QueryClientProvider client={client()}>
-      <SajuAnalyzingContainer />
-    </QueryClientProvider>,
-  );
+  renderAnalysis();
 
   await advance(20_001);
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
@@ -101,14 +101,8 @@ it('화면이 숨겨진 동안 요청이 끝나도, 다시 보이면 결과를 �
 });
 
 it('분석 요청이 실패하면 진행 중이던 단계를 실패로 두고 기다리지 않으며, [확인]으로 마지막 입력 화면에 돌아간다', async () => {
-  fetchMock.mockImplementationOnce(() =>
-    Promise.resolve(Response.json({ code: 'INTERNAL' }, { status: 500 })),
-  );
-  render(
-    <QueryClientProvider client={client()}>
-      <SajuAnalyzingContainer />
-    </QueryClientProvider>,
-  );
+  fetchMock.mockResolvedValueOnce(Response.json({ code: 'INTERNAL' }, { status: 500 }));
+  renderAnalysis();
 
   await advance(1);
   expect(screen.getByRole('alertdialog')).toHaveTextContent('분석에 실패했어요');
@@ -124,11 +118,7 @@ it('분석 요청이 실패하면 진행 중이던 단계를 실패로 두고 �
 
 it('연결이 끊기면 Network 상태를 보여주고, 연결된 뒤 [다시 시도]는 요청을 두 번 보내지 않는다', async () => {
   onlineManager.setOnline(false);
-  render(
-    <QueryClientProvider client={client()}>
-      <SajuAnalyzingContainer />
-    </QueryClientProvider>,
-  );
+  renderAnalysis();
   const retry = screen.getByRole('button', { name: '다시 시도' });
   expect(screen.getByText('인터넷 연결이 끊겼어요')).toBeInTheDocument();
   expect(retry).toBeDisabled();
@@ -148,12 +138,8 @@ it('연결이 끊기면 Network 상태를 보여주고, 연결된 뒤 [다시 �
 
 it('결과 조회가 실패하면 지연 상태를 보여주고, [다시 시도]는 다시 조회만 한다', async () => {
   updateFlowDraft({ requestKey: 'k', submitted: true });
-  fetchMock.mockImplementationOnce(() => Promise.resolve(Response.json({}, { status: 500 })));
-  render(
-    <QueryClientProvider client={client()}>
-      <SajuAnalyzingContainer />
-    </QueryClientProvider>,
-  );
+  fetchMock.mockResolvedValueOnce(Response.json({}, { status: 500 }));
+  renderAnalysis();
   await advance(10);
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   await advance(10);
@@ -177,4 +163,21 @@ it('지난 실패 결과가 남은 같은 키로 다시 분석하면 실패 Aler
   await advance(1_000);
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(posts()).toBe(1);
+});
+
+it.each([
+  ['birthDate', 'birth-date', '생년월일'],
+  ['calendarType', 'birth-date', '생년월일'],
+  ['name', 'concern', '분석에 실패했어요'],
+  [undefined, 'concern', '분석에 실패했어요'],
+] as const)('입력 오류의 필드가 %s이면 %s 단계로 돌아간다', async (field, step, message) => {
+  const errors = field ? [{ field }] : undefined;
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ code: 'INVALID_INPUT', errors }, { status: 400 }),
+  );
+  renderAnalysis();
+  await advance(1);
+  expect(screen.getByRole('alertdialog')).toHaveTextContent(message);
+  fireEvent.click(screen.getByRole('button', { name: '확인' }));
+  expect(replace).toHaveBeenCalledWith(`/onboarding?step=${step}`);
 });

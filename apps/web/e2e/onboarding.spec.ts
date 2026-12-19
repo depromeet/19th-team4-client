@@ -90,21 +90,40 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
   await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
 });
 
-test('정보 입력 중에 새로고침해도 같은 단계에서 입력값을 이어서 쓴다', async ({ page }) => {
+test('새로고침 후 시간 단계에서 생년월일을 수정해도 입력값과 단계를 유지한다', async ({ page }) => {
+  const next = page.getByRole('button', { name: '다음' });
+  const date = page.getByRole('textbox', { name: '생년월일' });
   await page.goto('/terms');
   await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
-  await page.getByRole('button', { name: '다음' }).click();
+  await next.click();
   await page.getByRole('textbox', { name: '이름' }).fill('김돌탑');
   await page.getByRole('radio', { name: '여자' }).click();
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('textbox', { name: '생년월일' }).fill('19990228');
+  await next.click();
+  await date.fill('19990228');
   await expect(page).toHaveURL(/\/onboarding\?step=birth-date$/);
 
   await page.reload();
   await expect(page).toHaveURL(/\/onboarding\?step=birth-date$/);
-  await expect(page.getByRole('textbox', { name: '생년월일' })).toHaveValue('1999.02.28');
+  await expect(date).toHaveValue('1999.02.28');
   await expect(page.getByRole('textbox', { name: '이름' })).toHaveValue('김돌탑');
   await expect(page.getByRole('radio', { name: '여자' })).toBeChecked();
+
+  await next.click();
+  await page.getByRole('checkbox', { name: '시간 모름' }).check();
+  await date.fill('1999022');
+  await expect(next).toBeDisabled();
+  await date.fill('20170131');
+  await page.getByText('음력', { exact: true }).click();
+  await expect(page.getByText('존재하지 않는 날짜예요')).toBeVisible();
+  await expect(page).toHaveURL(/step=birth-time$/);
+  await date.fill('20230201');
+  await expect(page.getByRole('checkbox', { name: '윤달' })).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 667 });
+  const nameBox = await page.getByRole('textbox', { name: '이름' }).boundingBox();
+  expect((await next.boundingBox())!.y).toBeGreaterThan(nameBox!.y + nameBox!.height);
+  await expect(next).toBeEnabled();
+  await page.reload();
+  await expect(date).toHaveValue('2023.02.01');
 });
 
 test('미동의 상태에서 정보 입력으로 직접 들어오면 약관 동의 화면으로 돌아간다', async ({

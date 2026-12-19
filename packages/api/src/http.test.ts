@@ -70,7 +70,12 @@ it('공개 사주 요청은 사주 서버로 보내고 실패 응답의 필드 �
         status: 400,
         code: 'INVALID_INPUT',
         message: '입력을 확인해 주세요.',
-        errors: [{ field: 'birthDate', reason: '날짜 형식' }],
+        errors: [
+          { field: 'birthDate', reason: '날짜 형식' },
+          { field: 'calendarType' },
+          { reason: '필드 없음' },
+          { field: 'name', reason: 123 },
+        ],
       },
       { status: 400 },
     ),
@@ -80,7 +85,7 @@ it('공개 사주 요청은 사주 서버로 보내고 실패 응답의 필드 �
       status: 400,
       code: 'INVALID_INPUT',
       message: '입력을 확인해 주세요.',
-      errors: [{ field: 'birthDate', reason: '날짜 형식' }],
+      errors: [{ field: 'birthDate', reason: '날짜 형식' }, { field: 'calendarType' }],
     });
     await expect(serverHttp('/me/saju/analysis')).rejects.toMatchObject({ status: 400 });
     expect(fetch.mock.calls).toEqual([
