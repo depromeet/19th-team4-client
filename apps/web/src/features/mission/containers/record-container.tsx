@@ -3,6 +3,7 @@
 import {
   ApiError,
   type ApiResultDailyMissionResponse,
+  type ApiResultHomeResponse,
   getGetHomeQueryKey,
   useCompleteMission,
   useGetTodayMissionSuspense,
@@ -34,12 +35,32 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
       onSuccess: async (response) => {
         const stone = response.data;
         if (!stone) return;
+        const homeKey = getGetHomeQueryKey();
+        await queryClient.cancelQueries({ queryKey: homeKey });
+        queryClient.setQueryData<ApiResultHomeResponse>(homeKey, (current) => {
+          const home = current?.data;
+          if (
+            !home ||
+            home.wish.id !== stone.wishId ||
+            String(home.dailyMission.id) !== missionId ||
+            home.receivedStones.some((item) => item.id === stone.id)
+          )
+            return current;
+          return {
+            ...current,
+            data: {
+              ...home,
+              dailyMission: { ...home.dailyMission, status: 'COMPLETED' },
+              receivedStones: [...home.receivedStones, stone],
+            },
+          };
+        });
         // 저장 중에 다른 화면으로 떠났으면 데려가지 않는다.
         if (window.location.pathname === `${missionPath(missionId)}/record`) {
           router.replace(`/towers/${stone.wishId}/lift?stone=${stone.id}`);
         }
         // 진행 중인 조회가 완료 상태를 되돌리지 않게 먼저 취소한다.
-        void queryClient.invalidateQueries({ queryKey: getGetHomeQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: homeKey });
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData<ApiResultDailyMissionResponse>(queryKey, (current) =>
           current?.data?.id === mission.id

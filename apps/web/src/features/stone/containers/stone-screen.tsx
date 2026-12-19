@@ -10,6 +10,7 @@ import {
   useReducedMotion,
   useTransform,
 } from 'motion/react';
+import Link from 'next/link';
 import { onlineManager } from '@tanstack/react-query';
 import type { DailyMissionResponseElement, HomeResponse } from '@moun/api/server';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -37,6 +38,7 @@ type StoneScreenProps = {
   page?: 'home' | 'stacking';
   onMissionRequested?: (id: number | null) => void;
   onStacked?: () => void;
+  resumeHref?: `/towers/${number}/lift?stone=${number}`;
   previewCompletedInitially?: boolean;
   animateHeightInitially?: boolean;
   targetStoneId?: string | null;
@@ -60,6 +62,7 @@ export function StoneScreen({
   page = 'home',
   onMissionRequested,
   onStacked,
+  resumeHref,
   previewCompletedInitially = false,
   animateHeightInitially = false,
   targetStoneId = null,
@@ -377,17 +380,28 @@ export function StoneScreen({
             aria-label="돌탑 맨 위로 이동"
           />
         )}
-        <FloatingButton
-          disabled={recordOpen || Boolean(homeState)}
-          icon="stack"
-          aria-label="돌탑 보기"
-          onClick={() => setScreen('tower')}
-          // Figma 33(360:2647)은 x 26, 31은 x 24다.
-          className={cn(
-            'absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40',
-            screen === 'stacking' ? 'left-0.5' : 'left-0',
-          )}
-        />
+        {resumeHref && !recordOpen && (
+          <Link
+            href={resumeHref}
+            replace
+            className="absolute bottom-8 left-0 z-40 rounded-full bg-button-normal px-4 py-3 text-body-md-strong text-label-inverse"
+          >
+            받은 돌 쌓기
+          </Link>
+        )}
+        {page === 'stacking' && (
+          <FloatingButton
+            disabled={recordOpen || Boolean(homeState)}
+            icon="stack"
+            aria-label="돌탑 보기"
+            onClick={() => setScreen('tower')}
+            // Figma 33(360:2647)은 x 26, 31은 x 24다.
+            className={cn(
+              'absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40',
+              screen === 'stacking' ? 'left-0.5' : 'left-0',
+            )}
+          />
+        )}
         {stackedStones && (
           <button
             type="button"

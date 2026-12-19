@@ -426,3 +426,44 @@ test('홈에서 개운법 제목을 눌러도 미션을 연다', async ({ page }
   await page.mouse.click(title!.x + 4, title!.y + title!.height / 2);
   await expect(page).toHaveURL(/\/missions\/1$/);
 });
+
+async function pauseRequest(page: Page, suffix: string) {
+  await page.evaluate((suffix) => {
+    const fetch = window.fetch.bind(window);
+    const ready = new Promise((resolve) =>
+      window.addEventListener('resume-request', resolve, { once: true }),
+    );
+    window.fetch = async (input, init) => {
+      if (String(input).endsWith(suffix)) await ready;
+      return fetch(input, init);
+    };
+  }, suffix);
+  return () => page.evaluate(() => window.dispatchEvent(new Event('resume-request')));
+}
+
+test('기록 직후 홈을 다시 읽는 중에는 돌이 없다는 안내가 나오지 않는다', async ({ page }) => {
+  await page.goto('/home');
+  await page.getByRole('button', { name: '완료', exact: true }).click();
+  await page.getByRole('button', { name: '다음' }).click();
+  const resumeHome = await pauseRequest(page, '/api/home');
+  const home = page.waitForURL(/\/lift\?stone=/);
+  await page.getByRole('button', { name: '기록 안하기' }).click();
+  await home;
+  await expect(page.getByText('쌓을 돌이 없어요')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '돌을 끌어 올려 쌓기' })).toBeVisible();
+  await resumeHome();
+});
+
+test('기록을 저장하는 중 닫으면 홈에 머물고 받은 돌은 직접 쌓을 수 있다', async ({ page }) => {
+  await page.goto('/missions/1/record');
+  const finishSave = await pauseRequest(page, '/complete');
+  await page.getByRole('button', { name: '기록 안하기' }).click();
+  await page.getByRole('link', { name: '기록 그만두기' }).click();
+  await page.waitForURL(/later=1/);
+  await finishSave();
+  const resume = page.getByRole('link', { name: '받은 돌 쌓기' });
+  await expect(resume).toBeVisible();
+  await expect(page).toHaveURL(/\/home\?later=1$/);
+  await resume.click();
+  await expect(page.getByRole('button', { name: '돌을 끌어 올려 쌓기' })).toBeVisible();
+});
