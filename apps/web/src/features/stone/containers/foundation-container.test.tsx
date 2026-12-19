@@ -110,7 +110,8 @@ it('주춧돌을 연달아 눌러도 한 번만 쌓고 홈으로 이동한다', 
     if (path === '/api/stones/1/stack') return stackResponse;
   });
   renderContainer();
-  const button = await screen.findByRole('button', { name: '주춧돌 놓으러 가기' });
+  await screen.findByText('火 · 불의 기운');
+  const button = screen.getByRole('button', { name: '다음' });
   fireEvent.click(button);
   fireEvent.click(button);
   resolveStack(Response.json({ status: 200, data: { ...foundation, status: 'STACKED' } }));
@@ -131,7 +132,8 @@ it('쌓기 응답의 돌이 쌓이지 않았으면 홈으로 가지 않고 다�
     }
   });
   renderContainer();
-  const button = await screen.findByRole('button', { name: '주춧돌 놓으러 가기' });
+  await screen.findByText('火 · 불의 기운');
+  const button = screen.getByRole('button', { name: '다음' });
   fireEvent.click(button);
   expect(await screen.findByText('주춧돌을 놓지 못했어요. 다시 시도해주세요.')).toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
@@ -151,7 +153,7 @@ it('이미 놓은 주춧돌이면 홈으로 보낸다', async () => {
   });
   renderContainer();
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
-  expect(screen.queryByText('소원이 돌에 새겨졌어요')).not.toBeInTheDocument();
+  expect(screen.queryByText(/소원돌이에요/)).not.toBeInTheDocument();
 });
 
 it('활성 소원이 있고 이번에 고른 소원이 없으면 새로 만들지 않고 홈으로 보낸다', async () => {
@@ -181,7 +183,7 @@ it('이미 다른 소원을 빌고 있으면 새 소원이 새겨졌다고 하�
   renderContainer();
   expect(await screen.findByText('이미 빌고 있는 소원이 있어요')).toBeInTheDocument();
   expect(screen.getByText(/새로 고른 소원은 저장하지 않았어요/)).toBeInTheDocument();
-  expect(screen.queryByText('소원이 돌에 새겨졌어요')).not.toBeInTheDocument();
+  expect(screen.queryByText(/소원돌이에요/)).not.toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '내 돌탑 보기' }));
   expect(replace).toHaveBeenCalledWith('/home');

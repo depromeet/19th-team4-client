@@ -27,6 +27,7 @@ export function NotifyContainer({
   const requestKey = useSajuRequestKey(searchParams);
   const wish = useFlowDraft((draft) => wishFor(draft, requestKey));
   const notifications = useFlowDraft(resolveNotifications);
+  const concernCategory = useFlowDraft((draft) => draft.concernCategory);
   const onboarding = useGetOnboardingStatus({ query: { enabled: !!wish, retry: false } });
   if (!wish) {
     return (
@@ -45,24 +46,25 @@ export function NotifyContainer({
   }
   return (
     <>
-      <m.div {...riseIn(0)} className="mt-5">
+      <m.div {...riseIn(0)} className="mt-3">
         <NotificationGuide
+          concernCategory={concernCategory}
           value={notifications}
           onChange={(value) => updateFlowDraft({ notifications: value })}
         />
       </m.div>
-      <m.div {...riseIn(1)} className="mt-auto pt-8 pb-2">
-        {onboarding.isPending ? null : onboarding.data?.data ? (
+      {onboarding.isPending ? null : onboarding.data?.data ? (
+        <m.div {...riseIn(1)} className="mt-auto pt-8 pb-2">
           <Link
             href="/towers/new/complete"
             className="flex h-14 items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse active:bg-button-pressed"
           >
             계속하기
           </Link>
-        ) : (
-          loginActions
-        )}
-      </m.div>
+        </m.div>
+      ) : (
+        loginActions
+      )}
     </>
   );
 }

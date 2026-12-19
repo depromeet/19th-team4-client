@@ -1,21 +1,19 @@
 import { useId, useState } from 'react';
 
+import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { FieldHelper } from '@/shared/components/ui/field';
 import { TextField } from '@/shared/components/ui/text-field';
 import { textLength } from '@/shared/utils/text';
 import { WISH_MAX_LENGTH, wishTextSchema } from '@/shared/utils/wish';
 
-import { WishExamples } from './wish-examples';
-
 type CustomWishFormProps = {
   defaultText: string;
-  examples?: readonly string[];
   onSubmit: (text: string) => void;
 };
 
 /** 09-1 소원 직접 입력. 20자를 넘겨도 입력은 막지 않고 Error 로 알리며 다음으로 갈 수 없다. */
-export function CustomWishForm({ defaultText, examples, onSubmit }: CustomWishFormProps) {
+export function CustomWishForm({ defaultText, onSubmit }: CustomWishFormProps) {
   const helperId = useId();
   const [text, setText] = useState(defaultText);
   const wish = wishTextSchema.safeParse(text);
@@ -30,7 +28,7 @@ export function CustomWishForm({ defaultText, examples, onSubmit }: CustomWishFo
         if (wish.success && !tooLong) onSubmit(wish.data);
       }}
     >
-      <div className="mt-[22px] flex flex-col gap-2">
+      <div className="mt-5 flex flex-col gap-2">
         <TextField
           aria-label="소원"
           aria-invalid={tooLong || undefined}
@@ -49,12 +47,11 @@ export function CustomWishForm({ defaultText, examples, onSubmit }: CustomWishFo
           counter={`${length}/${WISH_MAX_LENGTH}`}
         />
       </div>
-      {examples && <WishExamples examples={examples} value={text} onPick={setText} />}
-      <div className="mt-auto pt-8 pb-2">
+      <BottomActions>
         <Button type="submit" disabled={!wish.success || tooLong}>
-          소원 빌러가기
+          다음
         </Button>
-      </div>
+      </BottomActions>
     </form>
   );
 }

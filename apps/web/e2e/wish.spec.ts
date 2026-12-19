@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 /** 소원 선택 화면에서 추천 소원을 골라 알림 안내로 간다 */
 async function chooseRecommendedWish(page: Page, text: string) {
   await page.getByRole('radio', { name: text }).check();
-  await page.getByRole('button', { name: '소원 빌러가기' }).click();
+  await page.getByRole('button', { name: '다음' }).click();
   await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
 }
 
@@ -40,7 +40,7 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     const requestedPaths = new Set<string>();
     page.on('request', (request) => requestedPaths.add(new URL(request.url()).pathname));
     await page.goto('/towers/new/wish?reading=reading-1');
-    await expect(page.getByRole('button', { name: '소원 빌러가기' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
     expect([...requestedPaths].filter((path) => path.startsWith('/saju/analyses/'))).toEqual([
       '/saju/analyses/reading-1/wish-suggestions',
     ]);
@@ -58,7 +58,7 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await page.getByRole('link', { name: '직접 입력하기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\/wish\/custom\?reading=reading-1$/);
 
-    const submit = page.getByRole('button', { name: '소원 빌러가기' });
+    const submit = page.getByRole('button', { name: '다음' });
     await expect(submit).toBeDisabled();
     const input = page.getByRole('textbox', { name: '소원' });
     // 18자를 넘겨도 입력은 막지 않고, 에러로 알리며 다음으로 갈 수 없다.
@@ -67,8 +67,7 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await expect(page.getByText('25/18')).toBeVisible();
     await expect(page.getByText('소원은 18자까지 쓸 수 있어요')).toBeVisible();
     await expect(submit).toBeDisabled();
-    await page.getByRole('button', { name: '자격증 하나 따기' }).click();
-    await expect(input).toHaveValue('자격증 하나 따기');
+    await input.fill('자격증 하나 따기');
     await submit.click();
     await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
 
@@ -82,7 +81,7 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
       'aria-current',
       'true',
     );
-    await page.getByRole('button', { name: '소원 빌러가기' }).click();
+    await page.getByRole('button', { name: '다음' }).click();
     await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
   });
 
@@ -101,9 +100,16 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     );
 
     await expect(page.getByRole('button', { name: '카카오로 시작하기' })).toBeVisible();
-    await page.evaluate(() =>
-      sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'test-token' })),
-    );
+    // 로그인은 쿠키로 하므로, 다시 열 때 온보딩 상태 조회가 성공하도록 응답을 바꾼다.
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = (input, init) =>
+        input === '/api/me/onboarding'
+          ? Promise.resolve(
+              Response.json({ status: 200, data: { hasSajuProfile: true, hasActiveWish: false } }),
+            )
+          : fetch(input, init);
+    });
     await page.reload();
     await page.getByRole('link', { name: '계속하기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\/complete$/);
@@ -121,8 +127,12 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await expect(page.getByText('소원을 먼저 골라 주세요')).toBeVisible();
     await page.goto('/towers/new/wish?reading=reading-failed');
     await expect(page.getByText('사주 분석이 끝나지 않았어요')).toBeVisible();
-    await page.goto('/towers/new/wish/custom?reading=reading-failed');
-    await expect(page.getByText('사주 분석이 끝나지 않았어요')).toBeVisible();
+    // 추천을 못 불러와도 직접 입력은 할 수 있다.
+    await page.goto('/towers/new/wish?reading=reading-unknown');
+    await expect(
+      page.getByRole('button', { name: '추천 소원을 불러오지 못했어요. 탭해서 다시 시도' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: '직접 입력하기' })).toBeVisible();
     await page.goto('/towers/new/wish');
     await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
   });

@@ -15,7 +15,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
-import { FoundationScreen } from '@/features/stone/components/foundation-screen';
+import {
+  FoundationScreen,
+  FoundationSkeleton,
+} from '@/features/stone/components/foundation-screen';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 import { useFlowDraft, type FlowDraft } from '@/shared/stores/flow-draft';
 
@@ -117,8 +120,7 @@ export function FoundationContainer() {
       />
     );
   }
-  if (foundation === undefined) return <StateMessage title="주춧돌을 만들고 있어요" />;
-  if (foundation === null) return <StateMessage title="돌탑으로 이동하고 있어요" />;
+  if (!foundation) return <FoundationSkeleton />;
   return <FoundationStage stone={foundation} previewName={draftName} />;
 }
 

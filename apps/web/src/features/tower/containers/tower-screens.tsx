@@ -17,12 +17,20 @@ import { WishSelectContainer } from './wish-select-container';
 
 type ScreenProps = { searchParams: TowerSearchParams };
 
-const LIST_FALLBACK = (
-  <div aria-busy aria-label="불러오는 중" className="mt-[30px] flex flex-col gap-2.5">
-    <Skeleton className="mb-0.5 w-40 rounded bg-background-card-strong" />
-    {Array.from({ length: 4 }, (_, index) => (
-      <Skeleton key={index} className="h-15 max-w-none rounded-16" />
+/** 추천 목록(3개) 자리 스켈레톤 */
+const SUGGESTIONS_FALLBACK = (
+  <div aria-busy aria-label="추천 소원을 불러오는 중" className="contents">
+    {Array.from({ length: 3 }, (_, index) => (
+      <Skeleton key={index} className="h-14 max-w-none rounded-16" />
     ))}
+  </div>
+);
+
+const LIST_FALLBACK = (
+  <div aria-busy aria-label="불러오는 중" className="mt-[34px] flex flex-col gap-2.5">
+    <Skeleton className="mb-0.5 w-40 rounded bg-background-card-strong" />
+    {SUGGESTIONS_FALLBACK}
+    <Skeleton className="h-14 max-w-none rounded-16" />
   </div>
 );
 
@@ -61,7 +69,7 @@ export function WishSelectScreen({ searchParams }: ScreenProps) {
         <WishTitle>{WISH_TITLE}</WishTitle>
       </div>
       <ClientBoundary fallback={LIST_FALLBACK}>
-        <WishSelectContainer searchParams={searchParams} fallback={LIST_FALLBACK} />
+        <WishSelectContainer searchParams={searchParams} fallback={SUGGESTIONS_FALLBACK} />
       </ClientBoundary>
     </Screen>
   );
@@ -71,15 +79,15 @@ export function WishSelectScreen({ searchParams }: ScreenProps) {
 export function CustomWishScreen({ searchParams }: ScreenProps) {
   return (
     <Screen back={<TowerBack searchParams={searchParams} />}>
-      <div className="mt-[46px] flex flex-col gap-3">
+      <div className="mt-[46px] flex flex-col gap-4">
         <WishTitle>{WISH_TITLE}</WishTitle>
-        <p className="text-body-sm text-label-assistive">
+        <p className="text-body-sm text-label-alternative">
           소원은 하나만 빌 수 있어요. 가장 간절한 걸로!
         </p>
       </div>
-      <ClientBoundary fallback={null}>
+      <BrowserBoundary fallback={null}>
         <CustomWishContainer searchParams={searchParams} />
-      </ClientBoundary>
+      </BrowserBoundary>
     </Screen>
   );
 }
