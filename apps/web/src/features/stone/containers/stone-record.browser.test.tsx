@@ -28,7 +28,10 @@ const home: HomeResponse = {
   dailyMission: { id: 99, name: '오늘의 개운법', missionDate: '2026-12-12', status: 'COMPLETED' },
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '');
+});
 
 async function renderTower(data = home, animateHeightInitially = false) {
   return render(

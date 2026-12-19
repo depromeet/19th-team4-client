@@ -438,3 +438,20 @@ test('기록을 저장하는 중 닫으면 홈에 머물고 받은 돌은 직접
   await resume.click();
   await expect(page.getByRole('button', { name: '돌을 끌어 올려 쌓기' })).toBeVisible();
 });
+
+test('뒤로 가기는 다시 뽑기 확인창과 돌 기록을 먼저 닫는다', async ({ page }) => {
+  await page.goto('/home');
+  await page.getByRole('button', { name: '완료' }).click();
+  await page.getByRole('button', { name: '미션 다시 뽑기' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/missions\/1$/);
+  await page.goBack();
+  await page.getByRole('button', { name: '2번째 돌 기록' }).click();
+  const record = page.getByRole('region', { name: '돌 기록' });
+  await expect(record).toBeVisible();
+  await page.goBack();
+  await expect(record).toBeHidden();
+  await expect(page).toHaveURL(/\/home$/);
+});

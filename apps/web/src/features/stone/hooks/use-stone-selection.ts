@@ -1,5 +1,7 @@
 import type { StoneResponse } from '@moun/api/server';
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+
+import { useOverlayState } from '@/shared/hooks/use-overlay-state';
 
 export function useStoneSelection(
   towerRef: RefObject<HTMLDivElement | null>,
@@ -7,7 +9,7 @@ export function useStoneSelection(
   stones: StoneResponse[] | undefined,
 ) {
   const screenRef = useRef<HTMLElement>(null);
-  const [selectedId, select] = useState<number | null>(null);
+  const [selectedId, select] = useOverlayState<number>('stoneRecord');
   const selected = stones?.find((stone) => stone.id === selectedId);
 
   useLayoutEffect(() => {
@@ -50,7 +52,7 @@ export function useStoneSelection(
       window.removeEventListener('resize', position);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [selected, stones, towerRef, scrollRef]);
+  }, [selected, stones, towerRef, scrollRef, select]);
 
   return { screenRef, selected, select };
 }
