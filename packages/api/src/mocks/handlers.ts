@@ -352,14 +352,14 @@ const missionHandlers = [
 ];
 
 const todayMissionHandlers = [
-  http.get('/daily-missions/today', async () => {
+  http.get('/api/daily-missions/today', async () => {
     await latency();
     const state = load();
     return state.signedIn
       ? apiResponse(state.todayMission)
       : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
   }),
-  http.post<{ id: string }>('/daily-missions/:id/redraw', async ({ params }) => {
+  http.post<{ id: string }>('/api/daily-missions/:id/redraw', async ({ params }) => {
     await latency();
     const state = load();
     const mission = state.todayMission;
@@ -388,7 +388,7 @@ const todayMissionHandlers = [
     return apiResponse(next);
   }),
   http.post<{ id: string }, CompleteMissionRequest>(
-    '/daily-missions/:id/complete',
+    '/api/daily-missions/:id/complete',
     async ({ params, request }) => {
       await latency();
       const state = load();
@@ -463,7 +463,7 @@ const meHandlers = [
 ];
 
 const myPageHandlers = [
-  http.get('/me', async () => {
+  http.get('/api/me', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     return apiResponse<MyPageResponse>({
@@ -481,7 +481,7 @@ const myPageHandlers = [
       longestStreakDays: 7,
     });
   }),
-  http.get('/me/saju/analysis', async () => {
+  http.get('/api/me/saju/analysis', async () => {
     await latency();
     return load().signedIn
       ? apiResponse<SajuAnalysisResponse>({

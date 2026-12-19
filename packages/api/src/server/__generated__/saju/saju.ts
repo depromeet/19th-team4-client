@@ -34,7 +34,7 @@ import type {
   SajuAnalysisRequest,
 } from '../model';
 
-import { serverHttp } from '../../../http';
+import { publicSajuHttp } from '../../../http';
 import type { ErrorType, BodyType } from '../../../http';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -99,9 +99,9 @@ export const getRequestSajuAnalysisUrl = () => {
  */
 export const requestSajuAnalysis = async (
   sajuAnalysisRequest: SajuAnalysisRequest,
-  options?: Parameters<typeof serverHttp>[1],
+  options?: Parameters<typeof publicSajuHttp>[1],
 ): Promise<ApiResultSajuAnalysisResponse> => {
-  return serverHttp<ApiResultSajuAnalysisResponse>(getRequestSajuAnalysisUrl(), {
+  return publicSajuHttp<ApiResultSajuAnalysisResponse>(getRequestSajuAnalysisUrl(), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
@@ -121,7 +121,7 @@ export const getRequestSajuAnalysisMutationOptions = <
     RequestSajuAnalysisMutationVariables,
     TContext
   >;
-  request?: SecondParameter<typeof serverHttp>;
+  request?: SecondParameter<typeof publicSajuHttp>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof requestSajuAnalysis>>,
   TError,
@@ -166,7 +166,7 @@ export const useRequestSajuAnalysis = <TError = ErrorType<ApiErrorResponse>, TCo
       RequestSajuAnalysisMutationVariables,
       TContext
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
@@ -187,9 +187,9 @@ export const getGetSajuAnalysisUrl = (requestKey: string) => {
  */
 export const getSajuAnalysis = async (
   requestKey: string,
-  options?: Parameters<typeof serverHttp>[1],
+  options?: Parameters<typeof publicSajuHttp>[1],
 ): Promise<ApiResultSajuAnalysisResponse> => {
-  return serverHttp<ApiResultSajuAnalysisResponse>(getGetSajuAnalysisUrl(requestKey), {
+  return publicSajuHttp<ApiResultSajuAnalysisResponse>(getGetSajuAnalysisUrl(requestKey), {
     ...options,
     method: 'GET',
   });
@@ -206,7 +206,7 @@ export const getGetSajuAnalysisQueryOptions = <
   requestKey: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>>;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -248,7 +248,7 @@ export function useGetSajuAnalysis<
         >,
         'initialData'
       >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -271,7 +271,7 @@ export function useGetSajuAnalysis<
         >,
         'initialData'
       >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -286,7 +286,7 @@ export function useGetSajuAnalysis<
   requestKey: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>>;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -301,7 +301,7 @@ export function useGetSajuAnalysis<
   requestKey: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>>;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -323,7 +323,7 @@ export const getGetSajuAnalysisSuspenseQueryOptions = <
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -362,7 +362,7 @@ export function useGetSajuAnalysisSuspense<
     query: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -379,7 +379,7 @@ export function useGetSajuAnalysisSuspense<
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -396,7 +396,7 @@ export function useGetSajuAnalysisSuspense<
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -413,7 +413,7 @@ export function useGetSajuAnalysisSuspense<
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuAnalysis>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -437,9 +437,9 @@ export const getGetSajuWishSuggestionsUrl = (requestKey: string) => {
  */
 export const getSajuWishSuggestions = async (
   requestKey: string,
-  options?: Parameters<typeof serverHttp>[1],
+  options?: Parameters<typeof publicSajuHttp>[1],
 ): Promise<ApiResultWishSuggestions> => {
-  return serverHttp<ApiResultWishSuggestions>(getGetSajuWishSuggestionsUrl(requestKey), {
+  return publicSajuHttp<ApiResultWishSuggestions>(getGetSajuWishSuggestionsUrl(requestKey), {
     ...options,
     method: 'GET',
   });
@@ -458,7 +458,7 @@ export const getGetSajuWishSuggestionsQueryOptions = <
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -504,7 +504,7 @@ export function useGetSajuWishSuggestions<
         >,
         'initialData'
       >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -529,7 +529,7 @@ export function useGetSajuWishSuggestions<
         >,
         'initialData'
       >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -546,7 +546,7 @@ export function useGetSajuWishSuggestions<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -563,7 +563,7 @@ export function useGetSajuWishSuggestions<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -585,7 +585,7 @@ export const getGetSajuWishSuggestionsSuspenseQueryOptions = <
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -626,7 +626,7 @@ export function useGetSajuWishSuggestionsSuspense<
     query: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -643,7 +643,7 @@ export function useGetSajuWishSuggestionsSuspense<
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -660,7 +660,7 @@ export function useGetSajuWishSuggestionsSuspense<
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
@@ -677,7 +677,7 @@ export function useGetSajuWishSuggestionsSuspense<
     query?: Partial<
       UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSajuWishSuggestions>>, TError, TData>
     >;
-    request?: SecondParameter<typeof serverHttp>;
+    request?: SecondParameter<typeof publicSajuHttp>;
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

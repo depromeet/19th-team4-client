@@ -18,7 +18,7 @@ test.describe('마이페이지', () => {
     await page.addInitScript(() => {
       const fetch = window.fetch.bind(window);
       window.fetch = (input, init) =>
-        input === '/me'
+        input === '/api/me'
           ? Promise.resolve(
               Response.json({
                 status: 200,
