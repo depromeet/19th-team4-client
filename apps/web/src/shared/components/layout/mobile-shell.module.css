@@ -6,7 +6,7 @@
   background-color: var(--color-background-normal);
 }
 
-/* peach-dark 는 다크에서는 피치 블룸, 라이트에서는 흰 바탕이다. */
+/* `-dark` 블룸은 다크에서만 그리고, 라이트에서는 흰 바탕이다. */
 .bloom[data-shell-bloom='peach'],
 .bloom[data-shell-bloom='peach-dark'] {
   --bloom-image: url('/images/bloom/peach.svg');
@@ -79,7 +79,8 @@
     --bloom-image: url('/images/bloom/calm-light.svg');
   }
 
-  :root:not(:has([data-theme='dark'])) .bloom[data-shell-bloom='peach-dark'] {
+  :root:not(:has([data-theme='dark'])) .bloom[data-shell-bloom='peach-dark'],
+  :root:not(:has([data-theme='dark'])) .bloom[data-shell-bloom='calm-dark'] {
     --bloom-image: none;
     --bloom-gradient: none;
   }
