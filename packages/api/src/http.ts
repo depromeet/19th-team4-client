@@ -11,7 +11,7 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code?: string,
     message?: string,
-    public readonly errors?: Required<FieldErrorResponse>[],
+    public readonly errors?: FieldErrorResponse[],
   ) {
     super(message || '잠시 후 다시 시도해 주세요.');
     this.name = 'ApiError';
@@ -102,7 +102,9 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
       typeof message === 'string' ? message : typeof detail === 'string' ? detail : undefined,
       Array.isArray(errors)
         ? errors.filter(
-            (item) => typeof item?.field === 'string' && typeof item.reason === 'string',
+            (item) =>
+              typeof item?.field === 'string' &&
+              (item.reason === undefined || typeof item.reason === 'string'),
           )
         : undefined,
     );
