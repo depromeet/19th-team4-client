@@ -33,11 +33,10 @@ export function LackingElementChapter({
   const remedyRows = card ? remedyInfoRows(card) : [];
   return (
     <>
-      <ChapterPage label="부족한 기운" hideBar>
+      <ChapterPage label="필요한 기운" hideBar>
         <ChapterTitle>
-          {fiveElements[lackingElement]
-            ? `${subject} 비어 있어요`
-            : `${name ? `${name}님에겐\n` : ''}${subject} 하나도 없어요`}
+          {name && `${name}님에겐\n`}
+          {subject} 필요해요
         </ChapterTitle>
         {card?.meaning && <p className="text-body-lg">{card.meaning}</p>}
         <Card className="p-5">
@@ -50,8 +49,8 @@ export function LackingElementChapter({
         </p>
       </ChapterPage>
       {card && (
-        <ChapterPage label="부족한 기운" hideBar>
-          <ChapterTitle>{subject} 비어 있으면 이런 일이 생겨요</ChapterTitle>
+        <ChapterPage label="필요한 기운" hideBar>
+          <ChapterTitle>이럴 때 {element}의 기운이 필요해요</ChapterTitle>
           <BulletList items={effects} dot="cream" spacing="tight" />
           {/* 다시 보기에서는 채우는 법 카드를 숨긴다. */}
           {canChooseWish && (
