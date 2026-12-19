@@ -1,24 +1,7 @@
 import { ApiError, type DailyFortuneResponse } from '@moun/api/server';
 
+import { TIME_SEGMENTS } from '@/features/fortune/constants';
 import type { TodayFortune } from '@/features/fortune/types';
-
-/** 2시간 구간 시작 시각이 속한 라이브 `timeScores` 키 */
-const TIME_SCORE_KEY_BY_HOUR = {
-  0: '새벽',
-  2: '새벽',
-  4: '새벽',
-  6: '아침',
-  8: '아침',
-  10: '오전',
-  12: '낮',
-  14: '낮',
-  16: '낮',
-  18: '저녁',
-  20: '저녁',
-  22: '밤',
-} as const;
-
-const RHYTHM_HOURS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22] as const;
 
 /** 서버 운세 응답을 화면에서 쓰는 형태로 바꾼다 */
 export function toTodayFortune(response: DailyFortuneResponse | null | undefined): TodayFortune {
@@ -38,14 +21,14 @@ export function toTodayFortune(response: DailyFortuneResponse | null | undefined
   };
 }
 
-/** 6개 시간대 점수를 오늘 0시부터 2시간 단위 12칸으로 펼친다 */
+/** 라이브 `timeScores` 6구간을 차트 라벨 순서대로 읽는다 */
 function rhythmFromTimeScores(timeScores: DailyFortuneResponse['timeScores'] | undefined) {
   if (!timeScores) throw invalidFortune();
 
-  return RHYTHM_HOURS.map((hour) => {
-    const score = timeScores[TIME_SCORE_KEY_BY_HOUR[hour]];
+  return TIME_SEGMENTS.map(({ label }) => {
+    const score = timeScores[label];
     if (typeof score !== 'number' || Number.isNaN(score)) throw invalidFortune();
-    return { hour, score };
+    return score;
   });
 }
 

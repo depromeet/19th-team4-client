@@ -5,20 +5,16 @@ import { RhythmChart } from './rhythm-chart';
 
 vi.mock('@/features/fortune/hooks/use-now-minutes', () => ({ useNowMinutes: () => 14 * 60 }));
 
-const rhythm = Array.from({ length: 12 }, (_, i) => ({ hour: i * 2, score: 50 + i }));
+const rhythm = [35, 60, 82, 70, 45, 30];
 
-test('지금 시각의 2시간 구간 점수를 칩에 보여 주고, 지금이 속한 6시간 라벨만 강조한다', () => {
-  const { container } = render(<RhythmChart rhythm={rhythm} />);
+test('6구간 라벨을 보여 주고, 지금이 속한 구간만 강조한다', () => {
+  render(<RhythmChart rhythm={rhythm} />);
 
-  // 14시는 14~16시 구간(7번째)
-  expect(screen.getByRole('img', { name: '시간대별 운세 그래프, 지금 57점' })).toBeInTheDocument();
-  expect(screen.getByText('57점')).toBeInTheDocument();
-  const labels = [...container.querySelectorAll('text')];
-  expect(labels.map((label) => label.textContent)).toEqual(['12시', '6시', '12시', '6시']);
-  expect(labels.map((label) => label.classList.contains('fill-accent-strong'))).toEqual([
-    false,
-    false,
-    true,
-    false,
-  ]);
+  expect(screen.getByRole('img', { name: '시간대별 운세 그래프' })).toBeInTheDocument();
+  expect(screen.getByText('지금')).toBeInTheDocument();
+  for (const label of ['새벽', '아침', '오전', '낮', '저녁', '밤']) {
+    expect(screen.getByText(label)).toBeInTheDocument();
+  }
+  expect(screen.getByText('낮')).toHaveAttribute('aria-current', 'time');
+  expect(screen.getByText('오전')).not.toHaveAttribute('aria-current');
 });
