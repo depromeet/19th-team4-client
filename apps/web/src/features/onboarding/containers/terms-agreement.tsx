@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
+import { Icon } from '@/shared/components/ui/icon';
 import { isOffline, saveAgreements } from '@/features/onboarding/api';
 import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-form';
 import { AgreeRow } from '@/shared/components/ui/agree-row';
@@ -69,12 +71,23 @@ export function TermsAgreement() {
       </div>
 
       <ul className="mt-2">
-        {AGREEMENT_ITEMS.map(({ id, label }) => (
+        {AGREEMENT_ITEMS.map(({ id, label, href }) => (
           <li key={id}>
             <AgreeRow
               label={label}
               checked={agreements[id]}
               onChange={(event) => toggleOne(id, event.target.checked)}
+              detail={
+                href && (
+                  <Link
+                    href={href}
+                    aria-label={`${label} 전문 보기`}
+                    className="-m-3 flex shrink-0 p-3 text-label-assistive focus-visible:outline-2 focus-visible:outline-line-focus"
+                  >
+                    <Icon name="chevron-right" size={20} />
+                  </Link>
+                )
+              }
             />
           </li>
         ))}
