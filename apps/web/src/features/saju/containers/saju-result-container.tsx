@@ -2,6 +2,7 @@
 
 import {
   isLivePublicSaju,
+  useGetHome,
   useGetMyPage,
   useGetMySajuAnalysisSuspense,
   useGetSajuAnalysisSuspense,
@@ -10,8 +11,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect } from 'react';
 
+import { ServerErrorState } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
-import { useFlowDraft } from '@/shared/stores/flow-draft';
+import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { SajuResultSkeleton } from '../components/saju-result-skeleton';
 import { SajuResultView } from '../components/saju-result-view';
@@ -52,7 +54,8 @@ function PublicResult({
   name?: string;
 }) {
   const router = useRouter();
-  const { data } = useGetSajuAnalysisSuspense(requestKey);
+  const concernCategory = useFlowDraft((draft) => draft.concernCategory);
+  const { data, refetch } = useGetSajuAnalysisSuspense(requestKey);
   const analysis = data.data;
   const pending = analysis?.status === 'PENDING';
 
@@ -62,19 +65,34 @@ function PublicResult({
 
   if (pending) return <SajuResultSkeleton />;
   if (analysis?.status !== 'COMPLETED' || !analysis.result) {
+    // Figma 07 A 결과 실패: 이번 흐름의 분석이면 같은 요청 키로 다시 분석하고, 데모 등은 다시 조회한다.
     return (
-      <StateMessage
-        role="alert"
-        title="돌을 읽지 못했어요"
-        description="처음부터 다시 분석해 주세요."
+      <ServerErrorState
+        reset={() => {
+          if (requestKey !== readFlowDraft().requestKey) return void refetch();
+          updateFlowDraft({ submitted: undefined });
+          router.replace('/saju/analyzing');
+        }}
       />
     );
   }
-  return <SajuResultView demoId={demoId} name={name} result={analysis.result} />;
+  return (
+    <SajuResultView
+      demoId={demoId}
+      name={name}
+      result={analysis.result}
+      // 데모 결과는 사용자의 분야가 아니므로 기본 색으로 둔다.
+      concernCategory={demoId ? undefined : concernCategory}
+    />
+  );
 }
 
 function MyResult() {
   const { data: myPage } = useGetMyPage();
+  // 마이페이지 응답에는 분야가 없어 홈 응답의 소원 분야를 쓴다.
+  const { data: concernCategory } = useGetHome({
+    query: { select: (response) => response.data?.wish.concernCategory },
+  });
   const {
     data: { data: analysis },
   } = useGetMySajuAnalysisSuspense();
@@ -85,6 +103,7 @@ function MyResult() {
     <SajuResultView
       name={myPage?.data?.saju?.name}
       result={analysis.result}
+      concernCategory={concernCategory}
       canChooseWish={false}
     />
   );

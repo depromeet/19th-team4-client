@@ -7,7 +7,7 @@ export function SajuResultSkeleton() {
     <div
       aria-busy
       aria-label="사주 결과를 불러오는 중"
-      className="flex flex-col items-center gap-6 pt-[34px]"
+      className="flex flex-col items-center gap-6 pt-13.5"
     >
       <Stone type="gemLarge" className="w-[171px] opacity-60" />
       <div className="flex w-full flex-col items-center gap-3">

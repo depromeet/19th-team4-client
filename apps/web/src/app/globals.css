@@ -7,6 +7,11 @@
   --font-sans: var(--font-pretendard);
 }
 
+/* 셸의 safe-area 안쪽 화면 한 장 높이 */
+@utility min-h-screen-safe {
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
 /* 바탕은 테마의 기본 배경이고, 글자는 따로 정하지 않으면 제목색(label-strong)이다. */
 body {
   background: var(--color-background-normal);

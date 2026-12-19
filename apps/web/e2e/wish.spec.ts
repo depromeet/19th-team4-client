@@ -23,15 +23,17 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
   test('결과에서 돌탑으로 갔다가 돌아오면 마지막 장을 이어서 볼 수 있다', async ({ page }) => {
     await page.goto('/saju/reading-1');
     const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
-    const finalDot = page.locator('[data-section-dot="6"]');
+    const finalDot = page.locator('[data-section-dot="10"]');
     await invitation.scrollIntoViewIfNeeded();
     await expect(finalDot).toHaveAttribute('data-active');
-    await invitation.getByRole('link', { name: '소원 빌러 가기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/saju\/reading-1$/);
     await expect(finalDot).toHaveAttribute('data-active');
+    // 한 번 넘어간 뒤에는 다시 자동으로 넘기지 않는다.
+    await page.waitForTimeout(3_500);
+    await expect(page).toHaveURL(/\/saju\/reading-1$/);
   });
 
   test('추천 소원을 골라 알림 안내로 가고, 돌아와도 선택이 남아 있다', async ({ page }) => {

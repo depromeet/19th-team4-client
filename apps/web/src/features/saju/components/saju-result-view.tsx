@@ -1,9 +1,10 @@
 'use client';
 
-import type { SajuAnalysisResult } from '@moun/api/server';
+import type { SajuAnalysisRequestConcernCategory, SajuAnalysisResult } from '@moun/api/server';
 import { useId, useRef } from 'react';
 
 import { useActiveSection } from '../hooks/use-active-section';
+import { CONCERN_LABEL } from '../utils/topic';
 import { LackingElementChapter } from './chapters/lacking-element-chapter';
 import { BasicChapter } from './chapters/basic-chapter';
 import { TargetYearChapter } from './chapters/target-year-chapter';
@@ -18,6 +19,8 @@ type SajuResultViewProps = {
   demoId?: string;
   name?: string;
   result: SajuAnalysisResult;
+  /** 고른 고민 분야. 모르면 공통 문구를 쓴다. */
+  concernCategory?: SajuAnalysisRequestConcernCategory;
   canChooseWish?: boolean;
 };
 
@@ -25,49 +28,43 @@ export function SajuResultView({
   demoId,
   name,
   result,
+  concernCategory,
   canChooseWish = true,
 }: SajuResultViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const idPrefix = useId();
-  const chapterId = (key: string) => `${idPrefix}-${key}`;
+  const firstChapterId = useId();
   const wishHref = demoId
     ? (`/towers/new?reading=${encodeURIComponent(demoId)}` as const)
     : '/towers/new';
   const { calculation, cards } = result;
-  const { count, index } = useActiveSection(containerRef);
+  // 첫 화면(index 0) 다음부터 장마다 두 페이지, 마지막은 소원 빌기 페이지다.
+  const { count, index, hideBar } = useActiveSection(containerRef);
 
   return (
     <div ref={containerRef} className="flex flex-col">
-      <div data-section className="pb-36">
-        <Hero
-          name={name}
-          gem={result.gem}
-          calculation={calculation}
-          firstChapterId={chapterId('past')}
-        />
-      </div>
-      <PastYearChapter id={chapterId('past')} flow={calculation.pastYear} card={cards?.pastYear} />
-      {cards && <BasicChapter id={chapterId('nature')} card={cards.basic} />}
-      <TargetYearChapter
-        id={chapterId('next-year')}
-        flow={calculation.targetYear}
-        card={cards?.targetYear}
+      <Hero
+        name={name}
+        gem={result.gem}
+        calculation={calculation}
+        concernCategory={concernCategory}
+        firstChapterId={firstChapterId}
       />
+      <PastYearChapter id={firstChapterId} flow={calculation.pastYear} card={cards?.pastYear} />
+      {cards && <BasicChapter card={cards.basic} name={name} />}
+      <TargetYearChapter flow={calculation.targetYear} card={cards?.targetYear} />
       {cards && (
         <ConcernChapter
-          id={chapterId('topic')}
+          label={concernCategory ? CONCERN_LABEL[concernCategory] : '고민 분야'}
           card={cards.concern}
           quarterScores={calculation.targetYear.quarterScores}
         />
       )}
-      <LackingElementChapter
-        id={chapterId('lacking')}
-        calculation={calculation}
-        card={cards?.lackingElement}
-      />
+      <LackingElementChapter name={name} calculation={calculation} card={cards?.lackingElement} />
       {canChooseWish && <WishInvitation href={wishHref} />}
-      <SectionDots count={count} index={index} />
-      {canChooseWish && <FloatingWishBar name={name} href={wishHref} visible={index > 0} />}
+      {/* 점은 첫 화면을 빼고 센다. */}
+      <SectionDots count={count - 1} index={index - 1} />
+      {/* Ch1~Ch4 에서만 보인다. (첫 화면, Ch5, 마지막 페이지는 data-section="hide-bar") */}
+      {canChooseWish && <FloatingWishBar name={name} href={wishHref} visible={!hideBar} />}
     </div>
   );
 }

@@ -92,16 +92,18 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
   });
 
-  test('앵커로 첫 장에 가고 마지막 장에서는 버튼을 눌러 돌탑으로 간다', async ({ page }) => {
+  test('앵커로 첫 장에 가고, 마지막 장에 머물면 3초 뒤 돌탑으로 간다', async ({ page }) => {
     await page.goto('/saju/reading-1');
     await page.getByRole('link', { name: '내려서 하나씩 확인해 보세요' }).click();
-    await expect(page.locator('[data-section-dot="1"]')).toHaveAttribute('data-active');
+    await expect(page.locator('[data-section-dot="0"]')).toHaveAttribute('data-active');
 
     const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
     await invitation.scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-section-dot="6"]')).toHaveAttribute('data-active');
-    await expect(page).toHaveURL(/\/saju\/reading-1(?:#.*)?$/);
-    await invitation.getByRole('link', { name: '소원 빌러 가기' }).click();
+    await expect(page.locator('[data-section-dot="10"]')).toHaveAttribute('data-active');
+    await expect(page.getByTestId('floating-wish-bar')).toHaveAttribute('inert');
+    await expect(
+      page.getByRole('status').filter({ hasText: '3초 뒤에 소원을 빌러가요' }),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
   });
 
@@ -111,5 +113,17 @@ test.describe('사주 분석 → 결과', () => {
       '돌을 읽는 중에 오류가 났어요.',
     );
     await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
+  });
+
+  test('분석에 실패한 예시 결과는 [다시 시도]로 다시 조회한다', async ({ page }) => {
+    await page.goto('/saju/reading-failed');
+    await expect(page.getByRole('alert').filter({ hasText: '잠시 문제가 생겼어요' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '결과 닫기' })).toBeVisible();
+    const refetched = page.waitForRequest(
+      (req) => new URL(req.url()).pathname === '/saju/analyses/reading-failed',
+    );
+    await page.getByRole('button', { name: '다시 시도' }).click();
+    await refetched;
+    await expect(page).toHaveURL(/\/saju\/reading-failed$/);
   });
 });
