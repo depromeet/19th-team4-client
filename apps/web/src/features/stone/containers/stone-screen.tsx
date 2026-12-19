@@ -12,7 +12,7 @@ import {
 } from 'motion/react';
 import { onlineManager } from '@tanstack/react-query';
 import type { DailyMissionResponseElement, HomeResponse } from '@moun/api/server';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react';
 
 import { MissionCard } from '@/features/stone/components/mission-card';
 import { MissionError } from '@/features/stone/components/mission-error';
@@ -35,7 +35,11 @@ type Screen = 'stacking' | 'tower';
 
 type StoneScreenProps = {
   page?: 'home' | 'stacking';
-  onMissionRequested?: (id: number | null) => void;
+  onOpenMission?: () => void;
+  onCompleteMission?: () => void;
+  missionPending?: boolean;
+  leavingForLift?: boolean;
+  missionError?: string;
   onStacked?: () => void;
   previewCompletedInitially?: boolean;
   animateHeightInitially?: boolean;
@@ -58,7 +62,11 @@ type StoneScreenProps = {
 
 export function StoneScreen({
   page = 'home',
-  onMissionRequested,
+  onOpenMission,
+  onCompleteMission,
+  missionPending,
+  leavingForLift = false,
+  missionError,
   onStacked,
   previewCompletedInitially = false,
   animateHeightInitially = false,
@@ -87,7 +95,7 @@ export function StoneScreen({
   const [previewCompleted, setPreviewCompleted] = useState(previewCompletedInitially);
   const [stackError, setStackError] = useState(false);
   const completedToday = home
-    ? home.dailyMission.status === 'COMPLETED'
+    ? home.dailyMission.status === 'COMPLETED' && !leavingForLift
     : previewCompleted || previewCompletedInitially;
   const displayedStones = home
     ? home.stackedStones.map((stone) => (stone.type === 'FOUNDATION' ? '주춧돌' : '미션돌'))
@@ -121,11 +129,6 @@ export function StoneScreen({
   const { screenRef, selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
   const recordOpen = Boolean(selected);
   const recordId = selected && `stone-record-${selected.id}`;
-
-  function startMissionStacking() {
-    if (onMissionRequested) onMissionRequested(home?.dailyMission.id ?? null);
-    else setScreen('stacking');
-  }
 
   async function addStone() {
     // 안착하는 사이 연결이 끊겼으면 쌓지 않는다. (돌은 컨트롤에서 원위치로 돌아간다)
@@ -176,6 +179,7 @@ export function StoneScreen({
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [screen, displayedStones.length]);
   const cardState = homeState ?? missionState;
+  const hideCard = recordOpen || leavingForLift;
 
   return (
     <LazyMotion features={domMax}>
@@ -208,12 +212,12 @@ export function StoneScreen({
           />
           {screen === 'tower' && (
             <m.div
-              inert={recordOpen}
+              inert={hideCard}
               className="-mx-1 mt-2.5"
               initial={animateHeightInitially && !reducedMotion ? { opacity: 0, y: 8 } : false}
-              animate={{ opacity: recordOpen ? 0 : 1, y: 0 }}
+              animate={{ opacity: hideCard ? 0 : 1, y: 0 }}
               transition={
-                animateHeightInitially && !newStoneLanded && !recordOpen
+                animateHeightInitially && !newStoneLanded && !hideCard
                   ? { duration: 0.4, delay: 0.15, ease: 'easeOut' }
                   : { duration: reducedMotion ? 0 : 0.2, ease: [0.25, 0.1, 0.25, 1] }
               }
@@ -227,7 +231,9 @@ export function StoneScreen({
                   completed={completedToday}
                   title={home?.dailyMission.name}
                   element={missionElement}
-                  onComplete={startMissionStacking}
+                  onOpen={onOpenMission}
+                  onComplete={home ? onCompleteMission : () => setScreen('stacking')}
+                  pending={missionPending || leavingForLift}
                 />
               )}
             </m.div>
@@ -261,79 +267,96 @@ export function StoneScreen({
                   <m.span>{roundedHeight}</m.span>cm
                 </p>
               )}
-              <m.div
-                ref={towerRef}
-                data-open={recordOpen}
-                className={cn(styles.tower, 'relative flex shrink-0 flex-col-reverse items-center')}
-                initial={
-                  screen === 'tower' && animateHeightInitially && !reducedMotion
-                    ? { y: -24 }
-                    : false
+              <ViewTransition
+                name={
+                  !reducedMotion && (leavingForLift || page === 'stacking')
+                    ? 'mission-tower'
+                    : 'auto'
                 }
-                animate={{ y: 0 }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                share="auto"
+                default="none"
               >
-                {displayedStones.length > 0 && <div aria-hidden className={styles.shadow} />}
-                {displayedStones.map((_, index) => {
-                  const stone = stackedStones?.[index];
-                  const active = stone !== undefined && selected?.id === stone.id;
-                  return (
-                    <div
-                      key={stone?.id ?? index}
-                      className={styles.slot}
-                      // 첫 돌은 주춧돌이고 나머지는 미션돌이다.
-                      data-mission={index > 0}
-                      style={{
-                        marginBottom:
-                          index === 0 ? 0 : -STONE_OVERLAP[index === 1 ? 'FOUNDATION' : 'MISSION'],
-                      }}
-                      data-selected={active}
-                    >
-                      <m.div
-                        data-stone-graphic
-                        initial={
-                          screen === 'tower' &&
-                          animateHeightInitially &&
-                          !reducedMotion &&
-                          index === displayedStones.length - 1
-                            ? { opacity: 0, y: -12 }
-                            : false
-                        }
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ y: { duration: 0.6 }, opacity: { duration: 0.2 } }}
-                        onAnimationComplete={() => {
-                          if (
+                <m.div
+                  ref={towerRef}
+                  data-open={recordOpen}
+                  className={cn(
+                    styles.tower,
+                    'relative flex shrink-0 flex-col-reverse items-center',
+                  )}
+                  initial={
+                    screen === 'tower' && animateHeightInitially && !reducedMotion
+                      ? { y: -24 }
+                      : false
+                  }
+                  animate={{ y: 0 }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                >
+                  {displayedStones.length > 0 && <div aria-hidden className={styles.shadow} />}
+                  {displayedStones.map((_, index) => {
+                    const stone = stackedStones?.[index];
+                    const active = stone !== undefined && selected?.id === stone.id;
+                    return (
+                      <div
+                        key={stone?.id ?? index}
+                        className={styles.slot}
+                        // 첫 돌은 주춧돌이고 나머지는 미션돌이다.
+                        data-mission={index > 0}
+                        style={{
+                          marginBottom:
+                            index === 0
+                              ? 0
+                              : -STONE_OVERLAP[index === 1 ? 'FOUNDATION' : 'MISSION'],
+                        }}
+                        data-selected={active}
+                      >
+                        <m.div
+                          data-stone-graphic
+                          initial={
                             screen === 'tower' &&
                             animateHeightInitially &&
+                            !reducedMotion &&
                             index === displayedStones.length - 1
-                          )
-                            setNewStoneLanded(true);
-                        }}
-                        className={cn(styles.stone, 'relative')}
-                      >
-                        <div role="img" aria-label={`${index + 1}번째 돌`}>
-                          <TowerStone
-                            foundation={
-                              home ? home.stackedStones[index]?.type === 'FOUNDATION' : index === 0
-                            }
-                          />
-                        </div>
-                        {stone?.type === 'MISSION' && stone.status === 'STACKED' && (
-                          <button
-                            type="button"
-                            aria-label={`${index + 1}번째 돌 기록`}
-                            aria-expanded={active}
-                            aria-controls={active ? recordId : undefined}
-                            disabled={recordOpen && !active}
-                            className="absolute inset-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-line-focus"
-                            onClick={() => select(active ? null : stone.id)}
-                          />
-                        )}
-                      </m.div>
-                    </div>
-                  );
-                })}
-              </m.div>
+                              ? { opacity: 0, y: -12 }
+                              : false
+                          }
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ y: { duration: 0.6 }, opacity: { duration: 0.2 } }}
+                          onAnimationComplete={() => {
+                            if (
+                              screen === 'tower' &&
+                              animateHeightInitially &&
+                              index === displayedStones.length - 1
+                            )
+                              setNewStoneLanded(true);
+                          }}
+                          className={cn(styles.stone, 'relative')}
+                        >
+                          <div role="img" aria-label={`${index + 1}번째 돌`}>
+                            <TowerStone
+                              foundation={
+                                home
+                                  ? home.stackedStones[index]?.type === 'FOUNDATION'
+                                  : index === 0
+                              }
+                            />
+                          </div>
+                          {stone?.type === 'MISSION' && stone.status === 'STACKED' && (
+                            <button
+                              type="button"
+                              aria-label={`${index + 1}번째 돌 기록`}
+                              aria-expanded={active}
+                              aria-controls={active ? recordId : undefined}
+                              disabled={recordOpen && !active}
+                              className="absolute inset-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-line-focus"
+                              onClick={() => select(active ? null : stone.id)}
+                            />
+                          )}
+                        </m.div>
+                      </div>
+                    );
+                  })}
+                </m.div>
+              </ViewTransition>
             </div>
           </div>
         </div>
@@ -351,7 +374,7 @@ export function StoneScreen({
             onStack={addStone}
           />
         )}
-        {!online && (
+        {(!online || missionError) && (
           <div
             className={cn(
               'absolute inset-x-0 z-30',
@@ -360,7 +383,11 @@ export function StoneScreen({
                 : 'bottom-[calc(134px-env(safe-area-inset-bottom))]',
             )}
           >
-            <Toast variant="offline">인터넷 연결을 확인해주세요</Toast>
+            {online ? (
+              <Toast variant="error">{missionError}</Toast>
+            ) : (
+              <Toast variant="offline">인터넷 연결을 확인해주세요</Toast>
+            )}
           </div>
         )}
         {screen === 'tower' && scrollable && (
