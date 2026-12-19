@@ -15,7 +15,7 @@ export function NameField({ value, onChange }: NameFieldProps) {
   const invalid = hasInvalidNameCharacter(value);
 
   return (
-    <Field label="이름" htmlFor={id} className="group">
+    <Field label="이름" htmlFor={id}>
       <TextField
         id={id}
         value={value}
@@ -23,20 +23,19 @@ export function NameField({ value, onChange }: NameFieldProps) {
         onClear={() => onChange('')}
         clearLabel="이름 지우기"
         maxLength={NAME_MAX_LENGTH}
-        placeholder="김돌탑"
+        placeholder="김모운"
         autoComplete="name"
         enterKeyHint="next"
         aria-invalid={invalid}
         aria-describedby={id + '-help'}
       />
-      <div className={invalid ? undefined : 'hidden group-focus-within:block'}>
-        <FieldHelper
-          id={id + '-help'}
-          invalid={invalid}
-          helper={invalid ? FIELD_MESSAGES.nameInvalid : FIELD_MESSAGES.nameHelper}
-          counter={`${value.length}/${NAME_MAX_LENGTH}`}
-        />
-      </div>
+      {/* Figma 02~04: 안내 문구와 글자 수는 입력 중이 아니어도 늘 보인다. */}
+      <FieldHelper
+        id={id + '-help'}
+        invalid={invalid}
+        helper={invalid ? FIELD_MESSAGES.nameInvalid : FIELD_MESSAGES.nameHelper}
+        counter={`${value.length}/${NAME_MAX_LENGTH}`}
+      />
     </Field>
   );
 }

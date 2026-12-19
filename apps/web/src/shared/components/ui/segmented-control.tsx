@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string>({
         'group items-center',
         isSegment
           ? 'relative isolate grid w-fit shrink-0 auto-cols-fr grid-flow-col gap-(--segment-gap) [--segment-gap:calc(var(--spacing)*2)]'
-          : 'flex gap-2.5',
+          : 'flex gap-3',
         className,
       )}
       {...props}

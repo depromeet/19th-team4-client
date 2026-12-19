@@ -2,7 +2,7 @@
 
 import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
@@ -36,14 +36,11 @@ import {
 
 const STEP_COPY: Record<OnboardingStep, { title: string; description?: string }> = {
   name: { title: '이름을 알려주세요' },
-  'birth-date': { title: '언제 태어났어요?' },
-  'birth-time': {
-    title: '몇 시에 태어났어요?',
-    description: '태어난 시간까지 알면 돌이 더 선명해져요',
-  },
+  'birth-date': { title: '생년월일을 알려주세요' },
+  'birth-time': { title: '태어난 시간을 알려주세요' },
   concern: {
-    title: '요즘 가장 마음 쓰이는 건\n어떤 쪽이에요?',
-    description: '고른 쪽을 중심으로 사주를 풀어드릴게요',
+    title: '요즘 가장 마음에 걸리는 일은\n무엇인가요?',
+    description: '고민에 맞춰 지금 나에게 필요한 기운을 알아봐요',
   },
 };
 
@@ -69,6 +66,8 @@ export function OnboardingFlow() {
   const searchParams = useSearchParams();
   const { form, updateForm } = useOnboardingForm();
   const { toast, showToast } = useToast();
+  // 시간 모름을 풀면 되살릴 값. 화면 상태라 새로고침하면 남지 않는다
+  const [typedBirthTime, setTypedBirthTime] = useState(form.birthTime ?? '');
 
   const hasAgreed = hasAgreedRequiredTerms(form.agreements);
   const requestedStep = parseOnboardingStep(searchParams.get('step'));
@@ -143,8 +142,13 @@ export function OnboardingFlow() {
           <TimeField
             value={form.birthTime ?? ''}
             unknown={form.birthTime === null}
-            onChange={(birthTime) => updateForm({ birthTime })}
-            onUnknownChange={(unknown) => updateForm({ birthTime: unknown ? null : '' })}
+            onChange={(birthTime) => {
+              setTypedBirthTime(birthTime);
+              updateForm({ birthTime });
+            }}
+            onUnknownChange={(unknown) =>
+              updateForm({ birthTime: unknown ? null : typedBirthTime })
+            }
             error={
               getBirthTimeStatus(form.birthTime ?? '') === 'out-of-range'
                 ? FIELD_MESSAGES.birthTimeOutOfRange
@@ -164,7 +168,8 @@ export function OnboardingFlow() {
         className="absolute top-1.5 -left-1 z-10"
       />
 
-      <GemIllustration />
+      {/* 셸 좌우 패딩을 벗어나 화면 끝까지 */}
+      <GemIllustration className="-mx-6" />
 
       <div className="relative">
         <div className="flex flex-col gap-2">

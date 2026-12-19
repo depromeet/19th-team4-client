@@ -44,9 +44,9 @@ describe('TermsAgreement', () => {
     vi.restoreAllMocks();
   });
 
-  it('필수 약관에 모두 동의해야 동의하기 버튼이 활성화되고, 저장 후 다음 화면으로 간다', async () => {
+  it('필수 약관에 모두 동의해야 다음 버튼이 활성화되고, 저장 후 다음 화면으로 간다', async () => {
     renderTerms();
-    const agreeButton = screen.getByRole('button', { name: '동의하기' });
+    const agreeButton = screen.getByRole('button', { name: '다음' });
     expect(agreeButton).toBeDisabled();
 
     fireEvent.click(screen.getByLabelText('(필수) 개인정보 수집·이용에 동의합니다.'));
@@ -88,7 +88,7 @@ describe('TermsAgreement', () => {
 
     agreeAll();
     expect(getCheckedStates().some(Boolean)).toBe(false);
-    expect(screen.getByRole('button', { name: '동의하기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
   });
 
   it('저장에 실패하면 Toast 를 띄우고 체크 상태를 유지한다', async () => {
@@ -96,7 +96,7 @@ describe('TermsAgreement', () => {
     renderTerms();
     agreeAll();
 
-    fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
+    fireEvent.click(screen.getByRole('button', { name: '다음' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(TOAST_MESSAGES.agreementSaveFailed);
     expect(push).not.toHaveBeenCalled();
@@ -108,7 +108,7 @@ describe('TermsAgreement', () => {
     renderTerms();
     agreeAll();
 
-    fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
+    fireEvent.click(screen.getByRole('button', { name: '다음' }));
 
     expect(screen.getByRole('status')).toHaveTextContent(TOAST_MESSAGES.offline);
     expect(saveAgreements).not.toHaveBeenCalled();
