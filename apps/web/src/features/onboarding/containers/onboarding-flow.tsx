@@ -24,7 +24,7 @@ import {
   TOAST_MESSAGES,
   type OnboardingStep,
 } from '@/features/onboarding/constants';
-import { useToast } from '@/features/onboarding/hooks/use-toast';
+import { useToast } from '@/shared/hooks/use-toast';
 import { getBirthTimeStatus } from '@/features/onboarding/utils/birth-time';
 import { toFlowProfile } from '@/features/onboarding/utils/flow-profile';
 import {
@@ -108,7 +108,7 @@ export function OnboardingFlow() {
 
     const profile = toFlowProfile(form);
     if (!profile || !form.concernCategory) {
-      showToast(TOAST_MESSAGES.analysisRequestFailed);
+      showToast(TOAST_MESSAGES.analysisRequestFailed, 'error');
       return;
     }
 

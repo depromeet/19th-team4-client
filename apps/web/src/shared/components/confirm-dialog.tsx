@@ -61,6 +61,7 @@ export function ConfirmDialog({
             <button
               type="button"
               disabled={pending}
+              aria-busy={pending || undefined}
               onClick={onConfirm}
               className={cn(
                 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
@@ -68,7 +69,7 @@ export function ConfirmDialog({
                 destructive ? 'bg-status-negative' : 'bg-button-normal',
               )}
             >
-              {pending ? '처리하는 중…' : confirmLabel}
+              {confirmLabel}
             </button>
           </div>
         </AlertDialog.Popup>

@@ -14,7 +14,7 @@ export function MenuGroup({ title, children }: { title: string; children: ReactN
   const titleId = useId();
   return (
     <section aria-labelledby={titleId}>
-      <h2 id={titleId} className={`mb-1.5 font-medium ${CAPTION_CLASS}`}>
+      <h2 id={titleId} className={`mb-1.5 ${CAPTION_CLASS}`}>
         {title}
       </h2>
       <ul role="list">{children}</ul>
@@ -62,7 +62,7 @@ export function SwitchRow({
         <span id={`${id}-label`} className={LABEL_CLASS}>
           {label}
         </span>
-        <span id={`${id}-description`} className={CAPTION_CLASS}>
+        <span id={`${id}-description`} className={`font-normal ${CAPTION_CLASS}`}>
           {description}
         </span>
       </div>

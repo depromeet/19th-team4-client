@@ -14,13 +14,10 @@ import { ProfileContainer } from './profile-container';
 export function MyPageScreen() {
   return (
     <main className="flex flex-1 flex-col">
-      <div className="relative">
-        <ScreenHeader left={<BackButton fallback="/home" />} />
-        <h1 className="pointer-events-none absolute inset-0 flex items-center justify-center text-title-md font-bold">
-          마이
-        </h1>
-      </div>
-      <div className="flex flex-col gap-8 pt-4 pb-6">
+      {/* Figma 25 Top Bar 에는 제목이 없다. 제목은 스크린리더에만 둔다. */}
+      <h1 className="sr-only">마이페이지</h1>
+      <ScreenHeader left={<BackButton fallback="/home" />} />
+      <div className="flex flex-col gap-8 pt-6.5 pb-6">
         <ClientBoundary
           fallback={
             <div aria-busy aria-label="내 정보를 불러오는 중" className="flex flex-col gap-8">

@@ -83,3 +83,14 @@ it('지난 미션 주소로 들어오면 오류 대신 오늘의 미션으로 �
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/missions/6'));
   expect(screen.queryByText('미션을 찾을 수 없어요.')).not.toBeInTheDocument();
 });
+
+it('다시 뽑기를 다 쓴 뒤 누르면 확인 대신 Toast 로 알린다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ status: 200, data: { ...mission, remainingRedraws: 0 } })),
+  );
+  await renderMission('5', newClient());
+  fireEvent.click(await screen.findByRole('button', { name: '미션 다시 뽑기' }));
+  expect(screen.getByRole('status')).toHaveTextContent('다시 뽑기는 내일 오전 9시에 다시 생겨요');
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});

@@ -12,8 +12,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useRef } from 'react';
 
-import { errorMessage } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
+import { Toast } from '@/shared/components/ui/toast';
+import { useToast } from '@/shared/hooks/use-toast';
 
 import { RecordForm } from '../components/record-form';
 import { missionPath, requireMission } from '../utils/mission';
@@ -27,6 +28,7 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
 
   // isPending 은 다시 그린 뒤에 반영되므로, 연속 클릭은 ref 로 바로 막는다.
   const submitting = useRef(false);
+  const { toast, showToast } = useToast();
   const completeMission = useCompleteMission({
     mutation: {
       onSuccess: async (response) => {
@@ -47,6 +49,7 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
       },
       onError: (error) => {
         submitting.current = false;
+        showToast('미션 완료를 저장하지 못했어요. 다시 시도해주세요', 'error');
         if (error instanceof ApiError && error.code === 'MISSION_NOT_TODAY') {
           void queryClient.invalidateQueries({ queryKey });
         }
@@ -83,7 +86,9 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
     <RecordForm
       pending={completing}
       savingRecord={completing && !!completeMission.variables?.data?.record}
-      error={completeMission.error ? errorMessage(completeMission.error) : null}
+      toast={
+        completeMission.isError && toast && <Toast variant={toast.variant}>{toast.message}</Toast>
+      }
       onSubmit={(data) => {
         if (submitting.current) return;
         submitting.current = true;
