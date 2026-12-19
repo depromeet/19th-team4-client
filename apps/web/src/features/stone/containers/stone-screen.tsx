@@ -2,6 +2,7 @@
 
 import {
   animate,
+  AnimatePresence,
   domMax,
   LazyMotion,
   m,
@@ -18,8 +19,13 @@ import { MissionSkeleton } from '@/features/stone/components/mission-skeleton';
 import { TowerHaze } from '@/features/stone/components/tower-haze';
 import { StoneStackingControls } from '@/features/stone/components/stone-stacking-controls';
 import { TowerHeader } from '@/features/stone/components/tower-header';
+import { TowerStone } from '@/features/stone/components/tower-stone';
+import { StoneRecordContainer } from '@/features/stone/containers/stone-record-container';
+import { useStoneSelection } from '@/features/stone/hooks/use-stone-selection';
+import { STONE_OVERLAP } from '@/features/stone/utils/landing';
 import { FloatingButton } from '@/shared/components/ui/floating-button';
-import { Stone } from '@/shared/components/ui/stone';
+
+import styles from './stone-screen.module.css';
 
 type Screen = 'stacking' | 'tower';
 
@@ -88,6 +94,11 @@ export function StoneScreen({
   const settling = useRef(false);
   const towerRef = useRef<HTMLDivElement>(null);
 
+  const stackedStones = page === 'home' ? home?.stackedStones : undefined;
+  const { screenRef, selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
+  const recordOpen = Boolean(selected);
+  const recordId = selected && `stone-record-${selected.id}`;
+
   function startMissionStacking() {
     if (onMissionRequested) onMissionRequested(home?.dailyMission.id ?? null);
     else setScreen('stacking');
@@ -143,10 +154,15 @@ export function StoneScreen({
 
   return (
     <LazyMotion features={domMax}>
-      <main className="text-cream relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col">
+      <main
+        ref={screenRef}
+        className={`${styles.screen} text-cream relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col`}
+      >
+        {screen === 'tower' && <div aria-hidden className={styles.background} />}
         <TowerHaze mode={screen} />
         <div
-          className={`relative z-20 shrink-0 transition-opacity duration-300 ${isScrolled ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+          inert={isScrolled}
+          className={`relative z-50 shrink-0 transition-opacity duration-300 ${isScrolled ? 'opacity-0' : 'opacity-100'} ${recordOpen ? 'pointer-events-none' : ''}`}
         >
           <TowerHeader
             home={home}
@@ -154,13 +170,19 @@ export function StoneScreen({
             homeState={homeState}
             fortune={fortune}
             fortunePending={fortunePending}
+            recordOpen={recordOpen}
           />
           {screen === 'tower' && (
             <m.div
+              inert={recordOpen}
               className="-mx-1 mt-1.5"
               initial={animateHeightInitially && !reducedMotion ? { opacity: 0, y: 8 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
+              animate={{ opacity: recordOpen ? 0 : 1, y: 0 }}
+              transition={
+                animateHeightInitially && !newStoneLanded && !recordOpen
+                  ? { duration: 0.4, delay: 0.15, ease: 'easeOut' }
+                  : { duration: reducedMotion ? 0 : 0.2, ease: [0.25, 0.1, 0.25, 1] }
+              }
             >
               {homeState === 'pending' ? (
                 <MissionSkeleton />
@@ -180,39 +202,41 @@ export function StoneScreen({
         <div
           className={
             screen === 'tower'
-              ? 'relative mx-auto mt-[65px] min-h-0 w-full max-w-[320px] flex-1'
+              ? 'relative mx-auto min-h-0 w-full max-w-[320px] flex-1'
               : 'relative mx-auto mt-24 min-h-0 w-full max-w-[320px] flex-1'
           }
         >
           <div
             ref={scrollRef}
+            style={recordOpen ? { overflowY: 'hidden' } : undefined}
             className={
               screen === 'tower'
-                ? 'absolute -top-[293px] right-0 bottom-0 left-0 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
+                ? 'absolute -top-[228px] right-0 bottom-0 left-0 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
                 : 'h-full [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden'
             }
             onScroll={(event) => setIsScrolled(event.currentTarget.scrollTop > 0)}
             aria-label="돌탑"
-            tabIndex={0}
+            tabIndex={recordOpen ? -1 : 0}
           >
             <div
               className={
                 screen === 'tower'
-                  ? 'flex min-h-full flex-col items-center justify-end pt-[341px] pb-[154px]'
-                  : 'flex min-h-full flex-col items-center justify-end pt-12 pb-[178px]'
+                  ? `${styles.towerContent} flex min-h-full flex-col items-center justify-end`
+                  : 'flex min-h-full flex-col items-center justify-end pt-12 pb-[calc(178px-env(safe-area-inset-bottom))]'
               }
             >
               {screen === 'tower' && (
                 <p
-                  className={`text-cream/50 text-body-sm ${animateHeightInitially && !reducedMotion ? 'mb-[32px]' : 'mb-5'}`}
-                  style={{ visibility: !homeState ? 'visible' : 'hidden' }}
+                  className={`text-cream/50 text-body-sm [@media(max-height:640px)]:mb-2 ${animateHeightInitially && !reducedMotion ? 'mb-[32px]' : 'mb-5'}`}
+                  style={{ visibility: !homeState && !recordOpen ? 'visible' : 'hidden' }}
                 >
                   <m.span>{roundedHeight}</m.span>cm
                 </p>
               )}
               <m.div
                 ref={towerRef}
-                className="flex flex-col-reverse items-center"
+                data-open={recordOpen}
+                className={`${styles.tower} relative flex shrink-0 flex-col-reverse items-center`}
                 initial={
                   screen === 'tower' && animateHeightInitially && !reducedMotion
                     ? { y: -24 }
@@ -221,40 +245,67 @@ export function StoneScreen({
                 animate={{ y: 0 }}
                 transition={{ duration: 0.6, ease: 'easeOut' }}
               >
-                {displayedStones.map((_, index) => (
-                  <m.div
-                    key={index}
-                    data-stone-graphic
-                    role="img"
-                    aria-label={`${index + 1}번째 돌`}
-                    initial={
-                      screen === 'tower' &&
-                      animateHeightInitially &&
-                      !reducedMotion &&
-                      index === displayedStones.length - 1
-                        ? { opacity: 0, y: -12 }
-                        : false
-                    }
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ y: { duration: 0.6 }, opacity: { duration: 0.2 } }}
-                    onAnimationComplete={() => {
-                      if (
-                        screen === 'tower' &&
-                        animateHeightInitially &&
-                        index === displayedStones.length - 1
-                      )
-                        setNewStoneLanded(true);
-                    }}
-                    className="relative -mt-3 block w-[124px] drop-shadow-[0_0_20px_rgba(87,216,255,0.55)]"
-                  >
-                    <Stone variant={index === 0 ? 'foundation' : 'mission'} />
-                  </m.div>
-                ))}
+                {stackedStones?.length ? <div aria-hidden className={styles.shadow} /> : null}
+                {displayedStones.map((_, index) => {
+                  const stone = stackedStones?.[index];
+                  const active = stone !== undefined && selected?.id === stone.id;
+                  return (
+                    <div
+                      key={stone?.id ?? index}
+                      className={styles.slot}
+                      data-mission={stone?.type === 'MISSION'}
+                      style={{ marginBottom: index === 0 ? 0 : -STONE_OVERLAP }}
+                      data-selected={active}
+                    >
+                      <m.div
+                        data-stone-graphic
+                        initial={
+                          screen === 'tower' &&
+                          animateHeightInitially &&
+                          !reducedMotion &&
+                          index === displayedStones.length - 1
+                            ? { opacity: 0, y: -12 }
+                            : false
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ y: { duration: 0.6 }, opacity: { duration: 0.2 } }}
+                        onAnimationComplete={() => {
+                          if (
+                            screen === 'tower' &&
+                            animateHeightInitially &&
+                            index === displayedStones.length - 1
+                          )
+                            setNewStoneLanded(true);
+                        }}
+                        className={`${styles.stone} relative`}
+                      >
+                        <div role="img" aria-label={`${index + 1}번째 돌`}>
+                          <TowerStone
+                            foundation={
+                              home ? home.stackedStones[index]?.type === 'FOUNDATION' : index === 0
+                            }
+                          />
+                        </div>
+                        {stone?.type === 'MISSION' && stone.status === 'STACKED' && (
+                          <button
+                            type="button"
+                            aria-label={`${index + 1}번째 돌 기록`}
+                            aria-expanded={active}
+                            aria-controls={active ? recordId : undefined}
+                            disabled={recordOpen && !active}
+                            className="absolute inset-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-line-focus"
+                            onClick={() => select(active ? null : stone.id)}
+                          />
+                        )}
+                      </m.div>
+                    </div>
+                  );
+                })}
               </m.div>
             </div>
           </div>
-          {screen === 'tower' && (
-            <div aria-hidden className="absolute -top-[293px] right-0 left-0 z-10 h-[293px]" />
+          {screen === 'tower' && !isScrolled && (
+            <div aria-hidden className="absolute -top-[228px] right-0 left-0 z-10 h-[228px]" />
           )}
         </div>
         {screen === 'stacking' && (
@@ -270,6 +321,7 @@ export function StoneScreen({
         )}
         {screen === 'tower' && isScrolled && (
           <FloatingButton
+            disabled={recordOpen}
             icon="arrow-up"
             onClick={() =>
               scrollRef.current?.scrollTo({
@@ -282,11 +334,27 @@ export function StoneScreen({
           />
         )}
         <FloatingButton
+          disabled={recordOpen}
           icon="stack"
           aria-label="돌탑 보기"
           onClick={() => setScreen('tower')}
-          className="absolute bottom-8 left-0 z-40 backdrop-blur-[10px]"
+          className="absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] left-0 z-40 backdrop-blur-[10px]"
         />
+        {stackedStones && (
+          <button
+            type="button"
+            aria-label="돌 기록 닫기"
+            aria-hidden={!recordOpen}
+            disabled={!recordOpen}
+            className={`fixed inset-0 z-[45] bg-background-dim motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-[ease] ${recordOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+            onClick={() => select(null)}
+          />
+        )}
+        <AnimatePresence>
+          {selected && recordId && (
+            <StoneRecordContainer key={selected.id} stoneId={selected.id} recordId={recordId} />
+          )}
+        </AnimatePresence>
       </main>
     </LazyMotion>
   );

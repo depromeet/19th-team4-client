@@ -113,6 +113,7 @@ it('Orval은 보호 API만 쿠키 프록시로 보내고 토큰을 직접 전달
     ).toBe(true);
   } finally {
     fetch.mockRestore();
+    vi.unstubAllGlobals();
   }
 });
 
