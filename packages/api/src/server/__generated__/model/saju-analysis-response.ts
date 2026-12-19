@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { SajuAnalysisResponseResultFormat } from './saju-analysis-response-result-format';
 import type { SajuAnalysisResponseStatus } from './saju-analysis-response-status';
 import type { SajuAnalysisResult } from './saju-analysis-result';
 
@@ -11,6 +12,11 @@ export interface SajuAnalysisResponse {
   requestKey: string;
   /** PENDING이면 1~2초 뒤 다시 조회한다. FAILED면 같은 requestKey로 다시 요청한다 */
   status: SajuAnalysisResponseStatus;
+  /**
+   * 결과를 만든 경로(LLM_V1, ENGINE_V2). COMPLETED일 때만 있다. 서버만 내는 칸이고 result의 모양은 같다
+   * @nullable
+   */
+  resultFormat?: SajuAnalysisResponseResultFormat;
   /** COMPLETED일 때만 있다 */
   result?: SajuAnalysisResult | null;
 }

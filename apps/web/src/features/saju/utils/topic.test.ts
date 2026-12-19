@@ -1,4 +1,4 @@
-import { analysisSteps, bestPeriodLabel, concernCategoryFromSlug } from './topic';
+import { analysisSteps, concernCategoryFromSlug } from './topic';
 
 describe('concernCategoryFromSlug', () => {
   it('URL 값을 API 값으로 바꾼다', () => {
@@ -17,13 +17,5 @@ describe('analysisSteps', () => {
       '취업운 먼저 살펴보기',
     ]);
     expect(analysisSteps(null, 2027).at(-1)).toBe('올해 운 먼저 살펴보기');
-  });
-});
-
-describe('bestPeriodLabel', () => {
-  it('분야별 Hero 타일 라벨을 만든다', () => {
-    expect(bestPeriodLabel('CAREER')).toBe('취업운이 열리는 때');
-    expect(bestPeriodLabel('STUDY')).toBe('시험운이 열리는 때');
-    expect(bestPeriodLabel('HEALTH')).toBe('회복이 시작되는 때');
   });
 });

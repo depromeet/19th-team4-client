@@ -5,10 +5,14 @@
  * OpenAPI spec version: v0
  */
 
-export type HomeWishResponseConcernCategory =
-  (typeof HomeWishResponseConcernCategory)[keyof typeof HomeWishResponseConcernCategory];
+/**
+ * @nullable
+ */
+export type SajuProfileResponseConcernCategory =
+  | (typeof SajuProfileResponseConcernCategory)[keyof typeof SajuProfileResponseConcernCategory]
+  | null;
 
-export const HomeWishResponseConcernCategory = {
+export const SajuProfileResponseConcernCategory = {
   LOVE: 'LOVE',
   CAREER: 'CAREER',
   WEALTH: 'WEALTH',

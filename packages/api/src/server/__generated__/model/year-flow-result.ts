@@ -9,7 +9,8 @@ import type { PillarResult } from './pillar-result';
 
 export interface YearFlowResult {
   year: number;
-  flowScore: number;
+  /** @nullable */
+  flowScore?: number | null;
   monthlyScores: number[];
   bestMonth: number;
   lowestMonth: number;

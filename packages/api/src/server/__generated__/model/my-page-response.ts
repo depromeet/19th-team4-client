@@ -4,12 +4,10 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { MyPageAccountResponse } from './my-page-account-response';
 import type { MyPageSajuResponse } from './my-page-saju-response';
 
 export interface MyPageResponse {
   saju?: MyPageSajuResponse | null;
-  account?: MyPageAccountResponse;
   stackedStoneCount: number;
   fulfilledWishCount: number;
   longestStreakDays: number;

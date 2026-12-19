@@ -12,6 +12,7 @@ import { PastYearChapter } from './chapters/past-year-chapter';
 import { ConcernChapter } from './chapters/concern-chapter';
 import { FloatingWishBar } from './floating-wish-bar';
 import { Hero } from './hero';
+import { ResultNotices } from './result-notices';
 import { SectionDots } from './section-dots';
 import { WishInvitation } from './wish-invitation';
 
@@ -46,8 +47,14 @@ export function SajuResultView({
         name={name}
         gem={result.gem}
         calculation={calculation}
-        concernCategory={concernCategory}
+        timing={cards?.concern.timing}
+        notices={result.notices}
         firstChapterId={firstChapterId}
+      />
+      <ResultNotices
+        className="px-5"
+        notices={result.notices}
+        excludeTargets={['hero', 'calculation.fiveElements']}
       />
       <PastYearChapter id={firstChapterId} flow={calculation.pastYear} card={cards?.pastYear} />
       {cards && <BasicChapter card={cards.basic} dayMaster={calculation.dayMaster} name={name} />}
@@ -63,6 +70,7 @@ export function SajuResultView({
         name={name}
         calculation={calculation}
         card={cards?.lackingElement}
+        notices={result.notices}
         canChooseWish={canChooseWish}
       />
       {canChooseWish && <WishInvitation href={wishHref} />}

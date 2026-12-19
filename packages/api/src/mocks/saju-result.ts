@@ -3,7 +3,7 @@ import type { SajuAnalysisResult, YearFlowResult } from '../server/__generated__
 const pillar = { stem: 'IM', branch: 'JA' } as const;
 const flow: YearFlowResult = {
   year: 2026,
-  flowScore: 64,
+  flowScore: null,
   monthlyScores: [75, 70, 60, 65, 55, 48, 53, 43, 33, 13, 28, 38],
   quarterScores: [69, 56, 43, 26],
   bestMonth: 1,
@@ -76,6 +76,7 @@ export const sajuResult: SajuAnalysisResult = {
       ],
       traitsConclusion:
         '그래서 준비는 끝났는데, 보여줄 타이밍을 자꾸 놓쳤던 거예요. 하늘님 탓이 아니라 원래 그런 결이에요.',
+      dayMasterName: '깊고 넓은 바다, 임수',
       dayMasterDescription:
         '작은 개울이 아니라 넓고 깊은 바다예요. 많이 담을 수 있는 대신, 한 번 움직이려면 시간이 걸려요. 쉽게 휩쓸리지 않는 단단함이 여기서 나와요.',
       strengths: ['깊은 집중력', '끝까지 가는 끈기', '믿음직한 태도'],
@@ -126,6 +127,10 @@ export const sajuResult: SajuAnalysisResult = {
         '10월의 충동적인 이직',
         '혼자 다 끌어안고 버티기',
       ],
+      timing: {
+        label: '취업운이 열리는 때',
+        periods: [{ startMonth: 4, endMonth: 6 }],
+      },
     },
     lackingElement: {
       meaning:
@@ -142,6 +147,7 @@ export const sajuResult: SajuAnalysisResult = {
       '3월 전에 서류 합격 3곳 받기',
       '면접에서 준비한 만큼 말하기',
     ],
-    more: ['첫 면접 보러 가기', '포트폴리오 완성하기', '자격증 하나 따기'],
+    more: [],
   },
+  notices: [],
 };

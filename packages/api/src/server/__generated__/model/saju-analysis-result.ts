@@ -7,11 +7,15 @@
 import type { CalculationResult } from './calculation-result';
 import type { GemResult } from './gem-result';
 import type { InterpretationCards } from './interpretation-cards';
+import type { ScreenNotice } from './screen-notice';
 import type { WishSuggestions } from './wish-suggestions';
 
 export interface SajuAnalysisResult {
   calculation: CalculationResult;
+  /** 원석. 정하지 못했으면 null이고 프론트는 고정 제목을 그린다 */
   gem?: GemResult | null;
   cards?: InterpretationCards | null;
   wishSuggestions?: WishSuggestions | null;
+  /** 결과 화면 알림. 보류 까닭, 시각 모름, 없음 알림이 대상 칸과 함께 실린다 */
+  notices: ScreenNotice[];
 }

@@ -49,7 +49,6 @@ it('미션만 받지 못하면 돌탑은 그대로 두고 카드만 오류로 �
       content: '소원',
       startedOn: '2026-12-01',
       dayCount: 3,
-      concernCategory: 'CAREER',
     },
     stackedStones: [
       { id: 1, wishId: 1, type: 'FOUNDATION', status: 'STACKED', element: 'WOOD', stoneDate: '' },

@@ -32,7 +32,7 @@ import type {
   ApiResultMyPageResponse,
   ApiResultOnboardingStatus,
   ApiResultSajuAnalysisResponse,
-  ApiResultSajuProfileView,
+  ApiResultSajuProfileResponse,
   SajuAnalysisRequest,
   SajuClaimRequest,
 } from '../model';
@@ -191,8 +191,8 @@ export const getClaimSajuAnalysisUrl = () => {
 export const claimSajuAnalysis = async (
   sajuClaimRequest: SajuClaimRequest,
   options?: Parameters<typeof serverHttp>[1],
-): Promise<ApiResultSajuProfileView> => {
-  return serverHttp<ApiResultSajuProfileView>(getClaimSajuAnalysisUrl(), {
+): Promise<ApiResultSajuProfileResponse> => {
+  return serverHttp<ApiResultSajuProfileResponse>(getClaimSajuAnalysisUrl(), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),

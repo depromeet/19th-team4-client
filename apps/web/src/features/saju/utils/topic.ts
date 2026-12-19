@@ -38,10 +38,3 @@ export function analysisSteps(
     concernCategory ? `${CONCERN_LABEL[concernCategory]} 먼저 살펴보기` : '올해 운 먼저 살펴보기',
   ];
 }
-
-/** 결과 Hero 세 번째 타일 라벨 (Figma 콘텐츠 수정본 358:1952 등 분야별) */
-export function bestPeriodLabel(concernCategory: SajuAnalysisRequestConcernCategory) {
-  return concernCategory === 'HEALTH'
-    ? '회복이 시작되는 때'
-    : `${CONCERN_LABEL[concernCategory]}이 열리는 때`;
-}
