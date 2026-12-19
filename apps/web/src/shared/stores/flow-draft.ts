@@ -156,7 +156,8 @@ function write(next: FlowDraft) {
 }
 
 export function updateFlowDraft(patch: Partial<FlowDraft>) {
-  write({ ...readFlowDraft(), ...patch });
+  // 다시 읽을 때와 같은 규칙으로 걸러, 로그인 리다이렉트 전후의 값이 같게 한다.
+  write({ ...readFlowDraft(), ...flowDraftSchema.parse(patch) });
 }
 
 export function clearFlowDraft() {

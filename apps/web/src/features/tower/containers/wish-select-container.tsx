@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { updateFlowDraft, useFlowDraft, wishFor } from '@/shared/stores/flow-draft';
+import { wishTextSchema } from '@/shared/utils/wish';
 
 import { MissingReading } from '../components/missing-reading';
 import { ReadingNotCompleted } from '../components/reading-not-completed';
@@ -41,12 +42,18 @@ export function WishSelectContainer({
     return fallback;
   }
 
+  // 소원은 18자까지 저장되므로 더 긴 추천은 고를 수 없게 뺀다.
+  const suggestions = (response.data?.main ?? []).flatMap((content) => {
+    const parsed = wishTextSchema.safeParse(content);
+    return parsed.success ? [parsed.data] : [];
+  });
+
   return (
     <>
       <div className="mt-[30px]">
         <WishOptions
           label={name ? `${name}님 사주로 추천하는 소원` : '사주로 추천하는 소원'}
-          suggestions={[...new Set(response.data?.main)]}
+          suggestions={[...new Set(suggestions)]}
           selectedContent={wish?.source === 'suggestion' ? wish.content : null}
           onSelect={(content) =>
             updateFlowDraft({ wish: { requestKey, content, source: 'suggestion' } })

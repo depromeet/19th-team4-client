@@ -7,7 +7,7 @@ import { FortuneHeader } from '@/features/fortune/components/fortune-header';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 
 type TodayFortuneErrorProps = {
-  error: Error & { digest?: string };
+  error: unknown;
   reset: () => void;
 };
 

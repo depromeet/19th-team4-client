@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-/** 단계 하나를 보여주는 최소 시간. 분석이 빨리 끝나도 단계를 읽을 수 있게 한다. */
-export const STEP_MS = 900;
-/** 분석이 끝난 뒤 남은 단계를 넘기는 시간 */
-export const FINISH_STEP_MS = 350;
+/** 단계 하나를 보여주는 최소 시간 (Figma 06: 단계당 최소 1초). 분석이 빨리 끝나도 단계를 읽을 수 있게 한다. */
+const STEP_MS = 1_000;
 
 /**
  * 분석 단계 진행 상태. 마지막 단계는 분석이 끝날 때까지 진행 중으로 남는다.
@@ -17,12 +15,9 @@ export function useAnalysisProgress(stepCount: number, done: boolean) {
 
   useEffect(() => {
     if (completed >= stepCount || waitingForResult) return;
-    const timer = setTimeout(
-      () => setCompleted((count) => count + 1),
-      done ? FINISH_STEP_MS : STEP_MS,
-    );
+    const timer = setTimeout(() => setCompleted((count) => count + 1), STEP_MS);
     return () => clearTimeout(timer);
-  }, [completed, done, stepCount, waitingForResult]);
+  }, [completed, stepCount, waitingForResult]);
 
   return { completed, finished: completed >= stepCount };
 }
