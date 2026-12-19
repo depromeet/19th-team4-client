@@ -2,7 +2,7 @@
   bottom: var(--record-bottom);
   width: min(100%, max(322px, 100% - 32px));
   max-height: calc(100% - var(--record-bottom) - var(--record-top));
-  padding: 24px 24px 42px;
+  padding-block: 24px 42px;
 }
 
 /* 딤 뒤의 돌이 꼬리에만 선명하게 비치지 않도록 하나의 블러 배경을 잘라 쓴다. */
@@ -29,6 +29,6 @@
 
 @media (max-height: 500px) {
   .record {
-    padding: 12px 16px 30px;
+    padding-block: 12px 30px;
   }
 }
