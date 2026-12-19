@@ -31,13 +31,13 @@ const stone = {
   stoneDate: '2026-12-12',
 };
 
-async function renderRecord(status = 'ASSIGNED') {
+async function renderRecord(status = 'ASSIGNED', id = mission.id) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
       Response.json({
         status: 200,
-        data: url.endsWith('/complete') ? stone : { ...mission, status },
+        data: url.endsWith('/complete') ? stone : { ...mission, status, id },
       }),
     ),
   );
@@ -119,4 +119,32 @@ it('완료 요청이 실패하면 다시 보낼 수 있다', async () => {
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=101'));
+});
+
+it('날짜가 바뀌면 기록을 그대로 두고 다시 눌러도 재전송하지 않는다', async () => {
+  await renderRecord();
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ code: 'MISSION_NOT_TODAY' }, { status: 409 }),
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: '퇴근길 산책' } });
+  const submit = screen.getByRole('button', { name: '기록하고 행운돌 받기' });
+  fireEvent.click(submit);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    '날짜가 바뀌어 기록을 저장할 수 없어요.',
+  );
+  expect(input).toHaveValue('퇴근길 산책');
+  expect(input).not.toHaveAttribute('readonly');
+  fireEvent.click(submit);
+  expect(
+    vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/complete')),
+  ).toHaveLength(1);
+});
+
+it('오늘의 미션이 바뀐 뒤 기록 안하기를 눌러도 새 미션을 완료하지 않는다', async () => {
+  await renderRecord('ASSIGNED', 6);
+  vi.mocked(fetch).mockClear();
+  fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('오늘의 개운법을 확인해 주세요.');
+  expect(fetch).not.toHaveBeenCalled();
 });
