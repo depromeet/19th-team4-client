@@ -120,3 +120,18 @@ it('완료 요청이 실패하면 다시 보낼 수 있다', async () => {
   fireEvent.click(screen.getByRole('button', { name: '기록 안하기' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=101'));
 });
+
+it('날짜가 바뀐 뒤에는 작성한 기록을 남기고 다른 미션으로 제출하지 않는다', async () => {
+  const client = await renderRecord();
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: '퇴근길 산책' } });
+  act(() => {
+    client.setQueryData(['/daily-missions/today'], { data: { ...mission, id: 6 } });
+  });
+  expect(await screen.findByRole('link', { name: '홈으로 돌아가기' })).toHaveAttribute(
+    'href',
+    '/home',
+  );
+  expect(screen.getByRole('textbox')).toHaveValue('퇴근길 산책');
+  expect(screen.queryByRole('button', { name: '기록하고 행운돌 받기' })).toBeNull();
+});
