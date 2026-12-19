@@ -22,7 +22,8 @@
     radial-gradient(610px 320px at 50% 100%, rgb(255 168 159 / 7%), transparent 80%);
 }
 
-.bloom[data-shell-bloom='calm'] {
+.bloom[data-shell-bloom='calm'],
+.bloom[data-shell-bloom='calm-dark'] {
   --bloom-image: url('/images/bloom/calm.svg');
   --bloom-gradient: radial-gradient(580px 320px at 50% 0%, rgb(75 126 188 / 9%), transparent 80%);
 }

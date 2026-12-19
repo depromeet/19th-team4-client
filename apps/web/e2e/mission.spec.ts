@@ -28,11 +28,11 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('다음을 누르면 기록 화면으로 가고, 뒤로 가기는 미션으로, 닫기는 홈으로 간다', async ({
+  test('실천했어요를 누르면 기록 화면으로 가고, 뒤로 가기는 미션으로, 닫기는 홈으로 간다', async ({
     page,
   }) => {
     await page.goto('/missions/1');
-    await page.getByRole('button', { name: '다음' }).click();
+    await page.getByRole('button', { name: '실천했어요' }).click();
     await expect(page).toHaveURL(/\/missions\/1\/record$/);
     await expect(page.getByRole('heading', { name: '오늘의 실천을 남겨볼까요?' })).toBeVisible();
 
@@ -61,7 +61,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
     page,
   }) => {
     await page.goto('/missions/1');
-    await page.getByRole('button', { name: '다음' }).click();
+    await page.getByRole('button', { name: '실천했어요' }).click();
     const submit = page.getByRole('button', { name: '기록하고 행운돌 받기' });
     await expect(submit).toBeDisabled();
 
@@ -114,7 +114,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
       };
     });
     await page.goto('/missions/1');
-    await page.getByRole('button', { name: '다음' }).click();
+    await page.getByRole('button', { name: '실천했어요' }).click();
     const request = recordRequest(page);
     await page.getByRole('button', { name: '기록 안하기' }).click();
     await request;
@@ -287,7 +287,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await page.goto('/home');
   await page.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL(/\/missions\/5$/);
-  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('button', { name: '실천했어요' }).click();
   await page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' }).fill('오늘 실천했어요');
   await page.getByRole('button', { name: '기록하고 행운돌 받기' }).click();
   await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=2$/);
@@ -295,7 +295,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/home\?stacked=1$/);
   await expect(page.getByText('6cm')).toBeVisible();
-  await expect(page.getByText('내일의 개운 법')).toBeVisible();
+  await expect(page.getByText('내일의 개운법')).toBeVisible();
   await page.getByRole('button', { name: '2번째 돌 기록' }).click();
   const detail = page.getByRole('region', { name: '돌 기록' });
   await expect(detail.getByText('책상에 초록 물건 하나 두기')).toBeVisible();
@@ -303,7 +303,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await expect(detail.getByText('26년 1월 1일')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(detail).toBeHidden();
-  await expect(page.getByText('내일의 개운 법')).toBeVisible();
+  await expect(page.getByText('내일의 개운법')).toBeVisible();
   const result = await page.evaluate(() => ({
     calls: JSON.parse(sessionStorage.getItem('test-api-calls') ?? '[]') as string[],
     record: JSON.parse(sessionStorage.getItem('test-record') ?? 'null'),
@@ -384,13 +384,10 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   const y = stone.y + stone.height / 2;
   const targetX = tower.x + tower.width / 2;
   const targetY = tower.y - stone.height / 2 + 12; // 주춧돌 위 겹침 (STONE_OVERLAP.FOUNDATION)
-  const arrow = page.getByTestId('lift-arrow');
   const hint = page.getByText('끌어 올리기', { exact: true });
-  const arrowBefore = await arrow.boundingBox();
   const hintBefore = await hint.boundingBox();
-  expect(arrowBefore).not.toBeNull();
   expect(hintBefore).not.toBeNull();
-  if (!arrowBefore || !hintBefore) return;
+  if (!hintBefore) return;
   await expect(draggable.locator('img')).toHaveAttribute('src', '/images/stone/mission.webp');
   await expect(page.getByText(/\d+cm/)).toHaveCount(0);
   await page.mouse.move(x, y);
@@ -402,9 +399,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
       return moved ? moved.y + moved.height / 2 : 0;
     })
     .toBeLessThan(targetY - 20);
-  const arrowAfter = await arrow.boundingBox();
   const hintAfter = await hint.boundingBox();
-  expect(arrowAfter?.y).toBeCloseTo(arrowBefore.y, 0);
   expect(hintAfter?.y).toBeCloseTo(hintBefore.y, 0);
   await page.mouse.up();
   await expect(page).toHaveURL(/\/home\?stacked=1$/);

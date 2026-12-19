@@ -1,11 +1,9 @@
 import type { Route } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { type ReactNode, useId } from 'react';
 
+import { Icon } from '@/shared/components/ui/icon';
 import { Switch } from '@/shared/components/ui/switch';
-
-import chevronRight from '../assets/chevron-right.svg';
 
 const LABEL_CLASS = 'text-title-sm font-medium';
 const CAPTION_CLASS = 'text-body-sm text-label-alternative';
@@ -34,7 +32,7 @@ export function MenuLinkRow<T extends string>({ label, href, value }: MenuLinkRo
       <Link href={href} className="flex items-center gap-3 py-3.5 active:opacity-70">
         <span className={`min-w-0 flex-1 ${LABEL_CLASS}`}>{label}</span>
         {value && <span className="text-body-md text-label-alternative">{value}</span>}
-        <Image src={chevronRight} alt="" width={24} height={24} />
+        <Icon name="chevron-right" className="shrink-0 text-label-alternative" />
       </Link>
     </li>
   );

@@ -6,7 +6,6 @@ import {
   STONE_OVERLAP,
 } from '@/features/stone/utils/landing';
 import { TowerStone } from '@/features/stone/components/tower-stone';
-import { Icon } from '@/shared/components/ui/icon';
 import { Toast } from '@/shared/components/ui/toast';
 import { cn } from '@/shared/utils/cn';
 
@@ -77,11 +76,6 @@ export function StoneStackingControls({
       >
         끌어 올리기
       </p>
-      <Icon
-        name="arrow-up"
-        data-testid="lift-arrow"
-        className="pointer-events-none absolute bottom-[163px] left-1/2 -translate-x-1/2 text-label-strong/18"
-      />
       <m.button
         type="button"
         aria-label="돌을 끌어 올려 쌓기"

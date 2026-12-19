@@ -76,7 +76,12 @@ function RecordContent({ detail }: { detail: Mission }) {
           </p>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2.5 rounded-12 bg-background-dim px-4 py-[18px] min-[402px]:pr-[39px] [@media(max-height:500px)]:py-2">
+      <div
+        className={cn(
+          styles.mission,
+          'flex shrink-0 items-center gap-2.5 rounded-12 bg-background-dim px-4 py-[18px] min-[402px]:pr-[39px] [@media(max-height:500px)]:py-2',
+        )}
+      >
         <span className="shrink-0 text-label-alternative">개운법</span>
         <span aria-hidden className="h-3.5 w-px shrink-0 bg-label-alternative" />
         <p>{detail.name}</p>

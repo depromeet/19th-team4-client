@@ -71,7 +71,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
   return (
     <>
       {!completed && (
-        <div className="absolute top-0 -right-1 flex h-14 items-center">
+        <div className="absolute top-0 right-0 flex h-14 items-center">
           <IconButton
             icon="reroll"
             aria-label="미션 다시 뽑기"
@@ -91,7 +91,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
 
       <MissionDetail mission={mission} />
 
-      <footer className="sticky bottom-0 -mx-6 mt-auto flex flex-col gap-4 bg-linear-to-t from-common-black from-60% to-transparent px-6 pt-6 pb-2">
+      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-4 bg-linear-to-t from-background-normal from-60% to-transparent px-4 pt-6 pb-2">
         {!completed && (
           <div className="relative text-center text-caption text-label-alternative">
             {redrawNotice(mission.remainingRedraws)}
@@ -107,7 +107,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
           disabled={completed || redraw.isPending}
           onClick={() => router.push(`${missionPath(missionId)}/record`)}
         >
-          {completed ? '오늘의 실천을 마쳤어요' : '다음'}
+          {completed ? '오늘의 실천을 마쳤어요' : '실천했어요'}
         </Button>
       </footer>
 

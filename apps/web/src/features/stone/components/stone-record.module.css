@@ -32,3 +32,10 @@
     padding: 12px 16px 30px;
   }
 }
+
+/* 라이트에서는 dim 이 진회색이 되어 글자가 묻힌다. */
+@media (prefers-color-scheme: light) {
+  :global(:root:not(:has([data-theme='dark']))) .mission {
+    background: var(--color-background-raised);
+  }
+}
