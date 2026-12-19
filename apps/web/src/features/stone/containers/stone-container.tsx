@@ -57,19 +57,24 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const errorCode = homeQuery.error instanceof ApiError ? homeQuery.error.code : undefined;
   const missingWish = errorCode === 'WISH_NOT_FOUND';
   const pendingStone = homeQuery.data?.data?.receivedStones.find(
-    (stone) => stone.type === 'MISSION' && stone.status === 'RECEIVED',
+    (stone) =>
+      stone.type === 'MISSION' &&
+      stone.status === 'RECEIVED' &&
+      (page === 'home' || targetStoneId === null || String(stone.id) === targetStoneId),
   );
   const lift =
-    page === 'home' && pendingStone
-      ? (`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}` as const)
-      : undefined;
+    pendingStone && (`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}` as const);
+  const leavingForLift =
+    page === 'home' &&
+    !!lift &&
+    (searchParams.get('later') !== '1' || completion.data?.data?.id === pendingStone.id);
 
   // 이동이 끝날 때까지 이미 그린 돌탑을 유지한다.
   useEffect(() => {
     if (page !== 'home') return;
     if (missingWish) router.replace('/onboarding');
-    else if (lift) router.replace(lift);
-  }, [page, missingWish, lift, router]);
+    else if (leavingForLift) router.replace(lift);
+  }, [page, missingWish, leavingForLift, lift, router]);
 
   if (homeQuery.isPending) return <StoneScreen page={page} homeState="pending" {...fortune} />;
   // 다시 불러오다 실패해도 받아 둔 돌탑은 그대로 보여준다.
@@ -142,14 +147,22 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   }
 
   const { dailyMission } = homeQuery.data.data;
-  if (
-    page === 'stacking' &&
-    !stackSucceeded &&
-    !homeQuery.data.data.receivedStones.some(
-      (stone) =>
-        stone.type === 'MISSION' && (targetStoneId === null || String(stone.id) === targetStoneId),
-    )
-  ) {
+  if (page === 'stacking' && !stackSucceeded && !pendingStone) {
+    // 기록 직후 캐시에는 아직 새 돌이 없다. 홈 재조회가 끝난 뒤에만 빈 상태를 확정한다.
+    if (homeQuery.isFetching)
+      return <StoneScreen page="stacking" homeState="pending" {...fortune} />;
+    if (homeQuery.isError)
+      return (
+        <StateMessage
+          role="alert"
+          {...STATE_PRESETS.server}
+          action={
+            <StateMessageButton onClick={() => void homeQuery.refetch()}>
+              다시 시도
+            </StateMessageButton>
+          }
+        />
+      );
     return (
       <StateMessage
         title="쌓을 돌이 없어요"
@@ -215,9 +228,10 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       page={page}
       onOpenMission={() => router.push(`/missions/${dailyMission.id}`)}
       missionPending={completion.isPending}
-      leavingForLift={!!lift}
+      leavingForLift={leavingForLift}
       missionError={completion.isError ? toast?.message : undefined}
       onCompleteMission={online && dailyMission.status === 'ASSIGNED' ? completeMission : undefined}
+      onResume={page === 'home' && lift ? () => router.replace(lift) : undefined}
       onStacked={() => router.replace('/home?stacked=1')}
       animateHeightInitially={page === 'home' && previewCompleted}
       targetStoneId={targetStoneId}

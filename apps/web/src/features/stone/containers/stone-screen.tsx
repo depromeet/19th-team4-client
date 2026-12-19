@@ -41,6 +41,7 @@ type StoneScreenProps = {
   leavingForLift?: boolean;
   missionError?: string;
   onStacked?: () => void;
+  onResume?: () => void;
   previewCompletedInitially?: boolean;
   animateHeightInitially?: boolean;
   targetStoneId?: string | null;
@@ -68,6 +69,7 @@ export function StoneScreen({
   leavingForLift = false,
   missionError,
   onStacked,
+  onResume,
   previewCompletedInitially = false,
   animateHeightInitially = false,
   targetStoneId = null,
@@ -407,8 +409,8 @@ export function StoneScreen({
         <FloatingButton
           disabled={recordOpen || Boolean(homeState)}
           icon="stack"
-          aria-label="돌탑 보기"
-          onClick={() => setScreen('tower')}
+          aria-label={onResume ? '받은 돌 쌓기' : '돌탑 보기'}
+          onClick={onResume ?? (() => setScreen('tower'))}
           // Figma 33(360:2647)은 x 26, 31은 x 24다.
           className={cn(
             'absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40',
