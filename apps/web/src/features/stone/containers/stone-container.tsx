@@ -122,20 +122,33 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   }
 
   const pendingStone = homeQuery.data.data.receivedStones.find(
-    (stone) => stone.type === 'MISSION' && stone.status === 'RECEIVED',
+    (stone) =>
+      stone.type === 'MISSION' &&
+      stone.status === 'RECEIVED' &&
+      (page === 'home' || targetStoneId === null || String(stone.id) === targetStoneId),
   );
-  if (page === 'home' && pendingStone) {
-    return <HomeRedirect href={`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}`} />;
+  const lift =
+    pendingStone && (`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}` as const);
+  if (page === 'home' && lift && searchParams.get('later') !== '1') {
+    return <HomeRedirect href={lift} />;
   }
 
-  if (
-    page === 'stacking' &&
-    !stackSucceeded &&
-    !homeQuery.data.data.receivedStones.some(
-      (stone) =>
-        stone.type === 'MISSION' && (targetStoneId === null || String(stone.id) === targetStoneId),
-    )
-  ) {
+  if (page === 'stacking' && !stackSucceeded && !pendingStone) {
+    // 기록 직후 캐시에는 아직 새 돌이 없다. 홈 재조회가 끝난 뒤에만 빈 상태를 확정한다.
+    if (homeQuery.isFetching)
+      return <StoneScreen page="stacking" homeState="pending" {...fortune} />;
+    if (homeQuery.isError)
+      return (
+        <StateMessage
+          role="alert"
+          {...STATE_PRESETS.server}
+          action={
+            <StateMessageButton onClick={() => void homeQuery.refetch()}>
+              다시 시도
+            </StateMessageButton>
+          }
+        />
+      );
     return (
       <StateMessage
         title="쌓을 돌이 없어요"
@@ -183,6 +196,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   return (
     <StoneScreen
       page={page}
+      onResume={page === 'home' && lift ? () => router.replace(lift) : undefined}
       onMissionRequested={(id) => {
         if (id !== null) router.push(`/missions/${id}`);
       }}
