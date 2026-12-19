@@ -2,8 +2,8 @@
 
 import { useDeleteMe, useLogout } from '@moun/api';
 import { useQueryClient } from '@tanstack/react-query';
-import { parseAsStringLiteral, useQueryState } from 'nuqs';
-import { Fragment } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Fragment, useRef } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
@@ -11,7 +11,8 @@ import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 export function AccountActionsContainer() {
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useQueryState('dialog', parseAsStringLiteral(['logout', 'withdraw']));
+  const pushedDialog = useRef(false);
+  const dialog = useSearchParams().get('dialog');
 
   // 전체를 다시 불러와 Activity가 보존한 이전 계정 화면도 버린다.
   const leave = () => {
@@ -22,6 +23,18 @@ export function AccountActionsContainer() {
   const logout = useLogout({ mutation: { onSuccess: leave } });
   const withdraw = useDeleteMe({ mutation: { onSuccess: leave } });
   const busy = logout.isPending || withdraw.isPending;
+
+  function closeDialog() {
+    // 직접 진입했거나 WebKit에서 닫기 이벤트가 중복되면 현재 주소만 정리한다.
+    if (!pushedDialog.current) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('dialog');
+      window.history.replaceState(null, '', url);
+      return;
+    }
+    pushedDialog.current = false;
+    window.history.back();
+  }
 
   const actions = [
     {
@@ -56,7 +69,11 @@ export function AccountActionsContainer() {
             disabled={busy}
             onClick={() => {
               mutation.reset();
-              void setDialog(kind, { history: 'push' });
+              // 바로 취소해도 이전 페이지로 나가지 않도록 주소를 먼저 반영한다.
+              const url = new URL(window.location.href);
+              url.searchParams.set('dialog', kind);
+              window.history.pushState(null, '', url);
+              pushedDialog.current = true;
             }}
           >
             {label}
@@ -64,8 +81,7 @@ export function AccountActionsContainer() {
           <ConfirmDialog
             {...copy}
             open={dialog === kind}
-            // WebKit에서 닫기 이벤트가 두 번 와도 뒤로 가기를 두 번 하지 않는다.
-            onClose={() => void setDialog(null, { history: 'replace' })}
+            onClose={closeDialog}
             destructive={kind === 'withdraw'}
             pending={busy}
             error={mutation.error ? errorMessage(mutation.error) : null}

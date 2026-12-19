@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, useGetTodayMissionSuspense } from '@moun/api/server';
+import { useGetTodayMissionSuspense } from '@moun/api/server';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useRef } from 'react';
@@ -11,14 +11,13 @@ import { useMissionCompletion } from '@/shared/hooks/use-mission-completion';
 import { useToast } from '@/shared/hooks/use-toast';
 
 import { RecordForm } from '../components/record-form';
-import { missionPath } from '../utils/mission';
+import { missionPath, requireMission } from '../utils/mission';
 
 export function RecordContainer({ params }: { params: Promise<{ id: string }> }) {
   const { id: missionId } = use(params);
   const router = useRouter();
   const { data: response } = useGetTodayMissionSuspense();
-  const mission = response.data;
-  if (!mission) throw new ApiError(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+  const mission = requireMission(response.data);
 
   // 같은 렌더 안의 연속 제출도 막는다.
   const submitting = useRef(false);

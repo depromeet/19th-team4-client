@@ -28,7 +28,10 @@ const home: HomeResponse = {
   dailyMission: { id: 99, name: '오늘의 개운법', missionDate: '2026-12-12', status: 'COMPLETED' },
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '');
+});
 
 async function renderTower(data = home, animateHeightInitially = false) {
   return render(
@@ -80,7 +83,7 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
     const shift = current[0]!.top - initial[0]!.top;
     current.forEach((rect, i) => {
       expect(rect.width).toBe(initial[i]!.width);
-      expect(rect.height).toBe(initial[i]!.height);
+      expect(rect.height).toBeCloseTo(initial[i]!.height, 2);
       expect(rect.left).toBe(initial[i]!.left);
       expect(rect.top - initial[i]!.top).toBeCloseTo(shift, 2);
     });

@@ -487,3 +487,20 @@ test('홈에서 완료 요청이 실패하면 이동하지 않고 다시 시도�
   await complete.click();
   await expect(page).toHaveURL(/\/towers\/1\/lift\?stone=101$/);
 });
+
+test('뒤로 가기는 다시 뽑기 확인창과 돌 기록을 먼저 닫는다', async ({ page }) => {
+  await page.goto('/home');
+  await page.getByRole('button', { name: /상세 보기/ }).click();
+  await page.getByRole('button', { name: '미션 다시 뽑기' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/missions\/1$/);
+  await page.goBack();
+  await page.getByRole('button', { name: '2번째 돌 기록' }).click();
+  const record = page.getByRole('region', { name: '돌 기록' });
+  await expect(record).toBeVisible();
+  await page.goBack();
+  await expect(record).toBeHidden();
+  await expect(page).toHaveURL(/\/home$/);
+});

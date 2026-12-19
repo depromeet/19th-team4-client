@@ -1,4 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+async function openAccount(page: Page) {
+  await page.goto('/my');
+  // 계정 버튼은 모의 API가 준비되기 전에도 보인다.
+  await expect(page.getByRole('region', { name: '프로필' })).toBeVisible();
+}
 
 test.describe('마이페이지', () => {
   test('프로필·기록 요약을 보여주고, 내 사주 풀이로 이동한다', async ({ page }) => {
@@ -12,6 +18,8 @@ test.describe('마이페이지', () => {
     await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
     await expect(page).toHaveURL(/\/saju\/me$/);
     await expect(page.getByRole('heading', { name: '지난 한 해' }).first()).toBeVisible();
+    await page.getByRole('link', { name: '결과 닫기' }).click();
+    await expect(page).toHaveURL(/\/my$/);
   });
 
   test('사주가 없는 계정도 마이의 통계를 볼 수 있다', async ({ page }) => {
@@ -100,6 +108,7 @@ test.describe('마이페이지', () => {
   test('확인 창은 URL 로 열리고, 뒤로 가거나 취소하면 닫히며 다시 열리지 않는다', async ({
     page,
   }) => {
+    await page.goto('/home');
     await page.goto('/my');
     const dialog = page.getByRole('alertdialog', { name: '정말 탈퇴할까요?' });
 
@@ -115,13 +124,20 @@ test.describe('마이페이지', () => {
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/my$/);
     await page.goBack();
-    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/home$/);
+  });
+
+  test('확인 창 주소로 바로 진입했다가 취소하면 마이에 남는다', async ({ page }) => {
+    await page.goto('/my?dialog=withdraw');
+    await page.getByRole('button', { name: '취소' }).click();
+    await expect(page).toHaveURL(/\/my$/);
+    await expect(page.getByRole('alertdialog')).toBeHidden();
   });
 
   test('로그아웃하면 초안을 지우고 처음으로 가며, 다시 들어오면 로그인을 안내한다', async ({
     page,
   }) => {
-    await page.goto('/my');
+    await openAccount(page);
     await page.evaluate(() => {
       sessionStorage.setItem('flow-draft', JSON.stringify({ readingId: 'reading-1' }));
       sessionStorage.setItem('auth-tokens', JSON.stringify({ accessToken: 'test-token' }));
@@ -133,7 +149,6 @@ test.describe('마이페이지', () => {
     await page.getByRole('button', { name: '로그아웃' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: '로그아웃' }).click();
 
-    // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
     await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
@@ -144,12 +159,11 @@ test.describe('마이페이지', () => {
   });
 
   test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {
-    await page.goto('/my');
+    await openAccount(page);
     await page.getByRole('button', { name: '회원 탈퇴' }).click();
     const request = page.waitForRequest((req) => req.method() === 'DELETE');
     await page.getByRole('button', { name: '탈퇴하기' }).click();
     expect((await request).url()).toMatch(/\/api\/v1\/me$/);
-    // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
     await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();
   });
