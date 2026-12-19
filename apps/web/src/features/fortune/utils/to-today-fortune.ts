@@ -21,18 +21,17 @@ export function toTodayFortune(response: DailyFortuneResponse | null | undefined
   };
 }
 
-/** 라이브 `timeScores` 6구간을 차트 라벨 순서대로 읽는다. 비어 있는 구간이 있으면 차트를 숨긴다 */
+/** 서버의 구간명을 서울 기준 시간대로 바꾼다 */
 function rhythmFromTimeScores(timeScores: DailyFortuneResponse['timeScores'] | undefined) {
   if (!timeScores) throw invalidFortune();
 
-  const scores = TIME_SEGMENTS.map(({ label }) => timeScores[label]);
-  if (scores.every(isScore)) return scores;
-  if (scores.every((score) => score == null)) throw invalidFortune();
+  const rhythm = TIME_SEGMENTS.map(({ label, start, end }) => {
+    const score = timeScores[label];
+    return typeof score === 'number' && Number.isFinite(score) ? { start, end, score } : null;
+  });
+  if (rhythm.every((segment) => segment !== null)) return rhythm;
+  if (rhythm.every((segment) => segment === null)) throw invalidFortune();
   return null;
-}
-
-function isScore(score: number | null | undefined): score is number {
-  return typeof score === 'number' && !Number.isNaN(score);
 }
 
 function luckyLabel(color?: string | null, item?: string | null) {
