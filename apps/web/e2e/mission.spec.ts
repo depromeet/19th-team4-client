@@ -295,7 +295,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/home\?stacked=1$/);
   await expect(page.getByText('6cm')).toBeVisible();
-  await expect(page.getByText('내일의 개운 법')).toBeVisible();
+  await expect(page.getByText('내일의 개운법')).toBeVisible();
   await page.getByRole('button', { name: '2번째 돌 기록' }).click();
   const detail = page.getByRole('region', { name: '돌 기록' });
   await expect(detail.getByText('책상에 초록 물건 하나 두기')).toBeVisible();
@@ -303,7 +303,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await expect(detail.getByText('26년 1월 1일')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(detail).toBeHidden();
-  await expect(page.getByText('내일의 개운 법')).toBeVisible();
+  await expect(page.getByText('내일의 개운법')).toBeVisible();
   const result = await page.evaluate(() => ({
     calls: JSON.parse(sessionStorage.getItem('test-api-calls') ?? '[]') as string[],
     record: JSON.parse(sessionStorage.getItem('test-record') ?? 'null'),
