@@ -43,6 +43,7 @@ export * from './home-mission-response';
 export * from './home-response';
 export * from './home-wish-response-concern-category';
 export * from './home-wish-response';
+export * from './hourly-score';
 export * from './incoming-energy';
 export * from './interpretation-cards';
 export * from './lacking-element-card';

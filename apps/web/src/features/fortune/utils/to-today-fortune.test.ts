@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { toTodayFortune } from '@/features/fortune/utils/to-today-fortune';
 
 const timeScores = { 새벽: 35, 아침: 60, 오전: 82, 낮: 70, 저녁: 45, 밤: 30 };
+const hourlyScores = Array.from({ length: 12 }, (_, i) => ({ hour: i * 2, score: 50 + i }));
 
 const response: DailyFortuneResponse = {
   fortuneDate: '2026-11-26',
@@ -20,27 +21,28 @@ const response: DailyFortuneResponse = {
 };
 
 describe('toTodayFortune', () => {
-  it('서버 응답을 화면 모델로 바꾼다', () => {
+  it('hourlyScores가 없으면 6구간 timeScores를 쓴다', () => {
     expect(toTodayFortune(response)).toEqual({
       date: '2026-11-26',
       dayPillar: '갑자일(甲子日)',
       title: '준비한 만큼 돌아오는 날',
-      rhythm: [
-        { hour: 0, score: 35 },
-        { hour: 2, score: 35 },
-        { hour: 4, score: 35 },
-        { hour: 6, score: 60 },
-        { hour: 8, score: 60 },
-        { hour: 10, score: 82 },
-        { hour: 12, score: 70 },
-        { hour: 14, score: 70 },
-        { hour: 16, score: 70 },
-        { hour: 18, score: 45 },
-        { hour: 20, score: 45 },
-        { hour: 22, score: 30 },
-      ],
+      chart: { kind: 'segments', rhythm: [35, 60, 82, 70, 45, 30] },
       message: { title: '망설이던 지원서 오늘 내기', body: '본문' },
       stats: { good: '지원서 제출하기', caution: '마감 시간 헷갈리기', lucky: '연두색 · 손목시계' },
+    });
+  });
+
+  it('hourlyScores가 있으면 24시간 차트를 쓴다', () => {
+    expect(toTodayFortune({ ...response, hourlyScores }).chart).toEqual({
+      kind: 'hourly',
+      rhythm: hourlyScores,
+    });
+  });
+
+  it('hourlyScores가 12점이 아니면 6구간으로 돌아간다', () => {
+    expect(toTodayFortune({ ...response, hourlyScores: hourlyScores.slice(1) }).chart).toEqual({
+      kind: 'segments',
+      rhythm: [35, 60, 82, 70, 45, 30],
     });
   });
 
