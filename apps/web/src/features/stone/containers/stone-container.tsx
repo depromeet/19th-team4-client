@@ -202,7 +202,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       }}
       onStacked={() => router.replace('/home?stacked=1')}
       animateHeightInitially={page === 'home' && previewCompleted}
-      targetStoneId={targetStoneId}
+      receivedStoneId={pendingStone?.id}
       home={homeQuery.data.data}
       {...fortune}
       // 조회 중에는 배지 없는 카드를 그대로 둔다. (Figma 31 B 상태: 짧으면 스켈레톤을 생략한다)
