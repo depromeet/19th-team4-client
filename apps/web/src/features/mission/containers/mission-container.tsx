@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  ApiError,
   type ApiResultHomeResponse,
   getGetHomeQueryKey,
   useGetTodayMissionSuspense,
@@ -9,16 +8,17 @@ import {
 } from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { use, useEffect, useState } from 'react';
+import { use, useEffect } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { Button } from '@/shared/components/ui/button';
 import { IconButton } from '@/shared/components/ui/icon-button';
 import { Toast } from '@/shared/components/ui/toast';
+import { useOverlayState } from '@/shared/hooks/use-overlay-state';
 import { useToast } from '@/shared/hooks/use-toast';
 
-import { MissionDetail } from '../components/mission-detail';
+import { MissionDetail, MissionSkeleton } from '../components/mission-detail';
 import { missionPath, requireMission, redrawNotice } from '../utils/mission';
 
 type MissionContainerProps = { params: Promise<{ id: string }> };
@@ -29,7 +29,8 @@ export function MissionContainer({ params }: MissionContainerProps) {
   const queryClient = useQueryClient();
   const { data: response, queryKey } = useGetTodayMissionSuspense();
 
-  const [confirmingRedraw, setConfirmingRedraw] = useState(false);
+  const mission = requireMission(response.data);
+  const [confirmingRedraw, setConfirmingRedraw] = useOverlayState<true>('redraw');
   const { toast, showToast } = useToast();
 
   const redraw = useRedrawMission({
@@ -37,35 +38,31 @@ export function MissionContainer({ params }: MissionContainerProps) {
       onSuccess: async (response) => {
         const next = response.data;
         if (!next) return;
-        setConfirmingRedraw(false);
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, response);
-        // 홈 카드도 새 개운법을 가리키게 한다. (홈 캐시가 남아 있으면 이전 미션으로 이동한다)
+        // 홈에서 다시 열 때도 새 미션으로 이동해야 한다.
         queryClient.setQueryData<ApiResultHomeResponse>(getGetHomeQueryKey(), (current) =>
           current?.data ? { ...current, data: { ...current.data, dailyMission: next } } : current,
         );
       },
-      // 이미 실천했거나 다 뽑았다면 화면을 최신 상태로 맞춘다.
       onError: (error) => {
-        if (
-          error instanceof ApiError &&
-          (error.code === 'MISSION_NOT_TODAY' || error.code === 'MISSION_REDRAW_NOT_ALLOWED')
-        ) {
+        if (error.code === 'MISSION_NOT_TODAY' || error.code === 'MISSION_REDRAW_NOT_ALLOWED') {
           void queryClient.invalidateQueries({ queryKey });
         }
       },
     },
   });
 
-  // 다시 뽑았거나 이전 미션 주소로 들어오면 오늘의 미션으로 바꿔 보여준다.
-  const todayId = response.data ? String(response.data.id) : null;
-  const staleId = todayId !== null && todayId !== missionId;
+  // 확인창의 방문 기록을 먼저 닫은 뒤 미션 주소를 바꾼다.
+  const todayId = String(mission.id);
+  const staleId = todayId !== missionId;
   useEffect(() => {
-    if (staleId) router.replace(missionPath(todayId));
-  }, [router, staleId, todayId]);
+    if (!staleId) return;
+    if (confirmingRedraw) setConfirmingRedraw(null);
+    else router.replace(missionPath(todayId));
+  }, [router, staleId, todayId, confirmingRedraw, setConfirmingRedraw]);
 
-  if (staleId) return null;
-  const mission = requireMission(response.data, missionId);
+  if (staleId) return <MissionSkeleton />;
   const completed = mission.status === 'COMPLETED';
 
   return (
@@ -78,7 +75,6 @@ export function MissionContainer({ params }: MissionContainerProps) {
             disabled={redraw.isPending}
             aria-busy={redraw.isPending}
             onClick={() => {
-              // 다 쓴 뒤에도 눌리고, 언제 다시 생기는지 Toast 로 알린다.
               if (mission.remainingRedraws === 0)
                 return showToast('다시 뽑기는 자정에 다시 생겨요', 'default');
               redraw.reset();
@@ -112,8 +108,8 @@ export function MissionContainer({ params }: MissionContainerProps) {
       </footer>
 
       <ConfirmDialog
-        open={confirmingRedraw}
-        onClose={() => setConfirmingRedraw(false)}
+        open={!!confirmingRedraw}
+        onClose={() => setConfirmingRedraw(null)}
         title="개운법을 다시 뽑을까요?"
         description={'오늘 다시 뽑기는 1회만 가능해요.\n지금 개운법은 사라져요.'}
         confirmLabel="다시 뽑기"

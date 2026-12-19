@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  ApiError,
   type ApiResultDailyMissionResponse,
   type ApiResultHomeResponse,
   getGetHomeQueryKey,
@@ -18,7 +17,7 @@ import { Toast } from '@/shared/components/ui/toast';
 import { useToast } from '@/shared/hooks/use-toast';
 
 import { RecordForm } from '../components/record-form';
-import { missionPath } from '../utils/mission';
+import { missionPath, requireMission } from '../utils/mission';
 
 export function RecordContainer({ params }: { params: Promise<{ id: string }> }) {
   const { id: missionId } = use(params);
@@ -26,8 +25,7 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
   const queryClient = useQueryClient();
   const { data: response, queryKey } = useGetTodayMissionSuspense();
   const homeKey = getGetHomeQueryKey();
-  const mission = response.data;
-  if (!mission) throw new ApiError(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
+  const mission = requireMission(response.data);
 
   // 같은 렌더 안의 연속 제출도 막는다.
   const submitting = useRef(false);

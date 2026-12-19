@@ -3,7 +3,7 @@
 import { useDeleteMe, useLogout } from '@moun/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
@@ -11,6 +11,7 @@ import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 export function AccountActionsContainer() {
   const queryClient = useQueryClient();
+  const pushedDialog = useRef(false);
   const [dialog, setDialog] = useQueryState('dialog', parseAsStringLiteral(['logout', 'withdraw']));
 
   // 전체를 다시 불러와 Activity가 보존한 이전 계정 화면도 버린다.
@@ -22,6 +23,16 @@ export function AccountActionsContainer() {
   const logout = useLogout({ mutation: { onSuccess: leave } });
   const withdraw = useDeleteMe({ mutation: { onSuccess: leave } });
   const busy = logout.isPending || withdraw.isPending;
+
+  function closeDialog() {
+    // 직접 진입했거나 WebKit에서 닫기 이벤트가 중복되면 현재 주소만 정리한다.
+    if (!pushedDialog.current) {
+      void setDialog(null, { history: 'replace' });
+      return;
+    }
+    pushedDialog.current = false;
+    window.history.back();
+  }
 
   const actions = [
     {
@@ -55,6 +66,7 @@ export function AccountActionsContainer() {
             type="button"
             disabled={busy}
             onClick={() => {
+              pushedDialog.current = true;
               mutation.reset();
               void setDialog(kind, { history: 'push' });
             }}
@@ -64,8 +76,7 @@ export function AccountActionsContainer() {
           <ConfirmDialog
             {...copy}
             open={dialog === kind}
-            // WebKit에서 닫기 이벤트가 두 번 와도 뒤로 가기를 두 번 하지 않는다.
-            onClose={() => void setDialog(null, { history: 'replace' })}
+            onClose={closeDialog}
             destructive={kind === 'withdraw'}
             pending={busy}
             error={mutation.error ? errorMessage(mutation.error) : null}

@@ -7,8 +7,8 @@ export const RECORD_MAX_LENGTH = 50;
 export const missionPath = (missionId: string) =>
   `/missions/${encodeURIComponent(missionId)}` as const;
 
-export function requireMission(mission: DailyMissionResponse | null | undefined, id: string) {
-  if (mission && String(mission.id) === id) return mission;
+export function requireMission(mission: DailyMissionResponse | null | undefined) {
+  if (mission) return mission;
   throw new ApiError(404, 'MISSION_NOT_FOUND', '미션을 찾을 수 없어요.');
 }
 
