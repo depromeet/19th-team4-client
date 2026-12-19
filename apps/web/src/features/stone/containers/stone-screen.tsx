@@ -175,7 +175,7 @@ export function StoneScreen({
           {screen === 'tower' && (
             <m.div
               inert={recordOpen}
-              className="-mx-1 mt-1.5"
+              className="-mx-2 mt-2.5"
               initial={animateHeightInitially && !reducedMotion ? { opacity: 0, y: 8 } : false}
               animate={{ opacity: recordOpen ? 0 : 1, y: 0 }}
               transition={
@@ -342,7 +342,7 @@ export function StoneScreen({
           icon="stack"
           aria-label="돌탑 보기"
           onClick={() => setScreen('tower')}
-          className="absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] left-0 z-40"
+          className="absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] -left-2 z-40"
         />
         {stackedStones && (
           <button

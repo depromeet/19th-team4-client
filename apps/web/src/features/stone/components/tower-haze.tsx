@@ -4,7 +4,7 @@ export function TowerHaze({ mode }: { mode: 'tower' | 'stacking' }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute left-1/2 -z-10 w-75 -translate-x-1/2 rounded-full bg-accent-normal blur-[35px] ${stacking ? 'bottom-[170px] h-95 opacity-6' : 'bottom-[calc(max(0px,var(--tower-bottom)-78px)+70px)] h-90 opacity-12'}`}
+      className={`pointer-events-none absolute left-1/2 -z-10 w-75 -translate-x-1/2 rounded-full bg-accent-normal blur-[35px] ${stacking ? 'bottom-[170px] h-95 opacity-6' : 'bottom-[calc(max(0px,var(--tower-bottom)-78px)+70px)] h-90 opacity-12 [@media(prefers-color-scheme:light)]:opacity-4'}`}
     />
   );
 }
