@@ -7,6 +7,7 @@ import {
   serializeBridgeMessage,
   type WebToAppMessage,
 } from '@moun/shared/bridge';
+import { v4 as uuidv4 } from 'uuid';
 
 declare global {
   interface Window {
@@ -42,7 +43,7 @@ export function requestApp<T extends BridgeRequestType>(
 ): Promise<BridgeRequests[T] | null> {
   if (!isInApp()) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const id = `${type}:${Date.now()}:${Math.random()}`;
+    const id = uuidv4();
     const finish = (value: BridgeRequests[T] | null) => {
       clearTimeout(timer);
       unsubscribe();

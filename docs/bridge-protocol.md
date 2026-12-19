@@ -57,8 +57,8 @@ Expo 앱(`apps/mobile`)의 WebView 와 그 안의 Next.js 웹(`apps/web`)이 주
 ## 4. 요청과 응답
 
 ```json
-{ "v": 1, "type": "auth.get", "id": "auth.get:1765980000000:0.42" }
-{ "v": 1, "type": "response", "id": "auth.get:1765980000000:0.42", "payload": null }
+{ "v": 1, "type": "auth.get", "id": "3f2b8c1e-9a4d-4e7b-b6f0-2d5c8a1e7f93" }
+{ "v": 1, "type": "response", "id": "3f2b8c1e-9a4d-4e7b-b6f0-2d5c8a1e7f93", "payload": null }
 ```
 
 - 웹은 `requestApp(type)` 으로 요청합니다.
