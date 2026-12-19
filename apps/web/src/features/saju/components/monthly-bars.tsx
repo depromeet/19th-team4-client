@@ -1,13 +1,14 @@
 import { cn } from '@/shared/utils/cn';
 
 type MonthlyBarsProps = {
-  /** 1–12월 점수 (0–100) */
+  /** 1월부터 12월까지의 점수 (0~100) */
   values: readonly number[];
-  /** 강조할 달 (1–12) */
+  /** 강조할 달 (1~12) */
   highlightMonth: number;
   /** strong: 낮은 달 강조(지난 한 해), accent: 높은 달 강조(내년 흐름) */
   tone: 'strong' | 'accent';
   'aria-label': string;
+  className?: string;
 };
 
 /** 월별 점수 막대그래프. 강조한 달은 색을 바꾸고, accent 일 때는 라벨에 '월'을 붙인다. */
@@ -16,9 +17,10 @@ export function MonthlyBars({
   highlightMonth,
   tone,
   'aria-label': label,
+  className,
 }: MonthlyBarsProps) {
   return (
-    <figure aria-label={label} className="flex items-end gap-1.5">
+    <figure aria-label={label} className={cn('flex items-end gap-1.5', className)}>
       {values.map((value, index) => {
         const month = index + 1;
         const highlighted = month === highlightMonth;
@@ -42,7 +44,7 @@ export function MonthlyBars({
               aria-hidden
               className={cn(
                 'text-caption whitespace-nowrap',
-                accentLabel ? 'font-semibold text-accent-normal' : 'text-label-assistive',
+                accentLabel ? 'text-accent-normal' : 'text-label-assistive',
               )}
             >
               {accentLabel ? `${month}월` : month}

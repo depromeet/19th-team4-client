@@ -50,7 +50,7 @@ export function SajuResultView({
         firstChapterId={firstChapterId}
       />
       <PastYearChapter id={firstChapterId} flow={calculation.pastYear} card={cards?.pastYear} />
-      {cards && <BasicChapter card={cards.basic} name={name} />}
+      {cards && <BasicChapter card={cards.basic} dayMaster={calculation.dayMaster} name={name} />}
       <TargetYearChapter flow={calculation.targetYear} card={cards?.targetYear} />
       {cards && (
         <ConcernChapter
@@ -59,7 +59,12 @@ export function SajuResultView({
           quarterScores={calculation.targetYear.quarterScores}
         />
       )}
-      <LackingElementChapter name={name} calculation={calculation} card={cards?.lackingElement} />
+      <LackingElementChapter
+        name={name}
+        calculation={calculation}
+        card={cards?.lackingElement}
+        canChooseWish={canChooseWish}
+      />
       {canChooseWish && <WishInvitation href={wishHref} />}
       {/* 점은 첫 화면을 빼고 센다. */}
       <SectionDots count={count - 1} index={index - 1} />

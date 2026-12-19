@@ -55,10 +55,11 @@ export function WishInvitation({ href }: WishInvitationProps) {
       aria-labelledby={headingId}
       className="flex min-h-screen-safe flex-col justify-center pt-22 pb-35"
     >
-      <div className="relative isolate flex flex-col items-center gap-4 rounded-16 p-6">
+      {/* Figma 360:3138: 카드 354x413 가운데 정렬, 여백 0 24, 뒤 판은 blur 77 */}
+      <div className="relative isolate flex min-h-[413px] flex-col items-center justify-center gap-4 rounded-16 px-6">
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 rounded-16 bg-background-card-strong blur-[23px]"
+          className="absolute inset-0 -z-10 rounded-16 bg-background-card-strong blur-[77px]"
         />
         <div aria-hidden className="relative aspect-[306/168] w-full max-w-[306px]">
           <div className="absolute top-[89.3%] left-[28.4%] h-[7.1%] w-[43.1%] bg-ground-shadow blur-[4px]" />
@@ -84,8 +85,10 @@ export function WishInvitation({ href }: WishInvitationProps) {
           <h2 id={headingId} className="text-title-lg">
             이제, 소원을 빌 차례예요
           </h2>
-          <p className="text-body-md text-balance text-label-alternative">
-            소원 하나를 정하면, 그 소원을 위한 돌탑이 원석 위로 쌓이기 시작해요.
+          <p className="text-body-md text-label-alternative">
+            소원 하나를 정하면, 그 소원을 위한
+            <br />
+            돌탑이 원석 위로 쌓이기 시작해요.
           </p>
         </div>
       </div>

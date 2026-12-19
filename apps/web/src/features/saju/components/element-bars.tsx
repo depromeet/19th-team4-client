@@ -3,7 +3,7 @@ import type { Element } from '@moun/api';
 import { ELEMENT_NAME, ELEMENT_ORDER } from '@/shared/utils/element';
 import { cn } from '@/shared/utils/cn';
 
-/** 오행 분포. 가장 많은 기운은 강조색, 없는 기운은 이름을 굵게 표시한다. */
+/** 오행 분포 (Figma `360:3062`). 가장 많은 기운은 강조색으로, 없는 기운은 이름과 개수를 밝게 표시한다. */
 export function ElementBars({
   counts,
   lacking,
@@ -31,9 +31,9 @@ export function ElementBars({
                     index < count
                       ? isDominant
                         ? 'bg-accent-normal'
-                        : 'bg-label-normal'
+                        : 'bg-label-alternative'
                       : isLacking
-                        ? 'bg-static-white/3'
+                        ? 'bg-background-card'
                         : 'bg-background-card-strong',
                   )}
                 />
@@ -41,8 +41,8 @@ export function ElementBars({
             </div>
             <span
               className={cn(
-                'mt-1.5 text-body-sm',
-                isLacking ? 'font-bold text-label-normal' : 'text-label-alternative',
+                'mt-2.5 text-body-sm',
+                isLacking ? 'text-label-strong' : 'text-label-alternative',
               )}
             >
               {ELEMENT_NAME[element]}
@@ -50,7 +50,7 @@ export function ElementBars({
             <span
               className={cn(
                 'text-caption',
-                isLacking ? 'text-label-normal' : 'text-label-assistive',
+                isLacking ? 'text-label-strong' : 'text-label-assistive',
               )}
             >
               {count}
