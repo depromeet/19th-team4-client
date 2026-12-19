@@ -17,7 +17,7 @@ export function BasicChapter({ id, card }: { id: string; card: BasicCard }) {
         {card.weakness && <p className="text-body-md">{card.weakness}</p>}
       </Card>
       <ChapterLabel>다른 사람 눈에 비친 나</ChapterLabel>
-      <blockquote className="border-l-2 border-accent-cyan/80 py-1.5 pl-4 text-body-lg">
+      <blockquote className="border-l-2 border-accent-normal/80 py-1.5 pl-4 text-body-lg">
         {card.impression}
       </blockquote>
     </Chapter>

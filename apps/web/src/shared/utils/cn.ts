@@ -20,7 +20,7 @@ export const cn = createCn({
         'body-sm',
         'caption',
       ],
-      radius: ['12', '16', '20'],
+      radius: ['12', '14', '16', '20'],
     },
   },
 });

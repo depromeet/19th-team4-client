@@ -23,7 +23,7 @@ export const States: StoryObj = {
         <LoadingButton />
       </Example>
       <Example label="Pressed">
-        <Button className="bg-primary-pressed">다음</Button>
+        <Button className="bg-button-pressed">다음</Button>
       </Example>
       <Example label="Disabled">
         <Button disabled>다음</Button>

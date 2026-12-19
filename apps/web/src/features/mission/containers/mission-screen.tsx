@@ -9,9 +9,9 @@ import { MissionContainer } from './mission-container';
 function MissionSkeleton() {
   return (
     <div aria-busy aria-label="미션을 불러오는 중" className="flex flex-col gap-6 pt-3.5">
-      <Skeleton className="w-36 rounded bg-surface-card-strong" />
-      <Skeleton className="h-16 w-64 max-w-none rounded bg-surface-card-strong" />
-      <Skeleton className="h-40 max-w-none rounded-20 bg-surface-card-strong" />
+      <Skeleton className="w-36 rounded bg-background-card-strong" />
+      <Skeleton className="h-16 w-64 max-w-none rounded bg-background-card-strong" />
+      <Skeleton className="h-40 max-w-none rounded-20 bg-background-card-strong" />
       <Skeleton className="h-44 max-w-none rounded-16" />
     </div>
   );

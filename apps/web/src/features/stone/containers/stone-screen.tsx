@@ -156,7 +156,7 @@ export function StoneScreen({
     <LazyMotion features={domMax}>
       <main
         ref={screenRef}
-        className={`${styles.screen} text-cream relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col`}
+        className={`${styles.screen} relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col`}
       >
         {screen === 'tower' && <div aria-hidden className={styles.background} />}
         <TowerHaze mode={screen} />
@@ -227,7 +227,7 @@ export function StoneScreen({
             >
               {screen === 'tower' && (
                 <p
-                  className={`text-cream/50 text-body-sm [@media(max-height:640px)]:mb-2 ${animateHeightInitially && !reducedMotion ? 'mb-[32px]' : 'mb-5'}`}
+                  className={`text-body-sm text-label-alternative [@media(max-height:640px)]:mb-2 ${animateHeightInitially && !reducedMotion ? 'mb-[32px]' : 'mb-5'}`}
                   style={{ visibility: !homeState && !recordOpen ? 'visible' : 'hidden' }}
                 >
                   <m.span>{roundedHeight}</m.span>cm

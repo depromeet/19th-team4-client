@@ -70,7 +70,7 @@ export function RecordContainer({ params }: { params: Promise<{ id: string }> })
         action={
           <Link
             href={missionPath(missionId)}
-            className="text-body-md-strong text-accent-cyan underline"
+            className="text-body-md-strong text-accent-normal underline"
           >
             미션으로 돌아가기
           </Link>

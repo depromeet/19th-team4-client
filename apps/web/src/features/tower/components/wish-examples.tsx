@@ -30,7 +30,7 @@ export function WishExamples({ examples, value, onPick }: WishExamplesProps) {
                 'rounded-full px-3.5 py-[9px] text-body-sm transition-colors',
                 value === example
                   ? 'bg-surface-selected text-label-inverse'
-                  : 'bg-surface-card text-label-normal active:bg-surface-card-strong',
+                  : 'bg-background-card text-label-normal active:bg-background-card-strong',
               )}
             >
               {example}

@@ -38,29 +38,21 @@ export function SocialLoginButton({
       {loading ? '연결 중…' : label}
     </>
   );
+  const className = cn(
+    'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+    'relative flex min-h-13 w-full items-center justify-center rounded-12 px-12 py-3.5 text-center text-title-sm active:opacity-80 disabled:opacity-60 motion-safe:transition-opacity',
+    provider === 'naver' && 'bg-static-white text-static-black',
+    provider === 'kakao' && 'bg-brand-kakao text-static-black',
+    provider === 'apple' && 'bg-static-black text-static-white',
+  );
   return href && !loading && !disabled ? (
-    <Link
-      href={href}
-      className={cn(
-        'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-        'relative flex min-h-13 w-full items-center justify-center rounded-12 px-12 py-3.5 text-center text-title-sm active:opacity-80 disabled:opacity-60 motion-safe:transition-opacity',
-        provider === 'naver' && 'bg-common-white text-label-inverse',
-        provider === 'kakao' && 'bg-brand-kakao text-label-inverse',
-        provider === 'apple' && 'bg-label-inverse text-common-white',
-      )}
-    >
+    <Link href={href} className={className}>
       {content}
     </Link>
   ) : (
     <button
       type="button"
-      className={cn(
-        'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-        'relative flex min-h-13 w-full items-center justify-center rounded-12 px-12 py-3.5 text-center text-title-sm active:opacity-80 disabled:opacity-60 motion-safe:transition-opacity',
-        provider === 'naver' && 'bg-common-white text-label-inverse',
-        provider === 'kakao' && 'bg-brand-kakao text-label-inverse',
-        provider === 'apple' && 'bg-label-inverse text-common-white',
-      )}
+      className={className}
       aria-label={loading ? `${label} 연결 중` : undefined}
       aria-busy={loading || undefined}
       disabled={loading || disabled}

@@ -26,7 +26,7 @@ export function OptionCard({
         'flex min-h-20 w-full flex-col items-start justify-center gap-1 rounded-16 px-4 text-left disabled:opacity-40 motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-[0.98]',
         selected
           ? 'bg-surface-selected text-label-inverse'
-          : 'bg-surface-card active:bg-surface-card-strong',
+          : 'bg-background-card active:bg-background-card-strong',
         className,
         role,
       )}

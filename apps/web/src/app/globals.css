@@ -7,7 +7,7 @@
   --font-sans: var(--font-pretendard);
 }
 
-/* 디자인은 라이트/다크 구분 없이 검정 바탕이고, 글자는 따로 정하지 않으면 제목색(label-strong)이다. */
+/* 바탕은 테마의 기본 배경이고, 글자는 따로 정하지 않으면 제목색(label-strong)이다. */
 body {
   background: var(--color-background-normal);
   color: var(--color-label-strong);

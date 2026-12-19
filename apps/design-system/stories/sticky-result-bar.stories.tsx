@@ -16,7 +16,7 @@ function ResultPreview() {
       action={
         <button
           type="button"
-          className="bg-primary-normal text-body-md-strong text-label-inverse active:bg-primary-pressed focus-visible:outline-line-focus h-10 shrink-0 cursor-pointer rounded-full px-4 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed motion-safe:transition-colors"
+          className="bg-button-normal text-body-md-strong text-label-inverse active:bg-button-pressed focus-visible:outline-line-focus h-10 shrink-0 cursor-pointer rounded-full px-4 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed motion-safe:transition-colors"
           onClick={() => setInvited(!invited)}
           aria-pressed={invited}
         >
@@ -41,10 +41,10 @@ function CountdownPreview() {
         role="progressbar"
         aria-label="카운트다운 남은 시간"
         aria-valuenow={progress}
-        className="bg-common-white/10 h-1"
+        className="bg-static-white/10 h-1"
       >
         <div
-          className="to-accent-peach h-full bg-linear-to-r from-[#9fdcff] via-[#5cd7ff] motion-safe:transition-[width] motion-safe:duration-1000 motion-safe:ease-linear"
+          className="via-accent-normal h-full bg-linear-to-r from-[#9fdcff] to-[#ffa89f] motion-safe:transition-[width] motion-safe:duration-1000 motion-safe:ease-linear"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -55,7 +55,7 @@ function CountdownPreview() {
         type="button"
         onClick={() => setRemaining(3)}
         disabled={remaining !== null && remaining > 0}
-        className="bg-surface-card-strong focus-visible:outline-line-focus cursor-pointer rounded-full px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed"
+        className="bg-background-card-strong focus-visible:outline-line-focus cursor-pointer rounded-full px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed"
       >
         카운트다운 미리보기
       </button>

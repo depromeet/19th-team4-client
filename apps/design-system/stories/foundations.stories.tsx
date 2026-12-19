@@ -35,10 +35,10 @@ export const Overview: StoryObj = {
         </h2>
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           <Swatch label="Background" className="bg-background-normal" />
-          <Swatch label="Surface" className="bg-surface-card" />
-          <Swatch label="Field" className="bg-surface-elevated" />
-          <Swatch label="Primary" className="bg-primary-normal" />
-          <Swatch label="Accent" className="bg-[#5cd7ff]" />
+          <Swatch label="Card" className="bg-background-card" />
+          <Swatch label="Raised" className="bg-background-raised" />
+          <Swatch label="Button" className="bg-button-normal" />
+          <Swatch label="Accent" className="bg-accent-normal" />
           <Swatch label="Negative" className="bg-status-negative" />
           <Swatch label="Positive" className="bg-status-positive" />
         </ul>

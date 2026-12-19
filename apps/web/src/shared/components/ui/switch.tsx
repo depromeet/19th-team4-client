@@ -20,7 +20,7 @@ export function Switch({ checked, onCheckedChange, className, disabled, ...props
       className={cn(
         'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
         'relative inline-flex h-8 w-13 shrink-0 items-center rounded-full p-0.75 disabled:opacity-40 motion-safe:transition-[background-color,box-shadow]',
-        checked ? 'bg-[#5cd7ff] shadow-[0_0_12px_#5cd7ff66]' : 'bg-common-white/16',
+        checked ? 'bg-accent-normal shadow-[0_0_12px] shadow-accent-glow/35' : 'bg-static-white/16',
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ export function Switch({ checked, onCheckedChange, className, disabled, ...props
       <span
         aria-hidden
         className={cn(
-          'size-6.5 rounded-full bg-common-white motion-safe:transition-transform',
+          'size-6.5 rounded-full bg-static-white motion-safe:transition-transform',
           checked && 'translate-x-5',
         )}
       />

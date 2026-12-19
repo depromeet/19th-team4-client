@@ -32,7 +32,7 @@ export function FloatingWishBar({ name, href, visible }: FloatingWishBarProps) {
             <Link
               href={href}
               transitionTypes={[WISH_TRANSITION]}
-              className="flex h-10 shrink-0 cursor-pointer items-center rounded-full bg-primary-normal px-4 text-body-md-strong text-label-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-primary-pressed disabled:cursor-not-allowed aria-disabled:cursor-not-allowed motion-safe:transition-colors"
+              className="flex h-10 shrink-0 cursor-pointer items-center rounded-full bg-button-normal px-4 text-body-md-strong text-label-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-button-pressed disabled:cursor-not-allowed aria-disabled:cursor-not-allowed motion-safe:transition-colors"
             >
               소원 빌러 가기
             </Link>

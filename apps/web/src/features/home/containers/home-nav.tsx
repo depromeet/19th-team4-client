@@ -18,7 +18,7 @@ const NAV_ITEMS = [
 ] as const;
 
 const LINK_CLASS =
-  'flex h-14 items-center justify-center rounded-full border border-line-strong bg-surface-card text-title-sm font-medium text-label-strong backdrop-blur transition-colors hover:bg-surface-card-strong';
+  'flex h-14 items-center justify-center rounded-full border border-line-strong bg-background-card text-title-sm font-medium text-label-strong backdrop-blur transition-colors hover:bg-background-card-strong';
 
 /** 개발 중 화면을 빠르게 확인하는 메뉴 */
 export function HomeNav() {

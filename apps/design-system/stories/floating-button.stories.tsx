@@ -31,7 +31,7 @@ function ScrollToTopPreview() {
         ref={container}
         aria-label="돌탑 미리보기"
         tabIndex={0}
-        className="rounded-12 bg-surface-card h-36 overflow-auto motion-safe:scroll-smooth"
+        className="rounded-12 bg-background-card h-36 overflow-auto motion-safe:scroll-smooth"
       >
         <p className="text-body-md-strong h-36 px-4 py-4">오늘의 돌탑</p>
         <p className="text-body-md text-label-alternative h-36 px-4 py-4">최근 쌓은 돌</p>

@@ -11,7 +11,7 @@ export function Examples({ title, children }: { title: string; children: ReactNo
 
 export function Example({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section className="rounded-16 border-line-normal min-w-0 space-y-3 border p-3.5">
+    <section className="rounded-16 border-line-outline min-w-0 space-y-3 border p-3.5">
       <h2 className="text-caption text-label-alternative font-semibold">{label}</h2>
       {children}
     </section>

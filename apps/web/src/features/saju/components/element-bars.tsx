@@ -30,11 +30,11 @@ export function ElementBars({
                     'h-3 rounded-sm',
                     index < count
                       ? isDominant
-                        ? 'bg-accent-cyan'
+                        ? 'bg-accent-normal'
                         : 'bg-label-normal'
                       : isLacking
-                        ? 'bg-common-white/3'
-                        : 'bg-surface-card-strong',
+                        ? 'bg-static-white/3'
+                        : 'bg-background-card-strong',
                   )}
                 />
               ))}

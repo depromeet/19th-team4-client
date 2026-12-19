@@ -72,7 +72,7 @@ export function FoundationContainer() {
         action={
           <Link
             href="/towers/new/notify"
-            className="text-body-md-strong text-accent-cyan underline"
+            className="text-body-md-strong text-accent-normal underline"
           >
             로그인으로 이동
           </Link>

@@ -69,8 +69,8 @@ export function SegmentedControl<T extends string>({
               selected
                 ? cn('text-label-inverse', !isSegment && 'bg-surface-selected')
                 : isSegment
-                  ? 'bg-surface-card-strong text-label-alternative'
-                  : 'bg-surface-card text-label-assistive',
+                  ? 'bg-background-card-strong text-label-alternative'
+                  : 'bg-background-card text-label-assistive',
             )}
           >
             {isSegment ? <span className="relative z-20">{option.label}</span> : option.label}

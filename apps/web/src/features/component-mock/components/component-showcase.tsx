@@ -140,7 +140,7 @@ export function ComponentShowcase() {
       </Section>
 
       <Section title="현재 상태">
-        <pre className="overflow-x-auto rounded-16 bg-surface-field p-4 text-body-sm text-label-alternative">
+        <pre className="overflow-x-auto rounded-16 bg-background-card p-4 text-body-sm text-label-alternative">
           {JSON.stringify(
             { name, birth, calendar, gender, agreed, notification, lastAction },
             null,
