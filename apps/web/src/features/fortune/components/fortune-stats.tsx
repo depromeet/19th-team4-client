@@ -1,9 +1,10 @@
 import type { TodayFortune } from '@/features/fortune/types';
+import { cn } from '@/shared/utils/cn';
 
 const STAT_ITEMS = [
-  { key: 'good', label: '오늘 좋아요', dotSrc: '/images/fortune/dot-good.svg' },
-  { key: 'caution', label: '오늘 조심해요', dotSrc: '/images/fortune/dot-caution.svg' },
-  { key: 'lucky', label: '지니면 좋아요', dotSrc: '/images/fortune/dot-lucky.svg' },
+  { key: 'good', label: '오늘 좋아요', dot: 'bg-status-positive' },
+  { key: 'caution', label: '오늘 조심해요', dot: 'bg-status-negative' },
+  { key: 'lucky', label: '지니면 좋아요', dot: 'bg-label-strong' },
 ] as const;
 
 type FortuneStatsProps = {
@@ -14,14 +15,13 @@ type FortuneStatsProps = {
 export function FortuneStats({ stats }: FortuneStatsProps) {
   return (
     <dl className="flex flex-col gap-2">
-      {STAT_ITEMS.map(({ key, label, dotSrc }) => (
+      {STAT_ITEMS.map(({ key, label, dot }) => (
         <div
           key={key}
           className="flex items-center gap-3 rounded-2xl bg-background-card px-4 py-3.5 text-body-sm font-medium"
         >
           <dt className="flex shrink-0 items-center gap-2 text-label-alternative">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 정적 SVG */}
-            <img src={dotSrc} alt="" aria-hidden width={6} height={6} className="size-1.5" />
+            <span aria-hidden className={cn('size-1.5 rounded-full', dot)} />
             <span className="w-[84px]">{label}</span>
           </dt>
           <dd className="min-w-0 flex-1 text-label-strong">{stats[key]}</dd>

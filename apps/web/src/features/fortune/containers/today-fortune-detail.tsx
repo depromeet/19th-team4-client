@@ -1,5 +1,8 @@
 'use client';
 
+import { useGetTodayMission } from '@moun/api/server';
+import { useRouter } from 'next/navigation';
+
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { InlineBanner } from '@/shared/components/ui/inline-banner';
@@ -15,18 +18,21 @@ type TodayFortuneDetailProps = {
 
 /** 13. 운세 상세 (Figma `32`) */
 export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
+  const router = useRouter();
   const isOnline = useOnlineStatus();
-
-  // TODO: 14. 개운법 상세 화면이 생기면 이동 (예: /fortune/mission)
-  const openMission = () => {};
+  const { data: missionId } = useGetTodayMission({
+    query: { select: (response) => response.data?.id },
+  });
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* 32 · C · 오프라인 (Figma `354:2369`) */}
+      {/* 32 C 오프라인 배너. 헤더 아래 4px, 날짜 위 6px (Figma `354:2369`) */}
       {!isOnline && (
-        <InlineBanner variant="offline">
-          오프라인 상태예요. 마지막으로 받은 운세를 보여드려요
-        </InlineBanner>
+        <div className="my-1">
+          <InlineBanner variant="offline">
+            오프라인 상태예요. 마지막으로 받은 운세를 보여드려요
+          </InlineBanner>
+        </div>
       )}
 
       <p className="mt-0.5 text-body-sm font-medium text-label-alternative">
@@ -34,21 +40,25 @@ export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
       </p>
       <h1 className="mt-2 text-headline font-semibold text-label-strong">{fortune.title}</h1>
 
-      <div className="mt-2.5">
-        <RhythmChart rhythm={fortune.rhythm} />
-      </div>
+      <RhythmChart rhythm={fortune.rhythm} />
 
-      <section className="mt-[30px]">
+      <section className="mt-12">
         <h2 className="text-title-lg font-bold text-label-strong">{fortune.message.title}</h2>
         <p className="mt-2 text-body-lg font-medium text-label-strong">{fortune.message.body}</p>
       </section>
 
-      <div className="mt-8 pb-6">
+      <div className="mt-[33px] pb-6">
         <FortuneStats stats={fortune.stats} />
       </div>
 
       <BottomActions>
-        <Button onClick={openMission}>오늘의 개운법 보기</Button>
+        {/* 오늘의 개운 미션 상세 (14) */}
+        <Button
+          disabled={missionId === undefined}
+          onClick={() => router.push(`/missions/${missionId}`)}
+        >
+          다음
+        </Button>
       </BottomActions>
     </div>
   );
