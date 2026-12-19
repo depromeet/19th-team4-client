@@ -50,7 +50,7 @@ export const getGetTodayFortuneUrl = () => {
 };
 
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export const getTodayFortune = async (
@@ -91,7 +91,7 @@ export type GetTodayFortuneQueryResult = NonNullable<Awaited<ReturnType<typeof g
 export type GetTodayFortuneQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortune<
@@ -113,7 +113,7 @@ export function useGetTodayFortune<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortune<
@@ -135,7 +135,7 @@ export function useGetTodayFortune<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortune<
@@ -149,7 +149,7 @@ export function useGetTodayFortune<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortune<
@@ -204,7 +204,7 @@ export type GetTodayFortuneSuspenseQueryResult = NonNullable<
 export type GetTodayFortuneSuspenseQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortuneSuspense<
@@ -220,7 +220,7 @@ export function useGetTodayFortuneSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortuneSuspense<
@@ -236,7 +236,7 @@ export function useGetTodayFortuneSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortuneSuspense<
@@ -252,7 +252,7 @@ export function useGetTodayFortuneSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다.
+ * 서울 날짜 기준으로 오늘의 운세를 처음 조회할 때 생성한다. 응답 모양은 resultFormat(LLM_V1, ENGINE_V2)이 정하고, 지금 설정이 아니라 운세를 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로가 있다.
  * @summary 오늘의 운세 조회
  */
 export function useGetTodayFortuneSuspense<

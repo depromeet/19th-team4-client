@@ -1,4 +1,4 @@
-import type { CalculationResult, LackingElementCard } from '@moun/api/server';
+import type { CalculationResult, LackingElementCard, ScreenNotice } from '@moun/api/server';
 
 import { Card } from '@/shared/components/ui/card';
 import { ELEMENT_NAME, withParticle } from '@/shared/utils/element';
@@ -8,11 +8,13 @@ import { BulletList } from '../bullet-list';
 import { ChapterLabel, ChapterPage, ChapterTitle } from '../chapter';
 import { ElementBars } from '../element-bars';
 import { InfoRows } from '../info-rows';
+import { ResultNotices } from '../result-notices';
 
 type LackingElementChapterProps = {
   name?: string;
   calculation: CalculationResult;
   card?: LackingElementCard;
+  notices?: ScreenNotice[] | null;
   /** 소원을 빌기 전이면 채우는 법을 가려 둔 채 보여 준다. */
   canChooseWish: boolean;
 };
@@ -21,6 +23,7 @@ export function LackingElementChapter({
   name,
   calculation,
   card,
+  notices,
   canChooseWish,
 }: LackingElementChapterProps) {
   const { lackingElement, fiveElements } = calculation;
@@ -40,6 +43,7 @@ export function LackingElementChapter({
         <Card className="p-5">
           <ElementBars counts={fiveElements} lacking={lackingElement} />
         </Card>
+        <ResultNotices notices={notices} target="calculation.fiveElements" />
         <p className="text-body-lg">
           {withParticle(element, '은', '는')} 하루아침에 채워지지 않아요. 돌탑에 돌을 하나씩 올릴
           때마다 조금씩 채워져요.

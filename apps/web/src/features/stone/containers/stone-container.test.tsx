@@ -49,7 +49,7 @@ const received = {
   stoneDate: '2026-12-12',
 };
 const home = {
-  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1, concernCategory: 'CAREER' },
+  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1 },
   stackedStones: [foundation],
   receivedStones: [received],
   stackedStoneCount: 1,

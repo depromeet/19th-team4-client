@@ -64,7 +64,7 @@ export function BasicChapter({ card, dayMaster, name }: BasicChapterProps) {
       <ChapterPage>
         <div className="flex flex-col gap-3 py-1.5">
           <ChapterLabel>{who}의 중심 기운</ChapterLabel>
-          <h3 className="text-title-lg">{DAY_MASTER_NAME[dayMaster]}</h3>
+          <h3 className="text-title-lg">{card.dayMasterName ?? DAY_MASTER_NAME[dayMaster]}</h3>
           {card.dayMasterDescription && <p className="text-body-lg">{card.dayMasterDescription}</p>}
         </div>
         <Card className="flex gap-[22px] p-[22px]">

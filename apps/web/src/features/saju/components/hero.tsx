@@ -1,8 +1,4 @@
-import type {
-  CalculationResult,
-  GemResult,
-  SajuAnalysisRequestConcernCategory,
-} from '@moun/api/server';
+import type { CalculationResult, ConcernTiming, GemResult, ScreenNotice } from '@moun/api/server';
 import * as m from 'motion/react-m';
 
 import { Card } from '@/shared/components/ui/card';
@@ -10,26 +6,29 @@ import { Stone } from '@/shared/components/ui/stone';
 import { ELEMENT_NAME } from '@/shared/utils/element';
 import { riseIn } from '@/shared/utils/motion';
 
-import { monthPeriod } from '../utils/month-period';
-import { bestPeriodLabel } from '../utils/topic';
 import chevronsDown from '../assets/chevrons-down.svg';
+import { monthPeriod, timingPeriods } from '../utils/month-period';
+import { ResultNotices } from './result-notices';
 
 type HeroProps = {
   name?: string;
   gem?: GemResult | null;
   calculation: CalculationResult;
-  concernCategory?: SajuAnalysisRequestConcernCategory;
+  timing?: ConcernTiming;
+  notices?: ScreenNotice[] | null;
   firstChapterId: string;
 };
 
-export function Hero({ name, gem, calculation, concernCategory, firstChapterId }: HeroProps) {
+export function Hero({ name, gem, calculation, timing, notices, firstChapterId }: HeroProps) {
   const { targetYear, lackingElement } = calculation;
   const tiles = [
-    { label: `${targetYear.year}년 흐름 점수`, value: `${targetYear.flowScore}점` },
+    { label: `${targetYear.year}년 흐름 점수`, value: flowScoreLabel(targetYear.flowScore) },
     { label: '가장 좋은 달', value: `${targetYear.bestMonth}월` },
     {
-      label: concernCategory ? bestPeriodLabel(concernCategory) : '가장 좋은 시기',
-      value: monthPeriod(targetYear.bestPeriod),
+      label: timing?.label ?? '가장 좋은 시기',
+      value: timing?.periods.length
+        ? timingPeriods(timing.periods)
+        : monthPeriod(targetYear.bestPeriod),
     },
     { label: '비어 있는 기운', value: ELEMENT_NAME[lackingElement] },
   ];
@@ -67,6 +66,7 @@ export function Hero({ name, gem, calculation, concernCategory, firstChapterId }
           </Card>
         ))}
       </m.dl>
+      <ResultNotices className="mt-4" notices={notices} target="hero" />
 
       <m.a
         {...riseIn(5)}
@@ -85,4 +85,9 @@ export function Hero({ name, gem, calculation, concernCategory, firstChapterId }
       </m.a>
     </div>
   );
+}
+
+/** 정해지지 않은 점수는 0점으로 그리지 않는다 */
+function flowScoreLabel(score?: number | null) {
+  return typeof score === 'number' ? `${score}점` : '—';
 }

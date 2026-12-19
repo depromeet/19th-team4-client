@@ -14,7 +14,6 @@ const home: HomeResponse = {
     content: '올해 안에 취업하기',
     startedOn: '2026-12-01',
     dayCount: 12,
-    concernCategory: 'CAREER',
   },
   stackedStones: Array.from({ length: 6 }, (_, index) => ({
     id: index + 41,

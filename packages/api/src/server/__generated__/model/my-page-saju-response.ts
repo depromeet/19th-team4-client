@@ -15,8 +15,14 @@ export interface MyPageSajuResponse {
   leapMonth: boolean;
   /** @nullable */
   birthTime?: string | null;
-  /** @nullable */
+  /**
+   * 원석 이름. 결과 화면의 gem.title과 같고 원석을 정하지 못했으면 null
+   * @nullable
+   */
   gemstoneName?: string | null;
-  /** @nullable */
+  /**
+   * 원석 한 줄 요약. 결과 화면의 gem.summary와 같다
+   * @nullable
+   */
   gemstoneSummary?: string | null;
 }

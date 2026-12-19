@@ -15,7 +15,7 @@ type FortuneStatsProps = {
 export function FortuneStats({ stats }: FortuneStatsProps) {
   return (
     <dl className="flex flex-col gap-2">
-      {STAT_ITEMS.map(({ key, label, dot }) => (
+      {STAT_ITEMS.filter(({ key }) => stats[key]).map(({ key, label, dot }) => (
         <div
           key={key}
           className="flex items-center gap-3 rounded-2xl bg-background-card px-4 py-3.5 text-body-sm font-medium"

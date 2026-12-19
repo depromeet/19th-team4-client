@@ -34,7 +34,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const homeQuery = useGetHome({ query: { retry: false, refetchOnReconnect: 'always' } });
   const fortuneQuery = useGetTodayFortune({ query: { retry: false } });
   const fortune = {
-    fortune: fortuneQuery.data?.data?.headline,
+    fortune: fortuneQuery.data?.data?.headline?.trim() || fortuneQuery.data?.data?.adviceTitle,
     fortuneDate: fortuneQuery.data?.data?.fortuneDate,
     fortunePending: fortuneQuery.isPending,
   };

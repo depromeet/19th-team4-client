@@ -182,7 +182,7 @@ export const getGetSajuAnalysisUrl = (requestKey: string) => {
 };
 
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export const getSajuAnalysis = async (
@@ -230,7 +230,7 @@ export type GetSajuAnalysisQueryResult = NonNullable<Awaited<ReturnType<typeof g
 export type GetSajuAnalysisQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysis<
@@ -253,7 +253,7 @@ export function useGetSajuAnalysis<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysis<
@@ -276,7 +276,7 @@ export function useGetSajuAnalysis<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysis<
@@ -291,7 +291,7 @@ export function useGetSajuAnalysis<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysis<
@@ -350,7 +350,7 @@ export type GetSajuAnalysisSuspenseQueryResult = NonNullable<
 export type GetSajuAnalysisSuspenseQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysisSuspense<
@@ -367,7 +367,7 @@ export function useGetSajuAnalysisSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysisSuspense<
@@ -384,7 +384,7 @@ export function useGetSajuAnalysisSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysisSuspense<
@@ -401,7 +401,7 @@ export function useGetSajuAnalysisSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다.
+ * 로그인 없이 부른다. 지금 상태와, 끝났으면 결과를 준다. result의 모양은 resultFormat이 정한다: LLM_V1은 지금까지의 모양, ENGINE_V2는 사주 엔진 계약을 따른 모양이다. 형식은 지금 설정이 아니라 분석을 만든 경로로 정해진다. ENGINE_V2에서 정해지지 않은 값은 null이고 onHold에 경로와 까닭이 있다.
  * @summary 사주 분석 조회
  */
 export function useGetSajuAnalysisSuspense<
@@ -432,7 +432,7 @@ export const getGetSajuWishSuggestionsUrl = (requestKey: string) => {
 };
 
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export const getSajuWishSuggestions = async (
@@ -484,7 +484,7 @@ export type GetSajuWishSuggestionsQueryResult = NonNullable<
 export type GetSajuWishSuggestionsQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestions<
@@ -509,7 +509,7 @@ export function useGetSajuWishSuggestions<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestions<
@@ -534,7 +534,7 @@ export function useGetSajuWishSuggestions<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestions<
@@ -551,7 +551,7 @@ export function useGetSajuWishSuggestions<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestions<
@@ -614,7 +614,7 @@ export type GetSajuWishSuggestionsSuspenseQueryResult = NonNullable<
 export type GetSajuWishSuggestionsSuspenseQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestionsSuspense<
@@ -631,7 +631,7 @@ export function useGetSajuWishSuggestionsSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestionsSuspense<
@@ -648,7 +648,7 @@ export function useGetSajuWishSuggestionsSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestionsSuspense<
@@ -665,7 +665,7 @@ export function useGetSajuWishSuggestionsSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다.
+ * 로그인 전 분석의 추천 소원. 예전 완료 결과에는 추천이 없을 수 있다. ENGINE_V2 결과의 main은 엔진 추천 소원이고 more는 빈 배열이다.
  * @summary 추천 소원 조회
  */
 export function useGetSajuWishSuggestionsSuspense<

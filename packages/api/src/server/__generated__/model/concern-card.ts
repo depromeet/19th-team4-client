@@ -5,33 +5,26 @@
  * OpenAPI spec version: v0
  */
 import type { ConcernQuarter } from './concern-quarter';
+import type { ConcernTiming } from './concern-timing';
 
 export interface ConcernCard {
-  title?: string;
+  title: string;
   overview: string;
-  /**
-   * 분기 순서대로 4개
-   * @minItems 4
-   * @maxItems 4
-   */
-  quarters?: ConcernQuarter[];
+  /** 분기 순서대로 4개 */
+  quarters: ConcernQuarter[];
   /**
    * quarters로 대체
    * @deprecated
    */
   quarterlyGuidance: string[];
+  /** 좋은 것을 한 문단으로 이은 글. 항목은 pursueItems */
   pursue: string;
+  /** 조심할 것을 한 문단으로 이은 글. 항목은 avoidItems */
   avoid: string;
-  /**
-   * 3개
-   * @minItems 3
-   * @maxItems 3
-   */
-  pursueItems?: string[];
-  /**
-   * 3개
-   * @minItems 3
-   * @maxItems 3
-   */
-  avoidItems?: string[];
+  /** 3개 */
+  pursueItems: string[];
+  /** 3개 */
+  avoidItems: string[];
+  /** 첫 화면 셋째 타일인 분야의 때 */
+  timing: ConcernTiming;
 }

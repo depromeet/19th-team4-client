@@ -4,12 +4,10 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { HomeWishResponseConcernCategory } from './home-wish-response-concern-category';
 
 export interface HomeWishResponse {
   id: number;
   content: string;
   startedOn: string;
   dayCount: number;
-  concernCategory?: HomeWishResponseConcernCategory;
 }

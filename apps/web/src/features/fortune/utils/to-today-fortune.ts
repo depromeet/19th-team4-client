@@ -1,9 +1,7 @@
-import { ApiError, type DailyFortuneResponse, type HourlyScore } from '@moun/api/server';
+import { ApiError, type DailyFortuneResponse } from '@moun/api/server';
 
 import { TIME_SEGMENTS } from '@/features/fortune/constants';
-import type { HourlyRhythm, TodayFortune } from '@/features/fortune/types';
-
-const HOURLY_SLOT_COUNT = 12;
+import type { TodayFortune } from '@/features/fortune/types';
 
 /** 서버 운세 응답을 화면에서 쓰는 형태로 바꾼다 */
 export function toTodayFortune(response: DailyFortuneResponse | null | undefined): TodayFortune {
@@ -12,41 +10,33 @@ export function toTodayFortune(response: DailyFortuneResponse | null | undefined
   return {
     date: response.fortuneDate,
     dayPillar: response.dayPillar,
-    title: response.headline,
-    chart: chartFromResponse(response),
+    title: response.headline?.trim() || response.adviceTitle,
+    rhythm: rhythmFromTimeScores(response.timeScores),
     message: { title: response.adviceTitle, body: response.adviceBody },
     stats: {
       good: response.goodPoint,
       caution: response.cautionPoint,
-      lucky: `${response.luckyColor} · ${response.luckyItem}`,
+      lucky: luckyLabel(response.luckyColor, response.luckyItem),
     },
   };
 }
 
-/** 유효한 `hourlyScores`가 있으면 24시간 차트, 아니면 6구간 `timeScores`를 쓴다 */
-function chartFromResponse(response: DailyFortuneResponse): TodayFortune['chart'] {
-  const hourly = hourlyRhythm(response.hourlyScores);
-  if (hourly) return { kind: 'hourly', rhythm: hourly };
-  return { kind: 'segments', rhythm: rhythmFromTimeScores(response.timeScores) };
-}
-
-function hourlyRhythm(hourlyScores: HourlyScore[] | undefined): HourlyRhythm | undefined {
-  if (!hourlyScores || hourlyScores.length !== HOURLY_SLOT_COUNT) return undefined;
-  if (hourlyScores.some(({ hour, score }, i) => hour !== i * 2 || typeof score !== 'number')) {
-    return undefined;
-  }
-  return hourlyScores;
-}
-
-/** 라이브 `timeScores` 6구간을 차트 라벨 순서대로 읽는다 */
+/** 라이브 `timeScores` 6구간을 차트 라벨 순서대로 읽는다. 비어 있는 구간이 있으면 차트를 숨긴다 */
 function rhythmFromTimeScores(timeScores: DailyFortuneResponse['timeScores'] | undefined) {
   if (!timeScores) throw invalidFortune();
 
-  return TIME_SEGMENTS.map(({ label }) => {
-    const score = timeScores[label];
-    if (typeof score !== 'number' || Number.isNaN(score)) throw invalidFortune();
-    return score;
-  });
+  const scores = TIME_SEGMENTS.map(({ label }) => timeScores[label]);
+  if (scores.every(isScore)) return scores;
+  if (scores.every((score) => score == null)) throw invalidFortune();
+  return null;
+}
+
+function isScore(score: number | null | undefined): score is number {
+  return typeof score === 'number' && !Number.isNaN(score);
+}
+
+function luckyLabel(color?: string | null, item?: string | null) {
+  return [color, item].filter((value) => value?.trim()).join(' · ');
 }
 
 function invalidFortune() {

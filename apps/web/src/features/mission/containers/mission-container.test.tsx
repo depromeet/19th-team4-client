@@ -25,7 +25,7 @@ const mission = {
 };
 const redrawn = { ...mission, id: 6, name: '빨간 펜으로 적기', element: 'FIRE', drawNo: 2 };
 const home = {
-  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1, concernCategory: 'CAREER' },
+  wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1 },
   stackedStones: [],
   receivedStones: [],
   stackedStoneCount: 0,

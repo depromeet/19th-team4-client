@@ -6,6 +6,6 @@
  */
 
 /**
- * 서울 기준 새벽 00~06시, 아침 06~09시, 오전 09~12시, 낮 12~17시, 저녁 17~21시, 밤 21~24시. 이전에 저장된 운세는 당시 구간으로 반환한다.
+ * 구간 이름과 점수의 맵. 서울 기준 새벽 00–06시, 아침 06–09시, 오전 09–12시, 낮 12–17시, 저녁 17–21시, 밤 21–24시이고 이전에 저장된 LLM_V1 운세는 당시 구간이다. ENGINE_V2는 시진 점수를 겹친 시간만큼 평균한 값이고 정하지 못한 구간은 null이다
  */
-export type DailyFortuneResponseTimeScores = { [key: string]: number };
+export type DailyFortuneResponseTimeScores = { [key: string]: number | null };

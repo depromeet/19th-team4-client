@@ -2,7 +2,6 @@
 
 import {
   isLivePublicSaju,
-  useGetHome,
   useGetMyPage,
   useGetMySajuAnalysisSuspense,
   useGetSajuAnalysisSuspense,
@@ -89,10 +88,6 @@ function PublicResult({
 
 function MyResult() {
   const { data: myPage } = useGetMyPage();
-  // 마이페이지 응답에는 분야가 없어 홈 응답의 소원 분야를 쓴다.
-  const { data: concernCategory } = useGetHome({
-    query: { select: (response) => response.data?.wish?.concernCategory },
-  });
   const {
     data: { data: analysis },
   } = useGetMySajuAnalysisSuspense();
@@ -103,7 +98,6 @@ function MyResult() {
     <SajuResultView
       name={myPage?.data?.saju?.name}
       result={analysis.result}
-      concernCategory={concernCategory}
       canChooseWish={false}
     />
   );
