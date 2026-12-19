@@ -1,10 +1,10 @@
 import { StoneContainer } from '@/features/stone/containers/stone-container';
+import { StoneScreen } from '@/features/stone/containers/stone-screen';
 import { ClientBoundary } from '@/shared/components/client-boundary';
-import { StateMessage } from '@/shared/components/state-message';
 
 export default function Page() {
   return (
-    <ClientBoundary fallback={<StateMessage title="돌탑을 불러오고 있어요" />}>
+    <ClientBoundary fallback={<StoneScreen page="stacking" homeState="pending" fortunePending />}>
       <StoneContainer page="stacking" />
     </ClientBoundary>
   );

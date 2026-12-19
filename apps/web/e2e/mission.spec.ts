@@ -386,7 +386,7 @@ test('조정된 돌탑 위치에서 돌을 끌어 올려 쌓을 수 있다', asy
   const y = stone.y + stone.height / 2;
   const targetX = tower.x + tower.width / 2;
   const targetY = tower.y - stone.height / 2 + 12; // 주춧돌 위 겹침 (STONE_OVERLAP.FOUNDATION)
-  const arrow = page.getByText('↑', { exact: true });
+  const arrow = page.getByTestId('lift-arrow');
   const hint = page.getByText('끌어 올리기', { exact: true });
   const arrowBefore = await arrow.boundingBox();
   const hintBefore = await hint.boundingBox();
