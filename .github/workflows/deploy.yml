@@ -4,7 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 배포 환경 선택
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - production
 
 permissions:
   contents: read
@@ -14,6 +24,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -24,5 +35,5 @@ jobs:
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           github-deployment: true
-          # main 푸시만 프로덕션. PR 프리뷰 빌드에서는 화면 API 목(MSW)을 켠다.
-          vercel-args: ${{ github.event_name == 'push' && '--prod' || '--build-env NEXT_PUBLIC_API_MOCKING=enabled' }}
+          # main 푸시와 수동 프로덕션 배포는 --prod, 그 외에는 MSW를 켠 프리뷰로 배포한다.
+          vercel-args: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && '--prod' || '--build-env NEXT_PUBLIC_API_MOCKING=enabled' }}
