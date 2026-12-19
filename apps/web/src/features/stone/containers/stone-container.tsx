@@ -16,7 +16,9 @@ import { useEffect, useState } from 'react';
 
 import { StoneScreen } from '@/features/stone/containers/stone-screen';
 import { STATE_PRESETS, StateMessage, StateMessageButton } from '@/shared/components/state-message';
+import { useMissionCompletion } from '@/shared/hooks/use-mission-completion';
 import { useOnlineStatus } from '@/shared/hooks/use-online-status';
+import { useToast } from '@/shared/hooks/use-toast';
 import { useFlowDraft } from '@/shared/stores/flow-draft';
 
 export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }) {
@@ -26,6 +28,8 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   const targetStoneId = searchParams.get('stone');
   const queryClient = useQueryClient();
 
+  const completion = useMissionCompletion();
+  const { toast, showToast } = useToast();
   const stacking = useStackStone();
   const [stackSucceeded, setStackSucceeded] = useState(false);
   const creatingWish = useCreateWish();
@@ -50,8 +54,23 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   });
 
   const errorCode = homeQuery.error instanceof ApiError ? homeQuery.error.code : undefined;
-  if (homeQuery.isPending) return <StoneScreen page={page} homeState="pending" {...fortune} />;
   const missingWish = errorCode === 'WISH_NOT_FOUND';
+  const pendingStone = homeQuery.data?.data?.receivedStones.find(
+    (stone) => stone.type === 'MISSION' && stone.status === 'RECEIVED',
+  );
+  const lift =
+    page === 'home' && pendingStone
+      ? (`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}` as const)
+      : undefined;
+
+  // 이동이 끝날 때까지 이미 그린 돌탑을 유지한다.
+  useEffect(() => {
+    if (page !== 'home') return;
+    if (missingWish) router.replace('/onboarding');
+    else if (lift) router.replace(lift);
+  }, [page, missingWish, lift, router]);
+
+  if (homeQuery.isPending) return <StoneScreen page={page} homeState="pending" {...fortune} />;
   // 다시 불러오다 실패해도 받아 둔 돌탑은 그대로 보여준다.
   if (!homeQuery.data?.data || missingWish) {
     if (homeQuery.error instanceof ApiError && homeQuery.error.status === 401) {
@@ -73,7 +92,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       );
     }
     if (page === 'home') {
-      if (missingWish) return <HomeRedirect href="/onboarding" />;
+      if (missingWish) return <StoneScreen page="home" homeState="pending" fortunePending />;
       return (
         <StoneScreen
           page="home"
@@ -121,13 +140,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
     );
   }
 
-  const pendingStone = homeQuery.data.data.receivedStones.find(
-    (stone) => stone.type === 'MISSION' && stone.status === 'RECEIVED',
-  );
-  if (page === 'home' && pendingStone) {
-    return <HomeRedirect href={`/towers/${pendingStone.wishId}/lift?stone=${pendingStone.id}`} />;
-  }
-
+  const { dailyMission } = homeQuery.data.data;
   if (
     page === 'stacking' &&
     !stackSucceeded &&
@@ -148,7 +161,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
     );
   }
 
-  // 미션 카드를 오류로 바꾸고 다시 시도할 조회. 미션이 사라졌으면 홈부터 다시 받는다.
+  // 미션이 사라졌으면 홈부터 다시 조회한다.
   const failedQuery =
     errorCode === 'MISSION_NOT_FOUND'
       ? homeQuery
@@ -156,6 +169,21 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
           (missionQuery.isError || (missionQuery.isSuccess && !missionQuery.data.data))
         ? missionQuery
         : undefined;
+
+  function completeMission() {
+    completion.mutate(
+      { id: dailyMission.id, data: {} },
+      {
+        onError: (error) =>
+          showToast(
+            error.code === 'MISSION_NOT_TODAY'
+              ? '날짜가 바뀌었어요. 오늘의 개운법을 확인해 주세요.'
+              : '미션 완료를 저장하지 못했어요. 다시 시도해주세요',
+            'error',
+          ),
+      },
+    );
+  }
 
   async function stackStone(id: number) {
     const response = await stacking.mutateAsync({ id });
@@ -183,36 +211,23 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
   return (
     <StoneScreen
       page={page}
-      onMissionRequested={(id) => {
-        if (id !== null) router.push(`/missions/${id}`);
-      }}
+      onOpenMission={() => router.push(`/missions/${dailyMission.id}`)}
+      missionPending={completion.isPending}
+      leavingForLift={!!lift}
+      missionError={completion.isError ? toast?.message : undefined}
+      onCompleteMission={online && dailyMission.status === 'ASSIGNED' ? completeMission : undefined}
       onStacked={() => router.replace('/home?stacked=1')}
       animateHeightInitially={page === 'home' && previewCompleted}
       targetStoneId={targetStoneId}
       home={homeQuery.data.data}
       {...fortune}
-      // 조회 중에는 배지 없는 카드를 그대로 둔다. (Figma 31 B 상태: 짧으면 스켈레톤을 생략한다)
       missionState={failedQuery && 'error'}
       onRetry={() => void failedQuery?.refetch()}
       missionElement={
-        missionQuery.data?.data?.id === homeQuery.data.data.dailyMission.id
-          ? missionQuery.data.data.element
-          : undefined
+        missionQuery.data?.data?.id === dailyMission.id ? missionQuery.data.data.element : undefined
       }
       stackStone={stackStone}
       stackingPending={stacking.isPending}
     />
   );
-}
-
-function HomeRedirect({
-  href,
-}: {
-  href: '/onboarding' | `/towers/${number}/lift?stone=${number}`;
-}) {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace(href);
-  }, [href, router]);
-  return <StoneScreen page="home" homeState="pending" fortunePending />;
 }
