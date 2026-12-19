@@ -113,6 +113,7 @@ it('Orval은 보호 API만 쿠키 프록시로 보내고 토큰을 직접 전달
     ).toBe(true);
   } finally {
     fetch.mockRestore();
+    vi.unstubAllGlobals();
   }
 });
 
@@ -154,27 +155,5 @@ it('갱신 서버가 일시적으로 실패하면 로그인 이동 대신 다시
   } finally {
     fetch.mockRestore();
     vi.unstubAllGlobals();
-  }
-});
-
-it('로그인 PR의 서버 주소를 보호 API 요청에도 사용한다', async () => {
-  vi.stubEnv('NEXT_PUBLIC_BACKEND_API_BASE_URL', '');
-  vi.stubEnv('NEXT_PUBLIC_AUTH_API_BASE_URL', 'https://auth.example/');
-  vi.resetModules();
-  const { serverHttp, setServerAccessTokenProvider } = await import('./http');
-  const fetch = vi
-    .spyOn(globalThis, 'fetch')
-    .mockImplementation(async () => Response.json({ data: {} }));
-  setServerAccessTokenProvider(() => 'session-token');
-  try {
-    await serverHttp('/home');
-    expect(fetch.mock.calls[0]?.[0]).toBe('https://auth.example/home');
-    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
-      'Bearer session-token',
-    );
-  } finally {
-    fetch.mockRestore();
-    vi.unstubAllEnvs();
-    vi.resetModules();
   }
 });

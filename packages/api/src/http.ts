@@ -39,12 +39,6 @@ export async function http<T>(url: string, init: RequestInit = {}): Promise<T> {
   return request(`${BASE_URL}${url}`, { ...init, credentials: 'include' });
 }
 
-let getServerAccessToken: () => string | null = () => null;
-
-export function setServerAccessTokenProvider(provider: () => string | null) {
-  getServerAccessToken = provider;
-}
-
 function publicRequest<T>(url: string, init: RequestInit) {
   const headers = new Headers(init.headers);
   headers.delete('Authorization');
@@ -63,16 +57,6 @@ export function publicSajuHttp<T>(url: string, init: RequestInit = {}): Promise<
 let refreshing: Promise<void> | undefined;
 
 export async function serverHttp<T>(url: string, init: RequestInit = {}): Promise<T> {
-  // 기존 카카오 콜백이 탭에 저장한 토큰은 쿠키 로그인으로 전환할 때까지 유지한다.
-  const token = getServerAccessToken();
-  if (token) {
-    const base =
-      BACKEND_API_BASE_URL || (process.env.NEXT_PUBLIC_AUTH_API_BASE_URL ?? '').replace(/\/$/, '');
-    const headers = new Headers(init.headers);
-    headers.set('Authorization', `Bearer ${token}`);
-    return request(base + url, { ...init, headers, credentials: 'omit' });
-  }
-
   const send = () => request<T>('/api' + url, { ...init, credentials: 'same-origin' });
   try {
     return await send();

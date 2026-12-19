@@ -1,47 +1,52 @@
 'use client';
 
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 
+import { Button } from '@/shared/components/ui/button';
 import { SocialLoginButton } from '@/shared/components/ui/social-login-button';
 
-export function KakaoLoginButton() {
+export function KakaoLoginButton({ entry = 'notify' }: { entry?: 'landing' | 'notify' }) {
   const [error, setError] = useState('');
 
   function start() {
-    const key = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY;
-    const redirectUri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
-    if (!key || !redirectUri) {
-      setError('카카오 로그인 설정을 확인해 주세요.');
-      return;
-    }
     try {
-      const state = crypto.randomUUID();
-      sessionStorage.setItem(
-        'kakao-oauth-state',
-        JSON.stringify({
-          state,
-          createdAt: Date.now(),
-          reading: new URLSearchParams(window.location.search).get('reading'),
-        }),
-      );
-      if (sessionStorage.getItem('flow-draft') === null) throw new Error();
-      const url = new URL('https://kauth.kakao.com/oauth/authorize');
-      url.search = new URLSearchParams({
-        client_id: key,
-        redirect_uri: redirectUri,
-        response_type: 'code',
-        state,
-      }).toString();
-      window.location.assign(url.toString());
+      const params = new URLSearchParams({ entry });
+      if (entry === 'notify') {
+        if (!sessionStorage.getItem('flow-draft')) throw new Error();
+        const reading = new URLSearchParams(window.location.search).get('reading');
+        if (reading) params.set('reading', reading);
+      }
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 카카오로 303 응답하는 인증 엔드포인트는 브라우저가 직접 열어야 한다.
+      window.location.assign('/auth/kakao/login?' + params.toString());
     } catch {
-      setError('로그인 정보를 저장할 수 없어요. 브라우저 설정을 확인해 주세요.');
+      setError('로그인 정보를 확인할 수 없어요. 브라우저 설정을 확인해 주세요.');
     }
   }
 
   return (
     <>
-      <SocialLoginButton provider="kakao" onClick={start} />
-      {error && <p role="alert">{error}</p>}
+      {entry === 'landing' ? (
+        <Button variant="sub" className="h-12" onClick={start}>
+          카카오 로그인
+        </Button>
+      ) : (
+        <SocialLoginButton provider="kakao" onClick={start} />
+      )}
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : (
+        <Suspense fallback={null}>
+          <LoginError />
+        </Suspense>
+      )}
     </>
   );
+}
+
+function LoginError() {
+  const params = useSearchParams();
+  return params?.has('loginError') ? (
+    <p role="alert">카카오 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>
+  ) : null;
 }

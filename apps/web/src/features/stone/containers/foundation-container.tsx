@@ -16,7 +16,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
 import { FoundationScreen } from '@/features/stone/components/foundation-screen';
-import { getBackendAccessToken, takeLoginOnboardingStatus } from '@/shared/apis/backend-auth';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
 import { useFlowDraft, type FlowDraft } from '@/shared/stores/flow-draft';
 
@@ -29,7 +28,7 @@ async function initialize(
   requestKey: string | undefined,
   wish: FlowDraft['wish'],
 ): Promise<StoneResponse | null> {
-  const onboarding = takeLoginOnboardingStatus() ?? (await getOnboardingStatus()).data;
+  const onboarding = (await getOnboardingStatus()).data;
   if (!onboarding) throw new Error('온보딩 상태를 확인하지 못했어요.');
   if (!onboarding.hasSajuProfile && !requestKey) {
     throw new Error('저장된 사주 분석을 찾지 못했어요.');
@@ -51,10 +50,8 @@ export function FoundationContainer() {
   const draftWish = useFlowDraft((draft) => draft.wish);
   const draftName = useFlowDraft((draft) => draft.profile?.name);
   const requestKey = useFlowDraft((draft) => draft.requestKey);
-  const tokenAvailable = Boolean(getBackendAccessToken());
   const initialization = useQuery({
     queryKey: ['foundation-initialization', requestKey, draftWish?.content],
-    enabled: tokenAvailable,
     retry: false,
     staleTime: Infinity,
     gcTime: 0,
@@ -66,7 +63,7 @@ export function FoundationContainer() {
     if (foundation === null) router.replace('/home');
   }, [foundation, router]);
 
-  if (!tokenAvailable) {
+  if (initialization.error instanceof ApiError && initialization.error.status === 401) {
     return (
       <StateMessage
         role="alert"

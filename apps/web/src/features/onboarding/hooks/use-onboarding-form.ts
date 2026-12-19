@@ -9,7 +9,7 @@ function updateForm(patch: Partial<OnboardingForm>) {
 }
 
 /**
- * 약관 동의(/) ~ 정보 입력(/onboarding) 화면이 함께 쓰는 입력값.
+ * 약관 동의(/terms) ~ 정보 입력(/onboarding) 화면이 함께 쓰는 입력값.
  * 탭의 초안 저장소에 두어 화면을 옮기거나 새로고침해도 이어서 입력할 수 있다.
  */
 export function useOnboardingForm() {

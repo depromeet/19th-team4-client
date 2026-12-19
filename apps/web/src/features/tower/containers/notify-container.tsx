@@ -1,5 +1,6 @@
 'use client';
 
+import { useGetOnboardingStatus } from '@moun/api/server';
 import * as m from 'motion/react-m';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -26,6 +27,7 @@ export function NotifyContainer({
   const requestKey = useSajuRequestKey(searchParams);
   const wish = useFlowDraft((draft) => wishFor(draft, requestKey));
   const notifications = useFlowDraft(resolveNotifications);
+  const onboarding = useGetOnboardingStatus({ query: { enabled: !!wish, retry: false } });
   if (!wish) {
     return (
       <StateMessage
@@ -50,7 +52,16 @@ export function NotifyContainer({
         />
       </m.div>
       <m.div {...riseIn(1)} className="mt-auto pt-8 pb-2">
-        {loginActions}
+        {onboarding.isPending ? null : onboarding.data?.data ? (
+          <Link
+            href="/towers/new/complete"
+            className="flex h-14 items-center justify-center rounded-16 bg-primary-normal text-title-sm text-label-inverse active:bg-primary-pressed"
+          >
+            계속하기
+          </Link>
+        ) : (
+          loginActions
+        )}
       </m.div>
     </>
   );
