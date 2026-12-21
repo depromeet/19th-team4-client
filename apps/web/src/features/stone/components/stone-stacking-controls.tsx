@@ -29,7 +29,6 @@ export function StoneStackingControls({
   const dragY = useMotionValue(0);
   const landingTarget = useRef({ x: 0, y: 0 });
   const settling = useRef(false);
-  const stoneRef = useRef<HTMLDivElement>(null);
   const [dragBounds, setDragBounds] = useState({ top: 0, bottom: 0, left: 0, right: 0 });
 
   useEffect(() => {
@@ -46,18 +45,17 @@ export function StoneStackingControls({
     return Promise.all([animate(dragX, x, transition), animate(dragY, y, transition)]);
   }
 
-  function prepareStack() {
-    if (settling.current) return false;
+  function prepareStack(button: HTMLButtonElement) {
     const slot = towerRef.current?.lastElementChild;
-    const handle = stoneRef.current?.getBoundingClientRect();
-    if (!slot || !handle) return false;
+    if (settling.current || !slot) return;
     setNotice(null);
     const top = slot.getBoundingClientRect();
+    const handle = button.getBoundingClientRect();
     landingTarget.current = {
       x: dragX.get() + top.left - handle.left,
       y: dragY.get() + top.top - STONE_STEP - handle.top,
     };
-    return true;
+    return handle;
   }
 
   async function settle(canLand: boolean) {
@@ -94,7 +92,7 @@ export function StoneStackingControls({
       <m.p
         {...fade}
         aria-hidden
-        className="pointer-events-none absolute bottom-[10px] left-1/2 -translate-x-1/2 text-body-sm text-label-alternative [@media(max-height:500px)]:bottom-[49px] [@media(max-height:500px)]:left-[calc(50%+62px)] [@media(max-height:500px)]:translate-x-0"
+        className="pointer-events-none absolute bottom-[10px] left-1/2 -translate-x-1/2 text-body-sm text-label-alternative [@media(max-height:500px)]:bottom-[49px] [@media(max-height:500px)]:translate-x-[62px]"
       >
         끌어 올리기
       </m.p>
@@ -111,9 +109,9 @@ export function StoneStackingControls({
         dragMomentum={false}
         style={{ x: dragX, y: dragY }}
         onPointerDown={(event) => {
-          if (!prepareStack()) return;
+          const handle = prepareStack(event.currentTarget);
+          if (!handle) return;
           const area = event.currentTarget.parentElement?.getBoundingClientRect();
-          const handle = event.currentTarget.getBoundingClientRect();
           if (area) {
             setDragBounds({
               top: Math.min(0, landingTarget.current.y - LANDING_RADIUS),
@@ -134,14 +132,12 @@ export function StoneStackingControls({
           void settle(canLand);
         }}
         onClick={(event) => {
-          if (event.detail !== 0 || !prepareStack()) return;
+          if (event.detail !== 0 || !prepareStack(event.currentTarget)) return;
           void settle(true);
         }}
-        className="absolute bottom-[34px] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center [@media(max-height:500px)]:bottom-2"
+        className="absolute bottom-[34px] left-1/2 -translate-x-1/2 touch-none [@media(max-height:500px)]:bottom-2"
       >
-        <div ref={stoneRef} className="pointer-events-none">
-          <TowerStone stone={stone} />
-        </div>
+        <TowerStone stone={stone} />
       </m.button>
       {notice && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[150px] z-30">

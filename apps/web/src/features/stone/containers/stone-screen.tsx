@@ -83,6 +83,7 @@ export function StoneScreen({
   onRetry,
 }: StoneScreenProps) {
   const stacking = page === 'stacking';
+  const lifting = stacking || leavingForLift;
   const completedToday = home?.dailyMission.status === 'COMPLETED' && !leavingForLift;
   const stoneCount = home?.stackedStones.length ?? 0;
   const localScrollRef = useRef<HTMLDivElement>(null);
@@ -148,10 +149,7 @@ export function StoneScreen({
       <main
         style={{ '--stone-step': `${STONE_STEP}px` } as CSSProperties}
         inert={leavingForLift}
-        className={cn(
-          styles.screen,
-          'relative isolate flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-none flex-col',
-        )}
+        className={cn(styles.screen, 'relative isolate flex-none')}
       >
         <div aria-hidden className={styles.background} />
         <span
@@ -205,68 +203,62 @@ export function StoneScreen({
             </m.div>
           )}
         </div>
-        <div className="relative mx-auto min-h-0 w-full max-w-[320px] flex-1">
+        <div
+          ref={scrollRef}
+          className={cn(
+            'relative mx-auto h-full max-w-[320px] [scrollbar-width:none] overscroll-contain [&::-webkit-scrollbar]:hidden',
+            recordOpen || lifting ? 'overflow-y-hidden' : 'overflow-y-auto',
+          )}
+          aria-label="돌탑"
+          tabIndex={recordOpen ? -1 : 0}
+        >
           <div
-            ref={scrollRef}
-            // 쌓을 위치가 화면 밖으로 밀리지 않게 한다.
-            style={recordOpen || stacking || leavingForLift ? { overflowY: 'hidden' } : undefined}
-            className="absolute inset-0 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden"
-            aria-label="돌탑"
-            tabIndex={recordOpen ? -1 : 0}
+            ref={observeScrollable}
+            data-landing={landing}
+            data-stacking={lifting}
+            data-placed={stacking && !!home && !receivedStone}
+            className={cn(styles.towerContent, 'flex min-h-full flex-col items-center justify-end')}
           >
-            <div
-              ref={observeScrollable}
-              data-landing={landing}
-              data-stacking={stacking || leavingForLift}
-              data-placed={stacking && !!home && !receivedStone}
-              className={cn(
-                styles.towerContent,
-                'flex min-h-full flex-col items-center justify-end',
-              )}
+            <m.p
+              aria-hidden={hideHeight}
+              className="h-[var(--label-space)] shrink-0 text-body-sm text-label-alternative"
+              initial={landing ? { opacity: 0 } : false}
+              animate={{ opacity: hideHeight ? 0 : 1 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
-              <m.p
-                aria-hidden={hideHeight}
-                className="h-[var(--label-space)] shrink-0 text-body-sm text-label-alternative"
-                initial={landing ? { opacity: 0 } : false}
-                animate={{ opacity: hideHeight ? 0 : 1 }}
-                transition={{ duration: reducedMotion ? 0 : 0.2 }}
-              >
-                {!stacking && (
-                  <>
-                    <m.span>{roundedHeight}</m.span>cm
-                  </>
-                )}
-              </m.p>
-              <div
-                ref={towerRef}
-                data-open={recordOpen}
-                className={cn(styles.tower, 'relative flex shrink-0 flex-col-reverse items-center')}
-              >
-                {stoneCount > 0 && <div aria-hidden className={styles.shadow} />}
-                {home?.stackedStones.map((stone, index) => {
-                  const active = selected?.id === stone.id;
-                  return (
-                    <div key={stone.id} className={styles.slot} data-selected={active}>
-                      <div className={cn(styles.stone, 'relative')}>
-                        <div role="img" aria-label={`${index + 1}번째 돌`}>
-                          <TowerStone stone={stone} />
-                        </div>
-                        {!stacking && stone.type === 'MISSION' && stone.status === 'STACKED' && (
-                          <button
-                            type="button"
-                            aria-label={`${index + 1}번째 돌 기록`}
-                            aria-expanded={active}
-                            aria-controls={active ? recordId : undefined}
-                            disabled={recordOpen && !active}
-                            className="pointer-events-auto absolute inset-x-0 top-1/2 h-[var(--stone-step)] -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-line-focus"
-                            onClick={() => select(active ? null : stone.id)}
-                          />
-                        )}
-                      </div>
+              {!stacking && (
+                <>
+                  <m.span>{roundedHeight}</m.span>cm
+                </>
+              )}
+            </m.p>
+            <div
+              ref={towerRef}
+              data-open={recordOpen}
+              className={cn(styles.tower, 'relative flex shrink-0 flex-col-reverse items-center')}
+            >
+              {stoneCount > 0 && <div aria-hidden className={styles.shadow} />}
+              {home?.stackedStones.map((stone, index) => {
+                const active = selected?.id === stone.id;
+                return (
+                  <div key={stone.id} className={styles.slot} data-selected={active}>
+                    <div className={cn(styles.stone, 'relative')}>
+                      <TowerStone stone={stone} alt={`${index + 1}번째 돌`} />
+                      {!stacking && stone.type === 'MISSION' && stone.status === 'STACKED' && (
+                        <button
+                          type="button"
+                          aria-label={`${index + 1}번째 돌 기록`}
+                          aria-expanded={active}
+                          aria-controls={active ? recordId : undefined}
+                          disabled={recordOpen && !active}
+                          className="pointer-events-auto absolute inset-0 my-auto h-[var(--stone-step)] cursor-pointer focus-visible:outline-2 focus-visible:outline-line-focus"
+                          onClick={() => select(active ? null : stone.id)}
+                        />
+                      )}
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -294,7 +286,7 @@ export function StoneScreen({
             )}
           </div>
         )}
-        {!stacking && !leavingForLift && scrollable && (
+        {!lifting && scrollable && (
           <FloatingButton
             disabled={recordOpen}
             icon="arrow-up"

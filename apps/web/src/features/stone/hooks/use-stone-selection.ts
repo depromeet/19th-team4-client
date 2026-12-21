@@ -18,12 +18,7 @@ export function useStoneSelection(
     if (!target) return;
 
     const position = () => {
-      // 슬롯 간 상대 거리를 재면 진입 중 돌탑 전체의 Y 이동량이 상쇄된다.
-      const rect = target.getBoundingClientRect();
-      const base = tower.getBoundingClientRect().bottom;
-      const remainingScroll =
-        content.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
-      const shift = base - rect.bottom - remainingScroll;
+      const shift = scroller.getBoundingClientRect().bottom - target.getBoundingClientRect().bottom;
       tower.style.setProperty('--stone-shift', `${shift}px`);
     };
 
@@ -33,7 +28,6 @@ export function useStoneSelection(
 
     position();
     const observer = new ResizeObserver(position);
-    observer.observe(tower);
     observer.observe(content);
     observer.observe(scroller);
     window.addEventListener('resize', position);

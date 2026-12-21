@@ -9,8 +9,7 @@ import { Sparkles } from '@/shared/components/ui/sparkles';
 import { ELEMENT_HANJA, ELEMENT_NAME, ELEMENT_ORDER } from '@/shared/utils/element';
 import { riseIn } from '@/shared/utils/motion';
 
-const MAIN_CLASS =
-  'relative isolate flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-none flex-col';
+const MAIN_CLASS = 'relative isolate flex min-h-screen-safe flex-none flex-col';
 
 /** Figma 30 반짝이 위치. 402px 너비와 글로우 높이(200px)에 대한 % */
 const SPARKLES = [
@@ -45,7 +44,7 @@ export function FoundationScreen({
       <h1 className="pt-[88px] text-center text-display whitespace-pre-line">
         {`${owner}만의 첫 번째\n소원돌이에요`}
       </h1>
-      <div className="relative -mx-6 mt-[55px] flex h-50 flex-col items-center justify-center">
+      <div className="relative -mx-6 mt-[55px] grid h-50 place-items-center">
         {/* Figma glow와 haze. 라이트(1164:7547)의 옅은 글로우는 accent-glow 토큰의 라이트 값이 맡는다. */}
         <span
           aria-hidden

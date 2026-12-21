@@ -334,8 +334,7 @@ for (const viewport of [
     const draggable = page.getByRole('button', { name: '돌을 끌어 올려 쌓기' });
     const target = page.getByRole('img', { name: '1번째 돌' });
     await expect(draggable).toBeVisible();
-    const graphic = draggable.locator('div').first();
-    const stone = await visibleBox(graphic);
+    const stone = await visibleBox(draggable);
     const tower = await visibleBox(target);
     const x = stone.x + stone.width / 2;
     const y = stone.y + stone.height / 2;
@@ -351,7 +350,7 @@ for (const viewport of [
     await page.mouse.move(targetX, targetY - 30, { steps: 20 });
     await expect
       .poll(async () => {
-        const moved = await visibleBox(graphic);
+        const moved = await visibleBox(draggable);
         return moved.y + moved.height / 2;
       })
       .toBeLessThan(targetY - 20);
@@ -361,24 +360,21 @@ for (const viewport of [
       const deadline = performance.now() + 3000;
       while (positions.length < 60 && performance.now() < deadline) {
         await new Promise(requestAnimationFrame);
-        const rect = document.querySelector('[aria-label="2번째 돌"]')?.getBoundingClientRect();
+        const rect = document.querySelector('img[alt="2번째 돌"]')?.getBoundingClientRect();
         if (rect?.height) positions.push(rect.top);
       }
       return positions;
     });
     await page.mouse.up();
     await expect(page).toHaveURL(/\/home\?stacked=1$/);
-    await expect(page.getByRole('img', { name: '2번째 돌' }).locator('img')).toHaveAttribute(
-      'src',
-      src,
-    );
+    const placed = page.getByRole('img', { name: '2번째 돌' });
+    await expect(placed).toHaveAttribute('src', src);
     await expect(page.getByText('6cm')).toBeVisible();
     const positions = await samples;
-    const placed = await visibleBox(page.getByRole('img', { name: '2번째 돌' }));
     const landingY = targetY - stone.height / 2;
     expect(positions.length).toBeGreaterThan(2);
     expect(positions[0]).toBeCloseTo(landingY, 0);
-    expect(placed.y).toBeCloseTo(landingY, 0);
+    expect((await visibleBox(placed)).y).toBeCloseTo(landingY, 0);
     expect(
       Math.max(...positions.slice(1).map((top, i) => Math.abs(top - positions[i]!))),
     ).toBeLessThan(1);
