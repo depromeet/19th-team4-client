@@ -1,6 +1,28 @@
-import { Stone } from '@/shared/components/ui/stone';
+'use client';
 
-/** 돌탑의 돌. 박스는 Figma Asset/돌 과 같은 110×39(주춧돌), 110×71(미션돌)이라 쌓인 높이가 바뀌지 않는다. */
-export function TowerStone({ foundation = false }: { foundation?: boolean }) {
-  return <Stone type={foundation ? 'foundation' : 'mission'} className="w-[110px]" />;
+import type { StoneResponse } from '@moun/api/server';
+import Image from 'next/image';
+import { useState } from 'react';
+
+import { STONE_ASSETS } from '@/shared/utils/stone-assets';
+
+export function TowerStone({ stone }: { stone: StoneResponse }) {
+  const { assetUrl, type } = stone;
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const remote = assetUrl?.startsWith('https://') && assetUrl !== failedUrl ? assetUrl : null;
+  const fallback = STONE_ASSETS[type === 'FOUNDATION' ? 'foundation' : 'mission'];
+
+  return (
+    <Image
+      unoptimized
+      loading={stone.status === 'RECEIVED' ? 'eager' : 'lazy'}
+      src={remote ?? fallback.src}
+      width={100}
+      height={100}
+      alt=""
+      draggable={false}
+      onError={remote ? () => setFailedUrl(remote) : undefined}
+      className="pointer-events-none size-[100px] object-contain select-none"
+    />
+  );
 }

@@ -66,14 +66,14 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
   );
   await renderTower();
   const initial = towerRects();
-  expect(initial.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
-    [146, 693, 110, 39],
-    [146, 634, 110, 71],
-    [146, 582, 110, 71],
-    [146, 530, 110, 71],
-    [146, 478, 110, 71],
-    [146, 426, 110, 71],
-  ]);
+  initial.forEach((rect, i) => {
+    expect([rect.x, rect.y, rect.width, rect.height]).toEqual([151, 632 - i * 45, 100, 100]);
+    if (i > 0) {
+      const button = stone(i + 1).element();
+      expect(button.getBoundingClientRect().height).toBe(45);
+      expect(document.elementFromPoint(rect.x + 50, rect.y + 50)).toBe(button);
+    }
+  });
 
   function checkTower() {
     const current = towerRects();
@@ -93,9 +93,9 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
   expect(record.getBoundingClientRect().width).toBeLessThan(322);
   expect(getComputedStyle(record).transformOrigin).toBe('161px 436px');
   checkTower();
-  await expect.poll(checkTower).toBeCloseTo(196, 1);
+  await expect.poll(checkTower).toBeCloseTo(215, 1);
   await expect.poll(() => record.getBoundingClientRect().width).toBe(322);
-  expect(stone(6).element().getBoundingClientRect().top).toBeCloseTo(622, 1);
+  expect(graphic(6).element().getBoundingClientRect().top).toBeCloseTo(622, 1);
   expect(record.getBoundingClientRect().bottom).toBe(597);
   await userEvent.keyboard('{Escape}');
   checkTower();
@@ -125,7 +125,9 @@ it('돌탑 진입 중 기록을 열어도 이동이 끝나면 말풍선과 돌 �
   await expect.element(bubble.getByText('산책하기')).toBeInTheDocument();
   await expect
     .poll(
-      () => trigger.getBoundingClientRect().top - bubble.element().getBoundingClientRect().bottom,
+      () =>
+        graphic(2).element().getBoundingClientRect().top -
+        bubble.element().getBoundingClientRect().bottom,
     )
     .toBeCloseTo(25, 1);
   expect(tower.getBoundingClientRect().bottom).toBe(732);
@@ -152,62 +154,6 @@ it('말풍선이 닫히는 중 다른 돌을 열면 새 버튼은 새 말풍선�
   expect(current?.getAttribute('aria-label')).toBe('돌 기록');
   expect(current?.hasAttribute('inert')).toBe(false);
   await expect.poll(() => previous.isConnected).toBe(false);
-});
-
-it('돌마다 이미지 비율이 달라도 첫 미션돌 하단과 선택한 돌 위 말풍선 간격을 유지한다', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () =>
-      Response.json({ data: { date: '2026-12-07', name: '산책하기', record: '공원을 걸었다.' } }),
-    ),
-  );
-  await renderTower();
-
-  async function changeImage(index: number, height: number) {
-    const img = graphic(index).element().querySelector('img')!;
-    // 고정된 CSS 높이로 덮어쓰지 않고 원본 비율이 다른 이미지의 로딩을 재현한다.
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="${height}"/>`;
-    img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-    await img.decode();
-  }
-
-  await changeImage(1, 45);
-  await changeImage(2, 55);
-  await changeImage(3, 65);
-  await changeImage(4, 100);
-  const initial = towerRects();
-  expect(initial[0]!.height).toBeLessThan(39);
-  expect(initial[1]!.height).toBeLessThan(71);
-  expect(initial[3]!.height).toBeGreaterThan(85);
-  for (let i = 1; i < initial.length; i++) {
-    expect(initial[i]!.bottom - initial[i - 1]!.top).toBeCloseTo(i === 1 ? 12 : 19, 1);
-  }
-
-  async function checkPosition() {
-    await expect
-      .poll(() => graphic(4).element().getBoundingClientRect().bottom)
-      .toBeCloseTo(initial[1]!.bottom - 12, 1);
-    await expect
-      .poll(
-        () =>
-          graphic(4).element().getBoundingClientRect().top -
-          bubble.element().getBoundingClientRect().bottom,
-      )
-      .toBeCloseTo(25, 1);
-  }
-
-  await stone(4).click();
-  await expect.element(bubble.getByText('산책하기')).toBeVisible();
-  await checkPosition();
-  await changeImage(4, 60);
-  expect(graphic(4).element().getBoundingClientRect().height).toBeLessThan(71);
-  await checkPosition();
-  await changeImage(3, 85);
-  await checkPosition();
-  await userEvent.keyboard('{Escape}');
-  await expect
-    .poll(() => graphic(2).element().getBoundingClientRect().bottom)
-    .toBeCloseTo(initial[1]!.bottom, 1);
 });
 
 it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날짜와 개운법을 보여준다', async () => {
@@ -242,9 +188,9 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   await expect.element(bubble.getByText('26년 12월 7일')).toBeVisible();
   await expect.element(bubble.getByText('책상에 화분을 놓았다.')).toBeVisible();
   await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(436, 0);
-  await expect.poll(() => stone(2).element().getBoundingClientRect().bottom).toBeCloseTo(693, 0);
-  await expect.poll(() => stone(2).element().getBoundingClientRect().height).toBeCloseTo(71, 0);
-  await expect.poll(() => stone(3).element().getBoundingClientRect().bottom).toBeCloseTo(641, 0);
+  await expect.poll(() => graphic(2).element().getBoundingClientRect().bottom).toBeCloseTo(722, 0);
+  await expect.poll(() => graphic(2).element().getBoundingClientRect().height).toBeCloseTo(100, 0);
+  await expect.poll(() => graphic(3).element().getBoundingClientRect().bottom).toBeCloseTo(677, 0);
 
   await stone(2).click();
   await expect.element(bubble).not.toBeInTheDocument();
@@ -254,7 +200,7 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   await expect.element(bubble.getByText('26년 12월 11일')).toBeVisible();
   await expect.element(bubble.getByText('책상에 화분을 놓았다.')).not.toBeInTheDocument();
   await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(155, 0);
-  await expect.poll(() => stone(6).element().getBoundingClientRect().bottom).toBeCloseTo(693, 0);
+  await expect.poll(() => graphic(6).element().getBoundingClientRect().bottom).toBeCloseTo(722, 0);
 
   await page.getByRole('button', { name: '돌 기록 닫기' }).click({ position: { x: 10, y: 400 } });
   await expect.element(bubble).not.toBeInTheDocument();
@@ -315,7 +261,9 @@ it('주춧돌에는 기록 버튼이 없고 눌러도 상세 조회나 이동이
   await renderTower();
   const before = towerRects();
   await expect.element(stone(1)).not.toBeInTheDocument();
-  await graphic(1).click();
+  const base = before[0]!;
+  const tower = page.getByLabelText('돌탑', { exact: true });
+  await tower.click({ position: { x: tower.element().clientWidth / 2, y: base.top + 50 } });
   await expect.element(bubble).not.toBeInTheDocument();
   expect(fetchStone).not.toHaveBeenCalled();
   expect(towerRects().map((rect) => rect.top)).toEqual(before.map((rect) => rect.top));
@@ -334,7 +282,7 @@ it('미션돌 기록 조회에 실패하면 재시도할 수 있다', async () =
   await renderTower();
   await stone(2).click();
   await expect.element(bubble.getByRole('alert')).toBeVisible();
-  await expect.poll(() => stone(2).element().getBoundingClientRect().bottom).toBeCloseTo(693, 0);
+  await expect.poll(() => graphic(2).element().getBoundingClientRect().bottom).toBeCloseTo(722, 0);
   await bubble.getByRole('button', { name: '다시 시도' }).click();
   await expect.element(bubble.getByText('산책하기')).toBeVisible();
   await userEvent.keyboard('{Escape}');
@@ -406,14 +354,16 @@ it('작은 화면에서 스크롤한 돌을 선택해도 말풍선과 개운법�
     await expect.poll(() => tower.scrollTop).toBeGreaterThan(0);
     // 헤더는 고정 레이어라 스크롤해도 가리지 않는다.
     expect(heading.checkVisibility({ opacityProperty: true })).toBe(true);
-    const before = stone(3).element().getBoundingClientRect().bottom;
+    const before = graphic(3).element().getBoundingClientRect().bottom;
     await stone(3).click();
     await expect.element(bubble.getByText('산책하기')).toBeVisible();
-    await expect.poll(() => stone(3).element().getBoundingClientRect().bottom).toBeCloseTo(516, 0);
-    await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(339, 0);
+    await expect
+      .poll(() => graphic(3).element().getBoundingClientRect().bottom)
+      .toBeCloseTo(523, 0);
+    await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(316, 0);
     await stone(3).click();
     await expect
-      .poll(() => stone(3).element().getBoundingClientRect().bottom)
+      .poll(() => graphic(3).element().getBoundingClientRect().bottom)
       .toBeCloseTo(before, 0);
     await page.getByRole('button', { name: '돌탑 맨 위로 이동' }).click();
     await expect.poll(() => tower.scrollTop).toBe(0);
@@ -438,6 +388,7 @@ it('화면이 바뀌어도 말풍선과 선택한 미션돌이 헤더 아래에 
     for (const [width, height] of [
       [674, 1025],
       [667, 375],
+      [568, 320],
       [375, 667],
       [402, 874],
     ] as const) {
@@ -445,7 +396,7 @@ it('화면이 바뀌어도 말풍선과 선택한 미션돌이 헤더 아래에 
       await expect
         .poll(() => {
           const box = bubble.element().getBoundingClientRect();
-          const selected = stone(6).element().getBoundingClientRect();
+          const selected = graphic(6).element().getBoundingClientRect();
           return (
             box.top >= 56 &&
             box.left >= 24 &&

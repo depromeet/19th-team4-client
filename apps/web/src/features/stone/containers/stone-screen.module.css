@@ -1,10 +1,12 @@
 .screen {
   /* 기록을 열어도 스크롤 영역은 그대로 두고 선택한 돌의 기준선만 바꾼다. */
   --tower-bottom: 142px;
-  --record-base: max(24px, var(--half-height, 50dvh) - 283px - env(safe-area-inset-bottom));
-  --mission-bottom: calc(var(--record-base) + var(--mission-offset, 0px));
+  --record-base: max(
+    var(--stone-step),
+    var(--half-height, 50dvh) - 285px - env(safe-area-inset-bottom)
+  );
   --record-gap: 25px;
-  --record-bottom: calc(var(--mission-bottom) + var(--selected-height, 0px) + var(--record-gap));
+  --record-bottom: calc(var(--record-base) + 100px + var(--record-gap));
   --record-top: 82px;
 }
 
@@ -16,22 +18,29 @@
 }
 
 .towerContent {
-  /* 최대 8개(410px)를 보여주고 나머지는 스크롤한다. */
-  --stones-top: 258px;
+  --stones-top: 253px;
   --label-space: 34px;
-  --top: max(
+  --available: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  /* 주춧돌과 미션돌 7개까지 한 화면에 맞춘다. */
+  --lift-top: max(
     var(--stones-top),
-    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--tower-bottom) -
-      var(--label-space) - 410px
+    var(--available) - var(--tower-bottom) - var(--label-space) - 100px - 7 * var(--stone-step)
   );
-  --landing-top: calc(var(--top) - 52px);
-  padding-top: var(--top);
+  --landing-top: calc(var(--lift-top) - var(--stone-step));
+  padding-top: var(--lift-top);
   padding-bottom: var(--tower-bottom);
 }
 
-/* 주춧돌과 첫 미션돌은 12px, 미션돌끼리는 19px 겹친다. */
-.towerContent[data-first-mission='true'] {
-  --landing-top: calc(var(--top) - 59px);
+.towerContent[data-stacking='false'] {
+  padding-top: max(var(--lift-top), var(--stones-top), var(--header-height, 0px) + 12px);
+}
+
+.slot + .slot {
+  margin-bottom: calc(var(--stone-step) - 100px);
+}
+
+.slot {
+  pointer-events: none;
 }
 
 .towerContent[data-placed='true'] {
@@ -39,6 +48,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .screen[inert] .towerContent {
+    transition: padding-top 200ms ease-out;
+  }
+
   .towerContent[data-landing='true'] {
     animation: settle 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -59,10 +72,14 @@
 
 @media (max-height: 500px) {
   .screen {
-    --tower-bottom: 100px;
-    --record-base: 16px;
+    --tower-bottom: 116px;
+    --record-base: var(--stone-step);
     --record-gap: 12px;
     --record-top: 64px;
+  }
+
+  .towerContent {
+    --lift-top: calc(clamp(145px, var(--available) - 216px, 216px) - var(--label-space));
   }
 }
 
@@ -103,7 +120,7 @@
 
 .shadow {
   position: absolute;
-  bottom: -10px;
+  bottom: 8px;
   width: 254px;
   height: 14px;
   pointer-events: none;

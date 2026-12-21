@@ -1,10 +1,11 @@
+import type { StoneResponse } from '@moun/api/server';
 import * as m from 'motion/react-m';
 
+import { TowerStone } from '@/features/stone/components/tower-stone';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Sparkles } from '@/shared/components/ui/sparkles';
-import { Stone } from '@/shared/components/ui/stone';
 import { ELEMENT_HANJA, ELEMENT_NAME, ELEMENT_ORDER } from '@/shared/utils/element';
 import { riseIn } from '@/shared/utils/motion';
 
@@ -21,7 +22,7 @@ const SPARKLES = [
 
 type Props = {
   previewName?: string;
-  element?: string;
+  stone: StoneResponse;
   stackError: boolean;
   stackingPending: boolean;
   onPlace: () => void;
@@ -29,12 +30,12 @@ type Props = {
 
 export function FoundationScreen({
   previewName,
-  element,
+  stone,
   stackError,
   stackingPending,
   onPlace,
 }: Props) {
-  const knownElement = ELEMENT_ORDER.find((value) => value === element);
+  const knownElement = ELEMENT_ORDER.find((value) => value === stone.element);
   const elementLabel = knownElement
     ? `${ELEMENT_HANJA[knownElement]} · ${knownElement === 'WOOD' ? '새싹' : ELEMENT_NAME[knownElement]}의 기운`
     : '주춧돌에 기운을 담았어요';
@@ -44,7 +45,7 @@ export function FoundationScreen({
       <h1 className="pt-[88px] text-center text-display whitespace-pre-line">
         {`${owner}만의 첫 번째\n소원돌이에요`}
       </h1>
-      <div className="relative -mx-6 mt-[55px] flex h-50 flex-col items-center">
+      <div className="relative -mx-6 mt-[55px] flex h-50 flex-col items-center justify-center">
         {/* Figma glow와 haze. 라이트(1164:7547)의 옅은 글로우는 accent-glow 토큰의 라이트 값이 맡는다. */}
         <span
           aria-hidden
@@ -55,8 +56,8 @@ export function FoundationScreen({
           className="absolute top-8 h-[98px] w-[226px] rounded-full bg-accent-glow/35 blur-[25px]"
         />
         <Sparkles motion="entrance" items={SPARKLES} />
-        <m.div {...riseIn(0, { distance: -16 })} className="mt-[57px]">
-          <Stone type="foundation" className="w-55" />
+        <m.div {...riseIn(0, { distance: -16 })}>
+          <TowerStone stone={stone} />
         </m.div>
       </div>
       <div className="mt-[55px] text-center">
@@ -71,7 +72,7 @@ export function FoundationScreen({
           주춧돌을 놓지 못했어요. 다시 시도해주세요.
         </p>
       )}
-      <BottomActions>
+      <BottomActions sticky={false}>
         <Button loading={stackingPending} onClick={() => void onPlace()}>
           다음
         </Button>
@@ -95,7 +96,7 @@ export function FoundationSkeleton() {
         <Skeleton className="h-6 w-40" />
         <Skeleton className="w-50" />
       </div>
-      <BottomActions>
+      <BottomActions sticky={false}>
         <Button disabled>다음</Button>
       </BottomActions>
     </main>

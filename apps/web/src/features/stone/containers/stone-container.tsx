@@ -234,7 +234,7 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       onCompleteMission={online && dailyMission.status === 'ASSIGNED' ? completeMission : undefined}
       onStacked={() => router.replace('/home?stacked=1')}
       animateHeightInitially={stacked && !restoringStack}
-      receivedStoneId={pendingStone?.id}
+      receivedStone={pendingStone}
       home={homeQuery.data.data}
       {...fortune}
       missionState={failedQuery && 'error'}

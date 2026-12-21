@@ -1,15 +1,13 @@
+import type { StoneResponse } from '@moun/api/server';
 import { animate, m, useDragControls, useMotionValue, type Transition } from 'motion/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { TowerStone } from '@/features/stone/components/tower-stone';
-import {
-  isWithinLandingRange,
-  LANDING_RADIUS,
-  STONE_OVERLAP,
-} from '@/features/stone/utils/landing';
+import { isWithinLandingRange, LANDING_RADIUS, STONE_STEP } from '@/features/stone/utils/landing';
 import { Toast } from '@/shared/components/ui/toast';
 
 type Props = {
+  stone: StoneResponse;
   towerRef: RefObject<HTMLDivElement | null>;
   stackingPending: boolean;
   towerOverflows: boolean;
@@ -18,6 +16,7 @@ type Props = {
 };
 
 export function StoneStackingControls({
+  stone,
   towerRef,
   stackingPending,
   towerOverflows,
@@ -50,15 +49,13 @@ export function StoneStackingControls({
   function prepareStack() {
     if (settling.current) return false;
     const slot = towerRef.current?.lastElementChild;
-    const stone = stoneRef.current?.getBoundingClientRect();
-    if (!slot || !stone) return false;
+    const handle = stoneRef.current?.getBoundingClientRect();
+    if (!slot || !handle) return false;
     setNotice(null);
     const top = slot.getBoundingClientRect();
-    const overlap =
-      STONE_OVERLAP[slot.getAttribute('data-mission') === 'true' ? 'MISSION' : 'FOUNDATION'];
     landingTarget.current = {
-      x: dragX.get() + top.left + top.width / 2 - stone.left - stone.width / 2,
-      y: dragY.get() + top.top + overlap - stone.bottom,
+      x: dragX.get() + top.left - handle.left,
+      y: dragY.get() + top.top - STONE_STEP - handle.top,
     };
     return true;
   }
@@ -97,7 +94,7 @@ export function StoneStackingControls({
       <m.p
         {...fade}
         aria-hidden
-        className="pointer-events-none absolute bottom-[calc(var(--tower-bottom)-99px)] left-1/2 -translate-x-1/2 text-body-sm text-label-alternative"
+        className="pointer-events-none absolute bottom-[10px] left-1/2 -translate-x-1/2 text-body-sm text-label-alternative [@media(max-height:500px)]:bottom-[49px] [@media(max-height:500px)]:left-[calc(50%+62px)] [@media(max-height:500px)]:translate-x-0"
       >
         끌어 올리기
       </m.p>
@@ -140,10 +137,10 @@ export function StoneStackingControls({
           if (event.detail !== 0 || !prepareStack()) return;
           void settle(true);
         }}
-        className="absolute bottom-[calc(var(--tower-bottom)-79px)] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center"
+        className="absolute bottom-[34px] left-1/2 flex -translate-x-1/2 touch-none flex-col items-center [@media(max-height:500px)]:bottom-2"
       >
         <div ref={stoneRef} className="pointer-events-none">
-          <TowerStone />
+          <TowerStone stone={stone} />
         </div>
       </m.button>
       {notice && (

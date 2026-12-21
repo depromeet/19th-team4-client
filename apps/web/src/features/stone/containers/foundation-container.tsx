@@ -153,7 +153,7 @@ function FoundationStage({ stone, previewName }: { stone: StoneResponse; preview
   return (
     <FoundationScreen
       previewName={previewName}
-      element={stone.element}
+      stone={stone}
       stackError={stacking.isError}
       // 홈으로 넘어가는 동안에도 버튼을 막아 둔다.
       stackingPending={stacking.isPending || stacking.isSuccess}

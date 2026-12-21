@@ -66,7 +66,7 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
 function RecordContent({ detail }: { detail: Mission }) {
   return (
     <>
-      <div className="min-h-5 overflow-y-auto overscroll-contain">
+      <div className="min-h-5 overflow-y-auto overscroll-contain [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:overflow-visible">
         <time className="text-label-assistive" dateTime={detail.date}>
           {recordDate.format(new Date(detail.date))}
         </time>

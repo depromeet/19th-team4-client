@@ -1,6 +1,6 @@
 'use client';
 
-import type { DailyMissionResponseElement, HomeResponse } from '@moun/api/server';
+import type { DailyMissionResponseElement, HomeResponse, StoneResponse } from '@moun/api/server';
 import { onlineManager } from '@tanstack/react-query';
 import {
   animate,
@@ -12,7 +12,14 @@ import {
   useReducedMotion,
   useTransform,
 } from 'motion/react';
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 
 import { MissionCard } from '@/features/stone/components/mission-card';
 import { MissionError } from '@/features/stone/components/mission-error';
@@ -22,7 +29,7 @@ import { TowerHeader } from '@/features/stone/components/tower-header';
 import { TowerStone } from '@/features/stone/components/tower-stone';
 import { StoneRecordContainer } from '@/features/stone/containers/stone-record-container';
 import { useStoneSelection } from '@/features/stone/hooks/use-stone-selection';
-import { STONE_OVERLAP } from '@/features/stone/utils/landing';
+import { STONE_STEP } from '@/features/stone/utils/landing';
 import { FloatingButton } from '@/shared/components/ui/floating-button';
 import { Toast } from '@/shared/components/ui/toast';
 import { useOnlineStatus } from '@/shared/hooks/use-online-status';
@@ -40,7 +47,7 @@ type StoneScreenProps = {
   missionError?: string;
   onStacked?: () => void;
   animateHeightInitially?: boolean;
-  receivedStoneId?: number;
+  receivedStone?: StoneResponse;
   home?: HomeResponse;
   fortune?: string;
   fortuneDate?: string;
@@ -63,7 +70,7 @@ export function StoneScreen({
   missionError,
   onStacked,
   animateHeightInitially = false,
-  receivedStoneId,
+  receivedStone,
   home,
   fortune,
   fortuneDate,
@@ -91,6 +98,14 @@ export function StoneScreen({
     observer.observe(content);
     return () => observer.disconnect();
   }, []);
+  const observeHeader = useCallback((header: HTMLDivElement | null) => {
+    if (!header) return;
+    const observer = new ResizeObserver(() => {
+      header.parentElement?.style.setProperty('--header-height', `${header.offsetHeight}px`);
+    });
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   const online = useOnlineStatus();
   const reducedMotion = useReducedMotion();
   const landing = animateHeightInitially && !homeState && !reducedMotion;
@@ -101,15 +116,15 @@ export function StoneScreen({
   const towerRef = useRef<HTMLDivElement>(null);
 
   const stackedStones = stacking ? undefined : home?.stackedStones;
-  const { screenRef, selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
+  const { selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
   const recordOpen = Boolean(selected);
   const recordId = selected && `stone-record-${selected.id}`;
 
   async function addStone() {
     // 안착 애니메이션 도중 연결이 끊길 수 있다.
     if (stackingPending || !onlineManager.isOnline()) return false;
-    if (receivedStoneId === undefined || !stackStone) return false;
-    await stackStone(receivedStoneId);
+    if (!receivedStone || !stackStone) return false;
+    await stackStone(receivedStone.id);
     onStacked?.();
     return true;
   }
@@ -131,7 +146,7 @@ export function StoneScreen({
   return (
     <LazyMotion features={domMax}>
       <main
-        ref={screenRef}
+        style={{ '--stone-step': `${STONE_STEP}px` } as CSSProperties}
         inert={leavingForLift}
         className={cn(
           styles.screen,
@@ -143,7 +158,10 @@ export function StoneScreen({
           aria-hidden
           className="pointer-events-none absolute bottom-[calc(var(--tower-bottom)-8px)] left-1/2 -z-10 h-90 w-75 -translate-x-1/2 rounded-full bg-accent-normal opacity-12 blur-[35px]"
         />
-        <div className={cn('absolute inset-x-0 top-0 z-50', recordOpen && 'pointer-events-none')}>
+        <div
+          ref={observeHeader}
+          className={cn('absolute inset-x-0 top-0 z-50', recordOpen && 'pointer-events-none')}
+        >
           {scrollable && (
             <div
               aria-hidden
@@ -199,8 +217,8 @@ export function StoneScreen({
             <div
               ref={observeScrollable}
               data-landing={landing}
-              data-first-mission={stoneCount === 2}
-              data-placed={stacking && !!home && receivedStoneId === undefined}
+              data-stacking={stacking || leavingForLift}
+              data-placed={stacking && !!home && !receivedStone}
               className={cn(
                 styles.towerContent,
                 'flex min-h-full flex-col items-center justify-end',
@@ -228,19 +246,10 @@ export function StoneScreen({
                 {home?.stackedStones.map((stone, index) => {
                   const active = selected?.id === stone.id;
                   return (
-                    <div
-                      key={stone.id}
-                      className={styles.slot}
-                      data-mission={index > 0}
-                      style={{
-                        marginBottom:
-                          index === 0 ? 0 : -STONE_OVERLAP[index === 1 ? 'FOUNDATION' : 'MISSION'],
-                      }}
-                      data-selected={active}
-                    >
-                      <div data-stone-graphic className={cn(styles.stone, 'relative')}>
+                    <div key={stone.id} className={styles.slot} data-selected={active}>
+                      <div className={cn(styles.stone, 'relative')}>
                         <div role="img" aria-label={`${index + 1}번째 돌`}>
-                          <TowerStone foundation={stone.type === 'FOUNDATION'} />
+                          <TowerStone stone={stone} />
                         </div>
                         {!stacking && stone.type === 'MISSION' && stone.status === 'STACKED' && (
                           <button
@@ -249,7 +258,7 @@ export function StoneScreen({
                             aria-expanded={active}
                             aria-controls={active ? recordId : undefined}
                             disabled={recordOpen && !active}
-                            className="absolute inset-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-line-focus"
+                            className="pointer-events-auto absolute inset-x-0 top-1/2 h-[var(--stone-step)] -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-line-focus"
                             onClick={() => select(active ? null : stone.id)}
                           />
                         )}
@@ -261,8 +270,9 @@ export function StoneScreen({
             </div>
           </div>
         </div>
-        {stacking && receivedStoneId !== undefined && (
+        {stacking && receivedStone && (
           <StoneStackingControls
+            stone={receivedStone}
             towerRef={towerRef}
             stackingPending={stackingPending || !online}
             towerOverflows={scrollable}
