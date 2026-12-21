@@ -110,6 +110,8 @@ const initialState = (): MockState => ({
     type: id === 1 ? 'FOUNDATION' : 'MISSION',
     status: 'STACKED',
     element: 'WOOD',
+    assetNo: id === 1 ? null : id,
+    assetUrl: null,
     stoneDate: seoulToday(),
   })),
   notificationSettings: getGetNotificationSettingsResponseMock(),
@@ -433,6 +435,8 @@ const todayMissionHandlers = [
         type: 'MISSION',
         status: 'RECEIVED',
         element: mission.element,
+        assetNo: 4,
+        assetUrl: null,
         stoneDate: mission.missionDate,
         dailyMissionId: mission.id,
       };
@@ -477,10 +481,11 @@ const homeHandlers = [
     if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     const stone = state.stackedStones.find(({ id }) => String(id) === params.id);
     if (!stone) return apiProblem(404, 'STONE_NOT_FOUND', '돌을 찾을 수 없어요.');
+    const detail = { date: stone.stoneDate, assetNo: stone.assetNo, assetUrl: stone.assetUrl };
     return apiResponse(
       stone.type === 'FOUNDATION'
-        ? { date: stone.stoneDate, content: MOCK_WISH }
-        : { date: stone.stoneDate, name: state.todayMission.name, record: null },
+        ? { ...detail, content: MOCK_WISH }
+        : { ...detail, name: state.todayMission.name, record: null },
     );
   }),
   http.post<{ id: string }>('/api/stones/:id/stack', async ({ params }) => {
