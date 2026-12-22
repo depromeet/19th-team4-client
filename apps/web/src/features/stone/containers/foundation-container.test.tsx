@@ -18,6 +18,7 @@ const foundation = {
   type: 'FOUNDATION',
   status: 'RECEIVED',
   element: 'FIRE',
+  assetUrl: 'https://assets.example.com/foundation.webp',
   stoneDate: '2026-12-12',
 };
 const wishCreation = {
@@ -78,6 +79,10 @@ it('사주를 가져와 소원을 만든 뒤 홈을 기다리지 않고 응답�
   });
   renderContainer();
   expect(await screen.findByText('火 · 불의 기운')).toBeInTheDocument();
+  const image = screen.getByAltText('');
+  expect(image).toHaveAttribute('src', foundation.assetUrl);
+  fireEvent.error(image);
+  expect(image).toHaveAttribute('src', '/images/stone/foundation.webp');
   expect(calls.slice(0, 3)).toEqual([
     'GET /api/me/onboarding',
     'POST /api/me/saju',

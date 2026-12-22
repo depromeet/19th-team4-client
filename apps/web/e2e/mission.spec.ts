@@ -146,7 +146,15 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   });
 });
 
-function mockMission({ received, count = 1 }: { received: boolean; count?: number }) {
+function mockMission({
+  received,
+  count = 1,
+  assetUrl,
+}: {
+  received: boolean;
+  count?: number;
+  assetUrl?: string;
+}) {
   const originalFetch = window.fetch.bind(window);
   let stacked = false;
   const foundation = {
@@ -160,6 +168,7 @@ function mockMission({ received, count = 1 }: { received: boolean; count?: numbe
   const stone = {
     id: 2,
     wishId: 1,
+    assetUrl,
     type: 'MISSION',
     status: 'RECEIVED',
     element: 'WOOD',
@@ -306,23 +315,34 @@ for (const viewport of [
   { width: 393, height: 659 },
   { width: 402, height: 874 },
 ]) {
-  test(`조정된 돌탑 위치에서 돌을 끌어 올려 쌓는다 (${viewport.height}px)`, async ({ page }) => {
-    await page.addInitScript(mockMission, { received: true });
+  test(`조정된 돌탑 위치에서 돌을 끌어 올려 쌓는다 (${viewport.height}px)`, async ({
+    page,
+    browserName,
+  }) => {
+    // WebKit은 MSW가 중계한 이미지 요청을 가로챌 수 없어 기본 이미지 경로를 검증한다.
+    const assetUrl =
+      browserName === 'chromium' ? 'https://assets.example.com/stone.webp' : undefined;
+    if (assetUrl) {
+      await page
+        .context()
+        .route(assetUrl, (route) => route.fulfill({ path: 'public/images/stone/mission.webp' }));
+    }
+    const src = assetUrl ?? '/images/stone/mission.webp';
+    await page.addInitScript(mockMission, { received: true, assetUrl });
     await page.setViewportSize(viewport);
     await page.goto('/towers/1/lift');
     const draggable = page.getByRole('button', { name: '돌을 끌어 올려 쌓기' });
     const target = page.getByRole('img', { name: '1번째 돌' });
     await expect(draggable).toBeVisible();
-    const graphic = draggable.locator('div').first();
-    const stone = await visibleBox(graphic);
+    const stone = await visibleBox(draggable);
     const tower = await visibleBox(target);
     const x = stone.x + stone.width / 2;
     const y = stone.y + stone.height / 2;
     const targetX = tower.x + tower.width / 2;
-    const targetY = tower.y - stone.height / 2 + 12; // 주춧돌 위 겹침 (STONE_OVERLAP.FOUNDATION)
+    const targetY = tower.y - stone.height / 2 + 55;
     const hint = page.getByText('끌어 올리기', { exact: true });
     const hintBefore = await visibleBox(hint);
-    await expect(draggable.locator('img')).toHaveAttribute('src', '/images/stone/mission.webp');
+    await expect(draggable.locator('img')).toHaveAttribute('src', src);
     await expect(page.getByRole('button', { name: '돌탑 보기' })).toHaveCount(0);
     await expect(page.getByText(/\d+cm/)).toHaveCount(0);
     await page.mouse.move(x, y);
@@ -330,7 +350,7 @@ for (const viewport of [
     await page.mouse.move(targetX, targetY - 30, { steps: 20 });
     await expect
       .poll(async () => {
-        const moved = await visibleBox(graphic);
+        const moved = await visibleBox(draggable);
         return moved.y + moved.height / 2;
       })
       .toBeLessThan(targetY - 20);
@@ -340,24 +360,21 @@ for (const viewport of [
       const deadline = performance.now() + 3000;
       while (positions.length < 60 && performance.now() < deadline) {
         await new Promise(requestAnimationFrame);
-        const rect = document.querySelector('[aria-label="2번째 돌"]')?.getBoundingClientRect();
+        const rect = document.querySelector('img[alt="2번째 돌"]')?.getBoundingClientRect();
         if (rect?.height) positions.push(rect.top);
       }
       return positions;
     });
     await page.mouse.up();
     await expect(page).toHaveURL(/\/home\?stacked=1$/);
-    await expect(page.getByRole('img', { name: '2번째 돌' }).locator('img')).toHaveAttribute(
-      'src',
-      '/images/stone/mission.webp',
-    );
+    const placed = page.getByRole('img', { name: '2번째 돌' });
+    await expect(placed).toHaveAttribute('src', src);
     await expect(page.getByText('6cm')).toBeVisible();
     const positions = await samples;
-    const placed = await visibleBox(page.getByRole('img', { name: '2번째 돌' }));
     const landingY = targetY - stone.height / 2;
     expect(positions.length).toBeGreaterThan(2);
     expect(positions[0]).toBeCloseTo(landingY, 0);
-    expect(placed.y).toBeCloseTo(landingY, 0);
+    expect((await visibleBox(placed)).y).toBeCloseTo(landingY, 0);
     expect(
       Math.max(...positions.slice(1).map((top, i) => Math.abs(top - positions[i]!))),
     ).toBeLessThan(1);
@@ -389,7 +406,7 @@ test('긴 돌탑은 완료 후 맨 위로 복귀하고 새 돌 한 칸만 내려
   await handle.press('Enter');
   await expect(handle).toBeDisabled();
   const landed = await visibleBox(handle);
-  expect(landed.y).toBeCloseTo(start.y - 52, 0);
+  expect(landed.y).toBeCloseTo(start.y - 45, 0);
   // WebKit은 첫 requestAnimationFrame 전에 CSS 애니메이션을 진행할 수 있다.
   const pause = await page.addStyleTag({
     content: '[data-landing="true"] { animation-play-state: paused !important; }',
