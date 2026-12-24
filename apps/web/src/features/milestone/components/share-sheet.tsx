@@ -57,6 +57,11 @@ type ShareSheetProps = ShareContent & {
   cardHidden?: boolean;
   onClose: () => void;
   onChannel?: (channel: ShareChannel) => void;
+  /** 누를 수 있는 채널 (없으면 전부) */
+  channels?: readonly ShareChannel[];
+  /** 이미지를 만드는 중인 채널 */
+  busy?: ShareChannel | null;
+  toast?: ReactNode;
 };
 
 export function ShareSheet({
@@ -72,6 +77,9 @@ export function ShareSheet({
   cardHidden,
   onClose,
   onChannel,
+  channels,
+  busy,
+  toast,
 }: ShareSheetProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -194,9 +202,15 @@ export function ShareSheet({
             <div className="h-8" />
           </div>
 
-          <ShareChannels onChannel={onChannel} />
+          <ShareChannels onChannel={onChannel} channels={channels} busy={busy} />
         </m.div>
       </m.div>
+      {/* 시트는 움직이므로 토스트는 시트 밖 위쪽에 둔다. */}
+      {toast && (
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] flex justify-center px-4">
+          <div className="pointer-events-auto w-full max-w-md [&>*]:w-full">{toast}</div>
+        </div>
+      )}
     </>
   );
 }
