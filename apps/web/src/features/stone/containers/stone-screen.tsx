@@ -26,7 +26,7 @@ import { MissionError } from '@/features/stone/components/mission-error';
 import { MissionSkeleton } from '@/features/stone/components/mission-skeleton';
 import { StoneStackingControls } from '@/features/stone/components/stone-stacking-controls';
 import { TowerHeader } from '@/features/stone/components/tower-header';
-import { TowerStone } from '@/features/stone/components/tower-stone';
+import { TowerStone } from '@/shared/components/ui/tower-stone';
 import { StoneRecordContainer } from '@/features/stone/containers/stone-record-container';
 import { useStoneSelection } from '@/features/stone/hooks/use-stone-selection';
 import { STONE_STEP } from '@/features/stone/utils/landing';
@@ -34,6 +34,7 @@ import { FloatingButton } from '@/shared/components/ui/floating-button';
 import { Toast } from '@/shared/components/ui/toast';
 import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { cn } from '@/shared/utils/cn';
+import { formatHeight, stoneHeightMm, towerHeightMm } from '@/shared/utils/tower-height';
 
 import styles from './stone-screen.module.css';
 
@@ -110,10 +111,13 @@ export function StoneScreen({
   const online = useOnlineStatus();
   const reducedMotion = useReducedMotion();
   const landing = animateHeightInitially && !homeState && !reducedMotion;
-  const targetHeight = stoneCount * 3;
-  const initialHeight = landing ? Math.max(0, targetHeight - 3) : targetHeight;
+  const stones = home?.stackedStones;
+  const targetHeight = stones ? towerHeightMm(stones) : 0;
+  const topStone = stones?.at(-1);
+  const initialHeight =
+    landing && topStone ? Math.max(0, targetHeight - stoneHeightMm(topStone)) : targetHeight;
   const height = useMotionValue(initialHeight);
-  const roundedHeight = useTransform(height, (value) => Math.round(value));
+  const heightLabel = useTransform(height, (value) => formatHeight(Math.round(value)));
   const towerRef = useRef<HTMLDivElement>(null);
 
   const stackedStones = stacking ? undefined : home?.stackedStones;
@@ -226,11 +230,7 @@ export function StoneScreen({
               animate={{ opacity: hideHeight ? 0 : 1 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
-              {!stacking && (
-                <>
-                  <m.span>{roundedHeight}</m.span>cm
-                </>
-              )}
+              {!stacking && <m.span>{heightLabel}</m.span>}
             </m.p>
             <div
               ref={towerRef}

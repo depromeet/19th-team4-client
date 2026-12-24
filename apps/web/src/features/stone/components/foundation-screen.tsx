@@ -1,7 +1,7 @@
 import type { StoneResponse } from '@moun/api/server';
 import * as m from 'motion/react-m';
 
-import { TowerStone } from '@/features/stone/components/tower-stone';
+import { TowerStone } from '@/shared/components/ui/tower-stone';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
