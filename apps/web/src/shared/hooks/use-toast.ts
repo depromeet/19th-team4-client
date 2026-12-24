@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 type Feedback = {
   message: string;
-  variant: 'default' | 'offline' | 'error';
+  variant: 'default' | 'success' | 'offline' | 'error';
 };
 
 /** 화면 하나에 Toast 하나를 잠시 띄운다. */

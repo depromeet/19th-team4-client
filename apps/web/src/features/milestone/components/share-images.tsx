@@ -13,6 +13,7 @@ import {
   type ShareContent,
   shareTone,
 } from '@/features/milestone/utils/share-layout';
+import { isLightTheme } from '@/features/milestone/utils/theme';
 import { TowerStone } from '@/shared/components/ui/tower-stone';
 import { cn } from '@/shared/utils/cn';
 
@@ -24,15 +25,15 @@ type ShareImageProps = ShareContent & {
   style?: CSSProperties;
 };
 
-/** 고른 배경이 없으면 테마 토큰(다크 검정, 라이트 흰색)을 쓴다. */
-function surface(background: ShareBackground) {
+/** 고른 배경이 없으면 테마 토큰(다크 검정, 라이트 흰색)을 쓴다. 그림자는 라이트에서 12% 다. */
+function surface(background: ShareBackground, darkShadow: number) {
   const tone = shareTone(background);
   return {
     className: tone ? undefined : 'bg-background-image-base text-label-strong',
     style: tone ? { background: tone.base, color: tone.ink } : undefined,
     day: tone?.day ?? 0.55,
     pill: tone ? { background: tone.pill } : undefined,
-    shadow: tone?.shadow ?? 0.45,
+    shadow: tone?.shadow ?? (isLightTheme() ? 0.12 : darkShadow),
   };
 }
 
@@ -46,7 +47,7 @@ export function ShareCard({
   className,
   style,
 }: ShareImageProps) {
-  const look = surface(background);
+  const look = surface(background, 0.45);
   return (
     <div
       className={cn('relative overflow-hidden', look.className, className)}
@@ -88,7 +89,7 @@ export function ShareLongImage({
   className,
   style,
 }: ShareImageProps) {
-  const look = surface(background);
+  const look = surface(background, 0.5);
   const layout = longLayout(stones, Boolean(wish));
   return (
     <div
