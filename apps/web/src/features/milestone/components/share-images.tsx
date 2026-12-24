@@ -12,7 +12,9 @@ import {
   type ShareBackground,
   type ShareContent,
   shareTone,
+  STONE_BACKDROP,
 } from '@/features/milestone/utils/share-layout';
+import { StoneColor } from '@/features/milestone/components/stone-color';
 import { isLightTheme } from '@/features/milestone/utils/theme';
 import { TowerStone } from '@/shared/components/ui/tower-stone';
 import { cn } from '@/shared/utils/cn';
@@ -59,6 +61,7 @@ export function ShareCard({
         ...style,
       }}
     >
+      {background === 'stone' && <StoneBackdrop stones={stones} blur={STONE_BACKDROP.blur.card} />}
       {stones.length <= 5 && <Shadow {...CARD_SHADOW} opacity={look.shadow} />}
       <Stones placed={cardStones(stones)} />
       <p className="absolute top-6 left-6 flex flex-col gap-0.5">
@@ -96,6 +99,7 @@ export function ShareLongImage({
       className={cn('relative overflow-hidden', look.className, className)}
       style={{ width: layout.width, height: layout.height, ...look.style, ...style }}
     >
+      {background === 'stone' && <StoneBackdrop stones={stones} blur={STONE_BACKDROP.blur.long} />}
       <Shadow {...layout.shadow} opacity={look.shadow} />
       <Stones placed={layout.stones} />
       <div
@@ -117,6 +121,26 @@ export function ShareLongImage({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 내 돌 색 배경. 부모 크기를 채우고, 돌 이미지가 오기 전에는 흰 바탕만 보인다. */
+export function StoneBackdrop({
+  stones,
+  blur,
+  overlay = STONE_BACKDROP.overlay,
+}: {
+  /** 아래(주춧돌)부터 */
+  stones: readonly StoneResponse[];
+  /** Figma 블러 값 (CSS 표준편차의 2배) */
+  blur: number;
+  overlay?: number;
+}) {
+  return (
+    <div aria-hidden className="absolute inset-0 bg-static-white">
+      <StoneColor stones={stones.toReversed()} style={{ filter: `blur(${blur / 2}px)` }} />
+      <div className="absolute inset-0 bg-static-white" style={{ opacity: overlay }} />
     </div>
   );
 }

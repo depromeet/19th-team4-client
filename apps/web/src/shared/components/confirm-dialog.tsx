@@ -11,6 +11,10 @@ type ConfirmDialogProps = {
   description: string;
   confirmLabel: string;
   onConfirm: () => void;
+  /** 왼쪽 버튼 (기본 "취소", 누르면 닫는다) */
+  cancelLabel?: string;
+  /** 왼쪽 버튼을 눌렀을 때 (기본은 onClose) */
+  onCancel?: () => void;
   pending: boolean;
   error: string | null;
   destructive?: boolean;
@@ -25,6 +29,8 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   onConfirm,
+  cancelLabel = '취소',
+  onCancel,
   pending,
   error,
   destructive = false,
@@ -53,9 +59,10 @@ export function ConfirmDialog({
             {!alert && (
               <AlertDialog.Close
                 disabled={pending}
+                onClick={onCancel}
                 className="h-12 cursor-pointer rounded-14 bg-background-card-strong text-title-sm text-label-alternative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-background-card disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed motion-safe:transition-colors"
               >
-                취소
+                {cancelLabel}
               </AlertDialog.Close>
             )}
             <button
