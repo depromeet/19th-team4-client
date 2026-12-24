@@ -13,7 +13,8 @@ vi.mock('@moun/api/server', () => ({
   useGetHome: () => ({ data: home.value && { data: home.value } }),
 }));
 
-vi.mock('motion/react', () => ({ useReducedMotion: () => false }));
+const motion = vi.hoisted(() => ({ reduced: true }));
+vi.mock('motion/react', () => ({ useReducedMotion: () => motion.reduced }));
 
 const stonesOf = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
@@ -48,12 +49,14 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  motion.reduced = true;
   localStorage.clear();
   search.value = new URLSearchParams();
   home.value = undefined;
 });
 
 it('쌓은 돌로 20cm 를 처음 넘으면 돌이 안착한 뒤 달성 화면을 띄운다', () => {
+  motion.reduced = false;
   search.value = new URLSearchParams('stacked=1');
   setHome(CROSS_20CM);
   render(<MilestoneContainer />);
@@ -62,10 +65,25 @@ it('쌓은 돌로 20cm 를 처음 넘으면 돌이 안착한 뒤 달성 화면�
   expect(scene()).toBeNull();
   act(() => vi.advanceTimersByTime(1));
 
-  expect(scene()).toHaveTextContent('20cm');
+  // 돌탑을 처음부터 다시 쌓는다.
+  expect(scene()).toHaveTextContent('0cm');
   expect(scene()).toHaveTextContent('텀블러 높이만큼');
   expect(scene()).toHaveTextContent('올해 안에 취뽀하기');
   expect(scene()).toHaveFocus();
+});
+
+it('동작 줄이기에서는 바로 마지막 장면을 보여주고 본 것으로 남긴다', () => {
+  search.value = new URLSearchParams('stacked=1');
+  setHome(CROSS_20CM);
+  const { unmount } = render(<MilestoneContainer />);
+  act(() => vi.advanceTimersByTime(0));
+  expect(scene()).toHaveTextContent('20cm');
+  expect(screen.getByRole('button', { name: '닫기' }).parentElement).toHaveStyle({ opacity: '1' });
+
+  unmount();
+  render(<MilestoneContainer />);
+  act(() => vi.runAllTimers());
+  expect(scene()).toBeNull();
 });
 
 it('단계를 넘지 않았거나 이미 넘은 뒤에 쌓으면 띄우지 않는다', () => {
