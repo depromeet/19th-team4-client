@@ -1,11 +1,13 @@
 'use client';
 
 import { useGetHome } from '@moun/api/server';
-import { useReducedMotion } from 'motion/react';
+import { domMax, LazyMotion, useReducedMotion } from 'motion/react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { MilestoneScene } from '@/features/milestone/components/milestone-scene';
+import { ShareSheet } from '@/features/milestone/components/share-sheet';
+import { useShareTransition } from '@/features/milestone/hooks/use-share-transition';
 import { isMilestoneSeen, markMilestoneSeen } from '@/features/milestone/utils/milestone-storage';
 import { crossedMilestone, findMilestone } from '@/features/milestone/utils/milestones';
 import { stoneHeightMm, towerHeightMm } from '@/shared/utils/tower-height';
@@ -37,6 +39,12 @@ export function MilestoneContainer() {
     return () => clearTimeout(timer);
   }, [home, stacked, reducedMotion]);
 
+  const share = useShareTransition(Boolean(reducedMotion));
+  const sharing = share.state !== 'closed';
+  const sceneShare = sharing
+    ? { progress: share.progress, target: share.target, settled: share.state === 'open' }
+    : undefined;
+
   const milestone = shownCm === null ? undefined : findMilestone(shownCm);
   if (!home || !milestone) return null;
   return (
@@ -47,6 +55,27 @@ export function MilestoneContainer() {
       stones={home.stackedStones}
       play={!reducedMotion}
       onClose={() => setShownCm(null)}
-    />
+      onShare={share.open}
+      share={sceneShare}
+    >
+      {sharing && (
+        // 시트를 끌어내리는 drag 기능을 같이 불러온다.
+        <LazyMotion features={domMax}>
+          <ShareSheet
+            dayCount={home.wish.dayCount}
+            // 이 화면에서 연 공유 카드는 실제 합이 아니라 단계 기준값을 보여준다.
+            height={milestone.label}
+            wish={home.wish.content}
+            stones={home.stackedStones}
+            progress={share.progress}
+            index={share.index}
+            onIndexChange={share.setIndex}
+            carouselRef={share.carouselRef}
+            cardHidden={share.state !== 'open'}
+            onClose={share.close}
+          />
+        </LazyMotion>
+      )}
+    </MilestoneScene>
   );
 }

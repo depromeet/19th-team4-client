@@ -16,6 +16,9 @@ const paths = {
   lock: 'M8 10V7a4 4 0 1 1 8 0v3M6 10h12v10H6Zm6 4v2',
   share: 'M12 14V3m-4 4 4-4 4 4M6 11H4v9h16v-9h-2',
   'exclamation-circle': 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-4v4m0 4h.01',
+  download: 'M12 4v10.5m-4.25-4.25L12 14.5l4.25-4.25M3 16v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2',
+  edit: 'm13.7 7 3.3 3.3M4.5 19.5l1.1-4.4 9.9-9.9a2.3 2.3 0 0 1 3.3 3.3l-9.9 9.9-4.4 1.1Z',
+  more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
 };
 
 export type IconName = keyof typeof paths;
