@@ -120,3 +120,76 @@ test('동작 줄이기에서는 움직임 없이 마지막 장면을 바로 보�
     '1',
   );
 });
+
+test.describe('공유 시트', () => {
+  async function openSheet(page: Page) {
+    await seed(page, stackedCountCrossing(20));
+    await stack(page);
+    const dialog = milestone(page);
+    await expect(dialog).toBeVisible();
+    await dialog.click({ position: { x: 40, y: 400 } });
+    await dialog.getByRole('button', { name: '공유하기' }).click();
+    const sheet = page.getByRole('dialog', { name: '간절함을 공유해볼까요?' });
+    await expect(sheet).toBeVisible();
+    return sheet;
+  }
+
+  test('공유하기를 누르면 화면이 카드로 줄어들고, 카드와 전체 돌탑을 옆으로 밀어 고른다', async ({
+    page,
+  }) => {
+    const sheet = await openSheet(page);
+    await expect(sheet.getByText('카드 한 장으로 깔끔하게 보내요')).toBeVisible();
+    // 단계 기준값으로 보여준다.
+    await expect(sheet.getByText('20cm', { exact: true })).toBeVisible();
+
+    const carousel = sheet.getByRole('group', { name: '공유할 이미지' });
+    const box = (await carousel.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.75, box.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.25, box.y + 120, { steps: 6 });
+    await page.mouse.up();
+    await expect(sheet.getByText(/돌 \d+개가 한 장에 다 담겨요/)).toBeVisible();
+    await expect(sheet.getByText(/일째 · 20cm/)).toBeVisible();
+
+    await sheet.getByRole('button', { name: '카드' }).click();
+    await expect(sheet.getByText('카드 한 장으로 깔끔하게 보내요')).toBeVisible();
+  });
+
+  test('시트 바깥을 누르거나 Escape 를 누르면 달성 화면으로 돌아온다', async ({ page }) => {
+    const sheet = await openSheet(page);
+    await page.mouse.click(200, 60);
+    await expect(sheet).toBeHidden();
+    const dialog = milestone(page);
+    await expect(dialog.getByRole('button', { name: '공유하기' })).toBeVisible();
+
+    await dialog.getByRole('button', { name: '공유하기' }).click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(dialog.getByRole('heading')).toHaveText(/20cm/);
+    // 제목을 끌어내려도 닫는다. 조금만 끌면 제자리로 돌아온다.
+    await dialog.getByRole('button', { name: '공유하기' }).click();
+    const title = sheet.getByRole('heading', { name: '간절함을 공유해볼까요?' });
+    const drag = async (distance: number) => {
+      // 시트가 다 올라와 멈춘 뒤에 끈다.
+      let last = NaN;
+      await expect
+        .poll(async () => {
+          const y = (await title.boundingBox())!.y;
+          const still = y === last;
+          last = y;
+          return still;
+        })
+        .toBe(true);
+      const box = (await title.boundingBox())!;
+      await page.mouse.move(box.x + 20, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 20, box.y + 10 + distance, { steps: 8 });
+      await page.mouse.up();
+    };
+    await drag(30);
+    await expect(sheet).toBeVisible();
+    await drag(160);
+    await expect(sheet).toBeHidden();
+  });
+});
