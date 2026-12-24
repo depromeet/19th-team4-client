@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type * as MotionReact from 'motion/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { towerHeightMm } from '@/shared/utils/tower-height';
@@ -14,7 +15,10 @@ vi.mock('@moun/api/server', () => ({
 }));
 
 const motion = vi.hoisted(() => ({ reduced: true }));
-vi.mock('motion/react', () => ({ useReducedMotion: () => motion.reduced }));
+vi.mock('motion/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof MotionReact>()),
+  useReducedMotion: () => motion.reduced,
+}));
 
 const stonesOf = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
@@ -125,4 +129,24 @@ it('Escape 로도 닫는다', () => {
 
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(scene()).toBeNull();
+});
+
+it('공유하기를 누르면 공유 시트가 열리고, 시트를 닫으면 달성 화면으로 돌아온다', async () => {
+  search.value = new URLSearchParams('stacked=1');
+  setHome(CROSS_20CM);
+  render(<MilestoneContainer />);
+  act(() => vi.advanceTimersByTime(0));
+
+  fireEvent.click(screen.getByRole('button', { name: '공유하기' }));
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  const sheet = screen.getByRole('dialog', { name: '간절함을 공유해볼까요?' });
+  // 이 화면에서 연 카드는 실제 합이 아니라 단계 기준값이다.
+  expect(sheet).toHaveTextContent('8일째');
+  expect(sheet).toHaveTextContent('20cm');
+
+  // Escape 는 시트만 닫는다.
+  fireEvent.keyDown(window, { key: 'Escape' });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(screen.queryByRole('dialog', { name: '간절함을 공유해볼까요?' })).toBeNull();
+  expect(scene()).toHaveTextContent('20cm');
 });

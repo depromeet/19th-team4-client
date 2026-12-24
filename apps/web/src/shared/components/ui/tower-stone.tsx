@@ -2,7 +2,7 @@
 
 import type { StoneResponse } from '@moun/api/server';
 import Image from 'next/image';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 import { STONE_ASSETS } from '@/shared/utils/stone-assets';
@@ -24,6 +24,7 @@ export function TowerStone({
   size = 100,
   loading,
   className,
+  style,
 }: {
   stone: Stone;
   alt?: string;
@@ -31,6 +32,7 @@ export function TowerStone({
   /** 기본은 받은 돌만 바로 불러온다. 화면 밖에서 움직여 들어오는 돌은 eager 로 미리 불러 둔다. */
   loading?: 'eager' | 'lazy';
   className?: string;
+  style?: CSSProperties;
 }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const remote = stoneRemoteSrc(stone);
@@ -46,7 +48,7 @@ export function TowerStone({
       alt={alt}
       draggable={false}
       onError={src ? () => setFailedUrl(src) : undefined}
-      style={size === 100 ? undefined : { width: size, height: size }}
+      style={size === 100 ? style : { width: size, height: size, ...style }}
       className={cn(
         'pointer-events-none object-contain select-none',
         size === 100 && 'size-[100px]',
