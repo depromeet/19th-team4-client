@@ -276,4 +276,90 @@ test.describe('공유 시트', () => {
     ).toBeVisible();
     await expect(sheet).toBeVisible();
   });
+
+  test('편집에서 내 돌 색 배경과 소원 숨기기를 고르고 [완료]를 누르면 시트와 저장 이미지에 반영된다', async ({
+    page,
+  }) => {
+    const sheet = await openSheet(page);
+    await sheet.getByRole('button', { name: '편집' }).click();
+    const editor = page.getByRole('dialog', { name: '공유 이미지 편집' });
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole('radio', { name: '기본 배경' })).toBeChecked();
+
+    await editor.getByRole('radio', { name: '내 돌 색 배경' }).click();
+    await editor.getByRole('switch', { name: '소원 보여주기' }).click();
+    await expect(editor.getByText(/올해 안에/)).toHaveCount(0);
+    await editor.getByRole('button', { name: '완료' }).click();
+    await expect(editor).toBeHidden();
+    await expect(sheet.getByText(/올해 안에/)).toHaveCount(0);
+
+    const download = page.waitForEvent('download');
+    await sheet.getByRole('button', { name: '저장' }).click();
+    const file = await download;
+    const png = Buffer.concat(await (await file.createReadStream()).toArray());
+    // 내 돌 색 배경은 흰 바탕에 흰색 90% 를 덮어 밝다. (카드 가운데 왼쪽, 글자 없는 자리)
+    const brightness = await page.evaluate(
+      async (data) => {
+        const image = await createImageBitmap(new Blob([new Uint8Array(data)]));
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        const [r, g, b] = context.getImageData(image.width * 0.2, image.height * 0.55, 1, 1).data;
+        return (r! + g! + b!) / 3;
+      },
+      [...png],
+    );
+    expect(brightness).toBeGreaterThan(220);
+
+    // 닫으면 달성 화면이 흐려지며 편집한 카드와 바뀐다.
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(milestone(page).getByRole('button', { name: '공유하기' })).toBeVisible();
+  });
+
+  test('바꾼 내용이 있는데 뒤로 가면 그만할지 묻고, 그만하면 버린다', async ({ page }) => {
+    const sheet = await openSheet(page);
+    await sheet.getByRole('button', { name: '편집' }).click();
+    const editor = page.getByRole('dialog', { name: '공유 이미지 편집' });
+    // 바꾼 내용이 없으면 바로 돌아간다.
+    await editor.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(editor).toBeHidden();
+
+    await sheet.getByRole('button', { name: '편집' }).click();
+    await editor.getByRole('radio', { name: /흰색 배경|검정 배경/ }).click();
+    await editor.getByRole('button', { name: '뒤로 가기' }).click();
+    const confirm = page.getByRole('alertdialog', { name: '편집을 그만할까요?' });
+    await expect(confirm).toContainText('바꾼 내용은 저장되지 않아요.');
+    await confirm.getByRole('button', { name: '계속 편집' }).click();
+    await expect(confirm).toBeHidden();
+    await expect(editor.getByRole('radio', { name: /흰색 배경|검정 배경/ })).toBeChecked();
+
+    await editor.getByRole('button', { name: '뒤로 가기' }).click();
+    await confirm.getByRole('button', { name: '그만하기' }).click();
+    await expect(editor).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: '편집' }).click();
+    await expect(editor.getByRole('radio', { name: '기본 배경' })).toBeChecked();
+  });
+
+  test('기기 뒤로 가기도 편집 화면의 뒤로 가기와 같다', async ({ page }) => {
+    const sheet = await openSheet(page);
+    const url = page.url();
+    const editor = page.getByRole('dialog', { name: '공유 이미지 편집' });
+    await sheet.getByRole('button', { name: '편집' }).click();
+    await expect(editor).toBeVisible();
+    await page.goBack();
+    await expect(editor).toBeHidden();
+    await expect(sheet).toBeVisible();
+
+    await sheet.getByRole('button', { name: '편집' }).click();
+    await editor.getByRole('radio', { name: /흰색 배경|검정 배경/ }).click();
+    await page.goBack();
+    const confirm = page.getByRole('alertdialog', { name: '편집을 그만할까요?' });
+    await confirm.getByRole('button', { name: '그만하기' }).click();
+    await expect(editor).toBeHidden();
+    await expect(sheet).toBeVisible();
+    // 홈에서 떠나지 않는다.
+    expect(page.url()).toBe(url);
+  });
 });

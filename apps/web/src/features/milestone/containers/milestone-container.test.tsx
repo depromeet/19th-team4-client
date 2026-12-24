@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type * as MotionReact from 'motion/react';
 
 import type * as ShareImage from '@/features/milestone/utils/share-image';
@@ -29,6 +29,8 @@ const motion = vi.hoisted(() => ({ reduced: true }));
 vi.mock('motion/react', async (importOriginal) => ({
   ...(await importOriginal<typeof MotionReact>()),
   useReducedMotion: () => motion.reduced,
+  // 앱처럼 기능을 늦게 불러온 상태로 둔다. (닫히는 움직임 없이 바로 사라진다)
+  LazyMotion: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const stonesOf = (count: number) =>
@@ -344,5 +346,84 @@ describe('채널로 공유', () => {
     fireEvent.click(screen.getByRole('button', { name: '인스타그램' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(screen.getByRole('alert')).toHaveTextContent('공유하지 못했어요. 다시 시도해주세요');
+  });
+});
+
+describe('공유 이미지 편집', () => {
+  async function openSheet() {
+    search.value = new URLSearchParams('stacked=1');
+    setHome(CROSS_20CM);
+    render(<MilestoneContainer />);
+    act(() => vi.advanceTimersByTime(0));
+    fireEvent.click(screen.getByRole('button', { name: '공유하기' }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+  }
+  // 대화상자가 떠 있으면 뒤 내용은 접근성 트리에서 빠진다.
+  const sheet = () =>
+    screen.queryByRole('dialog', { name: '간절함을 공유해볼까요?', hidden: true });
+  const editor = () => screen.queryByRole('dialog', { name: '공유 이미지 편집' });
+
+  it('편집에서 고른 배경과 소원 숨기기는 [완료]를 눌러야 시트와 저장 이미지에 반영된다', async () => {
+    const { renderShareImage } = await import('@/features/milestone/utils/share-image');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: '편집' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(editor()).toBeInTheDocument();
+    expect(sheet()?.closest('[inert]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: '내 돌 색 배경' }));
+    fireEvent.click(screen.getByRole('switch', { name: '소원 보여주기' }));
+    fireEvent.click(screen.getByRole('button', { name: '완료' }));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(editor()).toBeNull();
+    // 시트 카드와 긴 이미지 모두 소원을 뺀다.
+    expect(within(sheet()!).queryByText(/올해 안에\s*취뽀하기/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(renderShareImage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: 'card', background: 'stone', wish: null }),
+    );
+
+    // 다시 열면 반영한 값에서 시작한다.
+    fireEvent.click(screen.getByRole('button', { name: '편집' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('radio', { name: '내 돌 색 배경' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: '소원 보여주기' })).not.toBeChecked();
+  });
+
+  it('바꾼 내용 없이 뒤로 가면 바로, 바꿨으면 묻고 그만하면 버린다', async () => {
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: '편집' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(editor()).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '편집' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole('radio', { name: '흰색 배경' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('alertdialog', { name: '편집을 그만할까요?' })).toBeInTheDocument();
+    // 시트는 Escape 로 닫히지 않는다.
+    expect(sheet()).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '계속 편집' }));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('radio', { name: '흰색 배경' })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole('button', { name: '그만하기' }));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(editor()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '편집' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('radio', { name: '기본 배경' })).toBeChecked();
   });
 });

@@ -1,18 +1,19 @@
 'use client';
 
 import { useGetHome } from '@moun/api/server';
-import { domMax, LazyMotion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, domMax, LazyMotion, useReducedMotion } from 'motion/react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { MilestoneScene } from '@/features/milestone/components/milestone-scene';
 import type { ShareChannel } from '@/features/milestone/components/share-channels';
+import { ShareEdit } from '@/features/milestone/components/share-edit';
 import { ShareSheet } from '@/features/milestone/components/share-sheet';
 import { useShareImage } from '@/features/milestone/hooks/use-share-image';
 import { useShareTransition } from '@/features/milestone/hooks/use-share-transition';
 import { isMilestoneSeen, markMilestoneSeen } from '@/features/milestone/utils/milestone-storage';
 import { crossedMilestone, findMilestone } from '@/features/milestone/utils/milestones';
-import { SHARE_KINDS } from '@/features/milestone/utils/share-layout';
+import { DEFAULT_EDITS, SHARE_KINDS } from '@/features/milestone/utils/share-layout';
 import { Toast } from '@/shared/components/ui/toast';
 import { stoneHeightMm, towerHeightMm } from '@/shared/utils/tower-height';
 
@@ -45,8 +46,10 @@ export function MilestoneContainer() {
 
   const share = useShareTransition(Boolean(reducedMotion));
   const sharing = share.state !== 'closed';
+  const [edits, setEdits] = useState(DEFAULT_EDITS);
+  const [editing, setEditing] = useState(false);
   const sceneShare = sharing
-    ? { progress: share.progress, target: share.target, settled: share.state === 'open' }
+    ? { progress: share.progress, target: share.target, settled: share.state === 'open', edits }
     : undefined;
 
   const milestone = shownCm === null ? undefined : findMilestone(shownCm);
@@ -54,9 +57,9 @@ export function MilestoneContainer() {
   const content = {
     dayCount: home?.wish.dayCount ?? 0,
     height: milestone?.label ?? '',
-    wish: home?.wish.content ?? null,
+    wish: edits.showWish ? (home?.wish.content ?? null) : null,
     stones: home?.stackedStones ?? [],
-    background: 'default' as const,
+    background: edits.background,
   };
   const image = useShareImage(content);
   const kind = SHARE_KINDS[share.index]!;
@@ -65,7 +68,7 @@ export function MilestoneContainer() {
   const opened = share.state === 'open';
   useEffect(() => {
     if (opened) prepare();
-  }, [opened, kind]);
+  }, [opened, kind, edits]);
 
   // 웹에서는 채널 앱을 바로 열 수 없어, 저장 말고는 모두 기기 공유 시트로 보낸다.
   const onChannel = async (channel: ShareChannel) => {
@@ -99,10 +102,29 @@ export function MilestoneContainer() {
             onClose={share.close}
             onChannel={onChannel}
             busy={pending}
+            onEdit={() => setEditing(true)}
+            paused={editing}
             toast={
               image.toast && <Toast variant={image.toast.variant}>{image.toast.message}</Toast>
             }
           />
+          <AnimatePresence>
+            {editing && (
+              <ShareEdit
+                dayCount={content.dayCount}
+                height={content.height}
+                wish={home.wish.content}
+                stones={content.stones}
+                kind={kind}
+                initial={edits}
+                onClose={() => setEditing(false)}
+                onDone={(next) => {
+                  setEdits(next);
+                  setEditing(false);
+                }}
+              />
+            )}
+          </AnimatePresence>
         </LazyMotion>
       )}
     </MilestoneScene>

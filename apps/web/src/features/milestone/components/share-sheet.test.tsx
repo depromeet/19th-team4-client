@@ -27,6 +27,7 @@ function Sheet(props: { onClose?: () => void; onChannel?: () => void }) {
       index={index}
       onIndexChange={setIndex}
       onClose={props.onClose ?? vi.fn()}
+      onEdit={vi.fn()}
       onChannel={props.onChannel}
     />
   );

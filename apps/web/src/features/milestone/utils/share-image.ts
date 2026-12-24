@@ -12,6 +12,8 @@ import {
   type ShareContent,
   type ShareKind,
   shareTone,
+  STONE_BACKDROP,
+  stoneBackdrop,
 } from '@/features/milestone/utils/share-layout';
 import { isLightTheme } from '@/features/milestone/utils/theme';
 import { stoneFallbackSrc, stoneRemoteSrc } from '@/shared/components/ui/tower-stone';
@@ -74,11 +76,15 @@ export async function renderShareImage(input: ShareImageInput): Promise<Blob> {
   }
   context.fillStyle = look.base;
   context.fillRect(0, 0, width, height);
+  if (input.background === 'stone') {
+    const blur = STONE_BACKDROP.blur[long ? 'long' : 'card'];
+    drawStoneBackdrop(context, stoneBackdrop(stones, width, height), images, width, height, blur);
+  }
 
   if (long) drawShadow(context, long.shadow, look.shadow);
   else if (stones.length <= 5) drawShadow(context, CARD_SHADOW, look.shadow);
   for (const { stone, x, y, size } of placed)
-    drawContain(context, images.get(stone.id)!, x, y, size);
+    drawFit(context, images.get(stone.id)!, { x, y, width: size, height: size }, 'contain');
 
   const font = (weight: number, size: number) => `${weight} ${size}px ${fontFamily}`;
   context.fillStyle = look.ink;
@@ -173,18 +179,132 @@ function drawShadow(
   context.restore();
 }
 
-/** object-fit: contain 처럼 정사각형 칸 가운데에 비율을 지켜 그린다. */
-function drawContain(
+/**
+ * 내 돌 색 배경. 브라우저마다 canvas filter 지원이 달라 직접 흐린다.
+ * 블러가 커서 줄인 그림을 흐린 뒤 늘린다.
+ */
+function drawStoneBackdrop(
+  context: CanvasRenderingContext2D,
+  rects: ReturnType<typeof stoneBackdrop<Stone>>,
+  images: Map<number, HTMLImageElement>,
+  width: number,
+  height: number,
+  blur: number,
+) {
+  const sigma = blur / 2;
+  const factor = Math.min(1, BACKDROP_SIGMA / sigma);
+  const pad = Math.ceil(sigma * 3 * factor);
+  const small = document.createElement('canvas');
+  small.width = Math.ceil(width * factor) + pad * 2;
+  small.height = Math.ceil(height * factor) + pad * 2;
+  const draw = small.getContext('2d', { willReadFrequently: true });
+  if (!draw) throw new Error('canvas 를 만들 수 없습니다.');
+  draw.fillStyle = '#ffffff';
+  draw.fillRect(0, 0, small.width, small.height);
+  draw.translate(pad, pad);
+  draw.scale(factor, factor);
+  for (const rect of rects) drawFit(draw, images.get(rect.stone.id)!, rect, 'cover');
+  draw.setTransform(1, 0, 0, 1, 0, 0);
+
+  let pixels: ImageData;
+  try {
+    pixels = draw.getImageData(0, 0, small.width, small.height);
+  } catch {
+    throw new Error('돌 이미지가 CORS 를 허용하지 않습니다.');
+  }
+  gaussianBlur(pixels, sigma * factor);
+  draw.putImageData(pixels, 0, 0);
+
+  context.save();
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(small, pad, pad, width * factor, height * factor, 0, 0, width, height);
+  context.globalAlpha = STONE_BACKDROP.overlay;
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
+  context.restore();
+}
+
+/** 줄인 그림에서의 표준편차. 이만큼이면 늘려도 계단이 보이지 않는다. */
+const BACKDROP_SIGMA = 4;
+
+/** object-fit 처럼 상자 가운데에 비율을 지켜 그린다. */
+function drawFit(
   context: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  x: number,
-  y: number,
-  size: number,
+  { x, y, width, height }: { x: number; y: number; width: number; height: number },
+  fit: 'cover' | 'contain',
 ) {
-  const ratio = Math.min(size / image.naturalWidth, size / image.naturalHeight);
-  const width = image.naturalWidth * ratio;
-  const height = image.naturalHeight * ratio;
-  context.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height);
+  const { naturalWidth: iw, naturalHeight: ih } = image;
+  const ratio = Math[fit === 'cover' ? 'max' : 'min'](width / iw, height / ih);
+  const sw = Math.min(iw, width / ratio);
+  const sh = Math.min(ih, height / ratio);
+  const dw = sw * ratio;
+  const dh = sh * ratio;
+  context.drawImage(
+    image,
+    (iw - sw) / 2,
+    (ih - sh) / 2,
+    sw,
+    sh,
+    x + (width - dw) / 2,
+    y + (height - dh) / 2,
+    dw,
+    dh,
+  );
+}
+
+/** 상자 블러 세 번으로 가우시안 블러를 흉내 낸다. (불투명한 그림, 가장자리는 늘려 씀) */
+export function gaussianBlur(image: ImageData, sigma: number) {
+  const { width, height, data } = image;
+  const n = 3;
+  const ideal = Math.sqrt((12 * sigma * sigma) / n + 1);
+  let lower = Math.floor(ideal);
+  if (lower % 2 === 0) lower--;
+  const upper = lower + 2;
+  const m = Math.round(
+    (12 * sigma * sigma - n * lower * lower - 4 * n * lower - 3 * n) / (-4 * lower - 4),
+  );
+  const radii = Array.from({ length: n }, (_, i) => ((i < m ? lower : upper) - 1) / 2);
+  const buffer = new Float32Array(width * height * 3);
+  const temp = new Float32Array(width * height * 3);
+  for (let i = 0; i < width * height; i++)
+    for (let c = 0; c < 3; c++) buffer[i * 3 + c] = data[i * 4 + c]!;
+  for (const radius of radii) {
+    boxPass(buffer, temp, width, height, radius, true);
+    boxPass(temp, buffer, width, height, radius, false);
+  }
+  for (let i = 0; i < width * height; i++) {
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = buffer[i * 3 + c]!;
+    data[i * 4 + 3] = 255;
+  }
+}
+
+function boxPass(
+  source: Float32Array,
+  target: Float32Array,
+  width: number,
+  height: number,
+  radius: number,
+  horizontal: boolean,
+) {
+  const length = horizontal ? width : height;
+  const lines = horizontal ? height : width;
+  const size = radius * 2 + 1;
+  const at = (line: number, k: number) => {
+    const clamped = Math.min(length - 1, Math.max(0, k));
+    return (horizontal ? line * width + clamped : clamped * width + line) * 3;
+  };
+  for (let line = 0; line < lines; line++) {
+    for (let c = 0; c < 3; c++) {
+      let sum = 0;
+      for (let k = -radius; k <= radius; k++) sum += source[at(line, k) + c]!;
+      for (let k = 0; k < length; k++) {
+        target[at(line, k) + c] = sum / size;
+        sum += source[at(line, k + radius + 1) + c]! - source[at(line, k - radius) + c]!;
+      }
+    }
+  }
 }
 
 async function loadImage(src: string, crossOrigin: boolean) {
