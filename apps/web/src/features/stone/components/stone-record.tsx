@@ -77,7 +77,7 @@ function RecordContent({ detail }: { detail: Mission }) {
             </ScrollArea.Content>
           </ScrollArea.Viewport>
           <ScrollArea.Scrollbar className="z-10 w-3 px-1">
-            <ScrollArea.Thumb className="rounded-full bg-[rgb(128_128_128/50%)]" />
+            <ScrollArea.Thumb className="rounded-full bg-[rgb(128_128_128/30%)]" />
           </ScrollArea.Scrollbar>
         </ScrollArea.Root>
       )}
