@@ -66,7 +66,15 @@ const CHANNELS: { channel: ShareChannel; label: string; className: string; icon:
 ];
 
 /** 공유 시트 아래 채널 목록 (가로 스크롤) */
-export function ShareChannels({ onChannel }: { onChannel?: (channel: ShareChannel) => void }) {
+export function ShareChannels({
+  onChannel,
+  channels,
+  busy,
+}: {
+  onChannel?: (channel: ShareChannel) => void;
+  channels?: readonly ShareChannel[];
+  busy?: ShareChannel | null;
+}) {
   return (
     <ul
       aria-label="공유할 곳"
@@ -76,8 +84,9 @@ export function ShareChannels({ onChannel }: { onChannel?: (channel: ShareChanne
         <li key={channel} className="shrink-0">
           <button
             type="button"
-            disabled={!onChannel}
-            onClick={() => onChannel?.(channel)}
+            disabled={!onChannel || (channels && !channels.includes(channel))}
+            aria-busy={busy === channel || undefined}
+            onClick={() => !busy && onChannel?.(channel)}
             className="flex w-18 flex-col items-center gap-2 disabled:opacity-40"
           >
             <span

@@ -192,4 +192,29 @@ test.describe('공유 시트', () => {
     await drag(160);
     await expect(sheet).toBeHidden();
   });
+
+  test('저장을 누르면 고른 이미지를 PNG 로 내려받고, 토스트를 띄운 뒤 시트를 그대로 둔다', async ({
+    page,
+  }) => {
+    const sheet = await openSheet(page);
+    const card = page.waitForEvent('download');
+    await sheet.getByRole('button', { name: '저장' }).click();
+    expect((await card).suggestedFilename()).toBe('moun-20cm-card.png');
+    await expect(
+      page.getByRole('status').filter({ hasText: '카드를 사진첩에 저장했어요' }),
+    ).toBeVisible();
+
+    await sheet.getByRole('button', { name: '전체 돌탑' }).click();
+    const long = page.waitForEvent('download');
+    await sheet.getByRole('button', { name: '저장' }).click();
+    const file = await long;
+    expect(file.suggestedFilename()).toBe('moun-20cm-long.png');
+    const bytes = await (await file.createReadStream()).toArray();
+    // PNG 서명
+    expect(Buffer.concat(bytes).subarray(1, 4).toString()).toBe('PNG');
+    await expect(
+      page.getByRole('status').filter({ hasText: '긴 이미지를 사진첩에 저장했어요' }),
+    ).toBeVisible();
+    await expect(sheet).toBeVisible();
+  });
 });
