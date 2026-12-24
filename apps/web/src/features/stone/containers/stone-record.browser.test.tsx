@@ -49,6 +49,13 @@ const stone = (index: number) => page.getByRole('button', { name: `${index}번�
 const graphic = (index: number) => page.getByRole('img', { name: `${index}번째 돌`, exact: true });
 const bubble = page.getByRole('region', { name: '돌 기록' });
 
+function recordFades(content: HTMLElement) {
+  const frame = content.parentElement!;
+  return ['::before', '::after'].map(
+    (edge) => getComputedStyle(frame, edge).backgroundImage !== 'none',
+  );
+}
+
 function towerRects() {
   return home.stackedStones.map((_, i) =>
     graphic(i + 1)
@@ -91,7 +98,7 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
   await expect.element(bubble.getByText('집 앞을 걸었다.')).toBeInTheDocument();
   const record = bubble.element();
   expect(record.getBoundingClientRect().width).toBeLessThan(322);
-  expect(getComputedStyle(record).transformOrigin).toBe('161px 436px');
+  expect(getComputedStyle(record).transformOrigin).toBe('161px 294px');
   checkTower();
   await expect.poll(checkTower).toBeCloseTo(215, 1);
   await expect.poll(() => record.getBoundingClientRect().width).toBe(322);
@@ -187,7 +194,10 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   expect(fetchStone).toHaveBeenCalledTimes(1);
   await expect.element(bubble.getByText('26년 12월 7일')).toBeVisible();
   await expect.element(bubble.getByText('책상에 화분을 놓았다.')).toBeVisible();
-  await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(436, 0);
+  await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(276 + 18, 0);
+  const content = bubble.getByText('책상에 화분을 놓았다.').element().parentElement!;
+  expect(content.scrollHeight).toBe(content.clientHeight);
+  expect(recordFades(content)).toEqual([false, false]);
   await expect.poll(() => graphic(2).element().getBoundingClientRect().bottom).toBeCloseTo(722, 0);
   await expect.poll(() => graphic(2).element().getBoundingClientRect().height).toBeCloseTo(100, 0);
   await expect.poll(() => graphic(3).element().getBoundingClientRect().bottom).toBeCloseTo(677, 0);
@@ -199,7 +209,7 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   await expect.element(bubble.getByText('일찍 일어나기')).toBeVisible();
   await expect.element(bubble.getByText('26년 12월 11일')).toBeVisible();
   await expect.element(bubble.getByText('책상에 화분을 놓았다.')).not.toBeInTheDocument();
-  await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(155, 0);
+  await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(276 + 18, 0);
   await expect.poll(() => graphic(6).element().getBoundingClientRect().bottom).toBeCloseTo(722, 0);
 
   await page.getByRole('button', { name: '돌 기록 닫기' }).click({ position: { x: 10, y: 400 } });
@@ -360,7 +370,26 @@ it('작은 화면에서 스크롤한 돌을 선택해도 말풍선과 개운법�
     await expect
       .poll(() => graphic(3).element().getBoundingClientRect().bottom)
       .toBeCloseTo(523, 0);
-    await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(316, 0);
+    await expect
+      .poll(() => bubble.element().getBoundingClientRect().height)
+      .toBeCloseTo(276 + 18, 0);
+    await expect.poll(() => getComputedStyle(bubble.element()).transform).toBe('none');
+    const content = bubble.getByText(/공원을 걸었다/).element().parentElement!;
+    const mission = bubble.getByText('산책하기').element();
+    const date = bubble.getByText('26년 12월 1일').element();
+    const relativeTop = (element: Element) =>
+      element.getBoundingClientRect().top - bubble.element().getBoundingClientRect().top;
+    const dateTop = relativeTop(date);
+    const missionTop = relativeTop(mission);
+    expect(getComputedStyle(content).overflowY).toBe('auto');
+    await expect.poll(() => recordFades(content)).toEqual([false, true]);
+    content.scrollTop = (content.scrollHeight - content.clientHeight) / 2;
+    await expect.poll(() => recordFades(content)).toEqual([true, true]);
+    content.scrollTop = content.scrollHeight;
+    await expect.poll(() => recordFades(content)).toEqual([true, false]);
+    expect(relativeTop(date)).toBeCloseTo(dateTop, 0);
+    expect(content.scrollTop).toBeGreaterThan(0);
+    expect(relativeTop(mission)).toBeCloseTo(missionTop, 0);
     await stone(3).click();
     await expect
       .poll(() => graphic(3).element().getBoundingClientRect().bottom)
@@ -406,6 +435,8 @@ it('화면이 바뀌어도 말풍선과 선택한 미션돌이 헤더 아래에 
           );
         })
         .toBe(true);
+      const content = bubble.getByText(/공원을 걸었다/).element().parentElement!;
+      expect(content.clientHeight, `${width}×${height}`).toBeGreaterThanOrEqual(25);
     }
   } finally {
     await page.viewport(402, 874);

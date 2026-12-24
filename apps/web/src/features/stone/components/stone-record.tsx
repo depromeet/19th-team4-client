@@ -21,8 +21,6 @@ type StoneRecordProps = Pick<ComponentPropsWithRef<'section'>, 'ref' | 'style' |
 };
 
 export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: StoneRecordProps) {
-  const record = detail?.record?.trim();
-
   return (
     <section
       {...sectionProps}
@@ -31,7 +29,6 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
       className={cn(
         styles.record,
         'absolute left-1/2 z-60 flex -translate-x-1/2 flex-col text-body-md',
-        record ? 'h-[436px]' : '[@media(min-height:501px)]:min-h-[155px]',
       )}
     >
       <div
@@ -39,10 +36,9 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
         className={cn(
           styles.surface,
           'absolute inset-0 rounded-t-3xl bg-background-card backdrop-blur-[25px]',
-          record && '-top-0.5',
         )}
       />
-      <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-3 overflow-y-auto overscroll-contain [@media(max-height:500px)]:gap-1">
+      <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-3 [@media(max-height:500px)]:gap-1">
         {pending ? (
           <div role="status" aria-label="기록을 불러오는 중" className="flex flex-col gap-3">
             <Skeleton className="w-24" />
@@ -63,19 +59,42 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
   );
 }
 
+function observeRecordScroll(scroller: HTMLDivElement | null) {
+  const frame = scroller?.parentElement;
+  const text = scroller?.firstElementChild;
+  if (!scroller || !frame || !text) return;
+
+  const updateEdges = () => {
+    const { scrollTop, scrollHeight, clientHeight } = scroller;
+    frame.toggleAttribute('data-more-above', scrollTop > 1);
+    frame.toggleAttribute('data-more-below', scrollHeight - clientHeight - scrollTop > 1);
+  };
+
+  const observer = new ResizeObserver(updateEdges);
+  observer.observe(scroller);
+  observer.observe(text);
+  scroller.addEventListener('scroll', updateEdges);
+  return () => {
+    observer.disconnect();
+    scroller.removeEventListener('scroll', updateEdges);
+  };
+}
+
 function RecordContent({ detail }: { detail: Mission }) {
   return (
     <>
-      <div className="min-h-5 overflow-y-auto overscroll-contain [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:overflow-visible">
-        <time className="text-label-assistive" dateTime={detail.date}>
-          {recordDate.format(new Date(detail.date))}
-        </time>
-        {detail.record?.trim() && (
-          <p className="mt-3 text-body-lg leading-[25px] whitespace-pre-wrap [@media(max-height:500px)]:mt-1">
-            {detail.record}
-          </p>
-        )}
-      </div>
+      <time className="shrink-0 text-label-assistive" dateTime={detail.date}>
+        {recordDate.format(new Date(detail.date))}
+      </time>
+      {detail.record?.trim() && (
+        <div className={styles.body}>
+          <div ref={observeRecordScroll} className={styles.scroll}>
+            <p className="text-body-lg leading-[25px] wrap-anywhere whitespace-pre-wrap">
+              {detail.record}
+            </p>
+          </div>
+        </div>
+      )}
       <div
         className={cn(
           styles.mission,

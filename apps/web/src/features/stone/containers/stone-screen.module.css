@@ -75,6 +75,8 @@
 @media (max-height: 500px) {
   .screen {
     --tower-bottom: 116px;
+    /* 낮은 가로 화면에서는 선택한 돌 아래 여백을 줄여 기록 본문이 보이게 한다. */
+    --record-base: clamp(0px, var(--available) - 320px, var(--stone-step));
     --record-gap: 12px;
     --record-top: 64px;
   }

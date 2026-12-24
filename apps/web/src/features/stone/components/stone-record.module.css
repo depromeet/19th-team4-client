@@ -1,8 +1,11 @@
 .record {
+  --tail-height: 18px;
+
   bottom: var(--record-bottom);
+  height: calc(276px + var(--tail-height));
   width: min(100%, max(322px, 100% - 32px));
   max-height: calc(100% - var(--record-bottom) - var(--record-top));
-  padding: 24px 24px 42px;
+  padding: 24px 24px calc(24px + var(--tail-height));
 }
 
 /* 딤 뒤의 돌이 꼬리에만 선명하게 비치지 않도록 하나의 블러 배경을 잘라 쓴다. */
@@ -14,10 +17,10 @@
 
   /* 소수점 좌표에서 경계선이 생기지 않도록 꼬리를 몸통에 1px 겹친다. */
   mask:
-    var(--solid) top / 100% calc(100% - 42px) no-repeat,
-    var(--solid) center top / calc(100% - 48px) calc(100% - 18px) no-repeat,
-    var(--corner) left bottom 18px / 48px 48px no-repeat,
-    var(--corner) right bottom 18px / 48px 48px no-repeat,
+    var(--solid) top / 100% calc(100% - 24px - var(--tail-height)) no-repeat,
+    var(--solid) center top / calc(100% - 48px) calc(100% - var(--tail-height)) no-repeat,
+    var(--corner) left bottom var(--tail-height) / 48px 48px no-repeat,
+    var(--corner) right bottom var(--tail-height) / 48px 48px no-repeat,
     var(--tail) center bottom 3px / 28px 16px no-repeat,
     var(--tip) center bottom 1px / 8px 8px no-repeat;
 }
@@ -27,9 +30,55 @@
   opacity: var(--record-opacity, 1);
 }
 
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.body[data-more-above]::before,
+.body[data-more-below]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: min(24px, 25%);
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-background-bottom-bar), transparent);
+  opacity: 0.7;
+}
+
+.body[data-more-above]::before {
+  top: 0;
+}
+
+.body[data-more-below]::after {
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+.scroll {
+  --thumb: rgb(128 128 128 / 50%);
+
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--thumb) transparent;
+}
+
+.scroll::-webkit-scrollbar {
+  width: 4px;
+  background: transparent;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--thumb);
+}
+
 @media (max-height: 500px) {
   .record {
-    padding: 8px 16px 24px;
+    padding: 8px 16px calc(6px + var(--tail-height));
   }
 }
 
