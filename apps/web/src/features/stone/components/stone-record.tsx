@@ -1,3 +1,4 @@
+import { ScrollArea } from '@base-ui/react/scroll-area';
 import type { Mission } from '@moun/api/server';
 import type { ComponentPropsWithRef } from 'react';
 
@@ -59,27 +60,6 @@ export function StoneRecord({ detail, pending, onRetry, ...sectionProps }: Stone
   );
 }
 
-function observeRecordScroll(scroller: HTMLDivElement | null) {
-  const frame = scroller?.parentElement;
-  const text = scroller?.firstElementChild;
-  if (!scroller || !frame || !text) return;
-
-  const updateEdges = () => {
-    const { scrollTop, scrollHeight, clientHeight } = scroller;
-    frame.toggleAttribute('data-more-above', scrollTop > 1);
-    frame.toggleAttribute('data-more-below', scrollHeight - clientHeight - scrollTop > 1);
-  };
-
-  const observer = new ResizeObserver(updateEdges);
-  observer.observe(scroller);
-  observer.observe(text);
-  scroller.addEventListener('scroll', updateEdges);
-  return () => {
-    observer.disconnect();
-    scroller.removeEventListener('scroll', updateEdges);
-  };
-}
-
 function RecordContent({ detail }: { detail: Mission }) {
   return (
     <>
@@ -87,13 +67,19 @@ function RecordContent({ detail }: { detail: Mission }) {
         {recordDate.format(new Date(detail.date))}
       </time>
       {detail.record?.trim() && (
-        <div className={styles.body}>
-          <div ref={observeRecordScroll} className={styles.scroll}>
-            <p className="text-body-lg leading-[25px] wrap-anywhere whitespace-pre-wrap">
+        <ScrollArea.Root className={styles.body}>
+          <ScrollArea.Viewport className="h-full overscroll-contain" style={{ overflow: 'auto' }}>
+            <ScrollArea.Content
+              render={<p />}
+              className="pr-3 text-body-lg leading-[25px] wrap-anywhere whitespace-pre-wrap"
+            >
               {detail.record}
-            </p>
-          </div>
-        </div>
+            </ScrollArea.Content>
+          </ScrollArea.Viewport>
+          <ScrollArea.Scrollbar className="z-10 w-3 px-1">
+            <ScrollArea.Thumb className="rounded-full bg-[rgb(128_128_128/50%)]" />
+          </ScrollArea.Scrollbar>
+        </ScrollArea.Root>
       )}
       <div
         className={cn(

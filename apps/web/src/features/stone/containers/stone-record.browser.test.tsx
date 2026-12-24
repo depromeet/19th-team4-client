@@ -198,6 +198,7 @@ it('선택한 돌의 기록만 조회하고 다른 돌로 바꾸면 해당 날�
   const content = bubble.getByText('책상에 화분을 놓았다.').element().parentElement!;
   expect(content.scrollHeight).toBe(content.clientHeight);
   expect(recordFades(content)).toEqual([false, false]);
+  expect(content.nextElementSibling).toBeNull();
   await expect.poll(() => graphic(2).element().getBoundingClientRect().bottom).toBeCloseTo(722, 0);
   await expect.poll(() => graphic(2).element().getBoundingClientRect().height).toBeCloseTo(100, 0);
   await expect.poll(() => graphic(3).element().getBoundingClientRect().bottom).toBeCloseTo(677, 0);
@@ -383,10 +384,19 @@ it('작은 화면에서 스크롤한 돌을 선택해도 말풍선과 개운법�
     const missionTop = relativeTop(mission);
     expect(getComputedStyle(content).overflowY).toBe('auto');
     await expect.poll(() => recordFades(content)).toEqual([false, true]);
+    const thumb = content.nextElementSibling!.firstElementChild!;
+    expect(thumb.getBoundingClientRect().width).toBe(4);
+    expect(thumb.checkVisibility({ opacityProperty: true, visibilityProperty: true })).toBe(true);
+    const thumbTop = relativeTop(thumb);
     content.scrollTop = (content.scrollHeight - content.clientHeight) / 2;
     await expect.poll(() => recordFades(content)).toEqual([true, true]);
     content.scrollTop = content.scrollHeight;
     await expect.poll(() => recordFades(content)).toEqual([true, false]);
+    expect(relativeTop(thumb)).toBeGreaterThan(thumbTop);
+    expect(thumb.getBoundingClientRect().bottom).toBeCloseTo(
+      content.getBoundingClientRect().bottom,
+      0,
+    );
     expect(relativeTop(date)).toBeCloseTo(dateTop, 0);
     expect(content.scrollTop).toBeGreaterThan(0);
     expect(relativeTop(mission)).toBeCloseTo(missionTop, 0);
