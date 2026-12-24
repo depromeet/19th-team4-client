@@ -202,8 +202,10 @@ describe('공유 이미지 저장', () => {
   it('이미지를 만들지 못하면 시트를 두고 알리며, 같은 버튼으로 다시 시도한다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    await openSheet();
     imageResult.fail = true;
+    await openSheet();
+    // 미리 만들기가 실패해도 조용히 넘어간다.
+    expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(screen.getByRole('alert')).toHaveTextContent(
@@ -232,5 +234,115 @@ describe('공유 이미지 저장', () => {
         wish: '올해 안에 취뽀하기',
       }),
     );
+  });
+});
+
+describe('채널로 공유', () => {
+  async function openSheet() {
+    search.value = new URLSearchParams('stacked=1');
+    setHome(CROSS_20CM);
+    render(<MilestoneContainer />);
+    act(() => vi.advanceTimersByTime(0));
+    fireEvent.click(screen.getByRole('button', { name: '공유하기' }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+  }
+
+  function stubShare(share: (data: ShareData) => Promise<void>) {
+    const spy = vi.fn(share);
+    vi.stubGlobal('navigator', Object.assign(navigator, { share: spy, canShare: () => true }));
+    return spy;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share');
+    Reflect.deleteProperty(navigator, 'canShare');
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['카카오톡', '인스타그램', 'X', '메시지', '더보기'])(
+    '%s 를 누르면 고른 이미지를 기기 공유 시트로 보낸다',
+    async (name) => {
+      const share = stubShare(async () => {});
+      await openSheet();
+      fireEvent.click(screen.getByRole('button', { name }));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(share).toHaveBeenCalledOnce();
+      const file = share.mock.calls[0]![0].files![0]!;
+      expect(file.name).toBe('moun-20cm-card.png');
+      expect(file.type).toBe('image/png');
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.getByRole('dialog', { name: '간절함을 공유해볼까요?' })).toBeInTheDocument();
+    },
+  );
+
+  it('시트가 열리면 지금 고른 이미지를 미리 만들어 두고, 누르면 다시 만들지 않는다', async () => {
+    const { renderShareImage } = await import('@/features/milestone/utils/share-image');
+    vi.mocked(renderShareImage).mockClear();
+    const share = stubShare(async () => {});
+    await openSheet();
+    expect(renderShareImage).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: '전체 돌탑' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(renderShareImage).toHaveBeenCalledTimes(2);
+    expect(renderShareImage).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'long' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '더보기' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(renderShareImage).toHaveBeenCalledTimes(2);
+    expect(share.mock.calls[0]![0].files![0]!.name).toBe('moun-20cm-long.png');
+  });
+
+  it('공유하다 취소하면 아무것도 띄우지 않고 시트를 둔다', async () => {
+    stubShare(async () => {
+      throw new DOMException('cancel', 'AbortError');
+    });
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: '카카오톡' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('dialog', { name: '간절함을 공유해볼까요?' })).toBeInTheDocument();
+  });
+
+  it('파일 공유를 못 하는 브라우저에서는 저장하고 알린다', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }),
+    );
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: 'X' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(click).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toHaveTextContent('바로 공유할 수 없어 카드를 저장했어요');
+    click.mockRestore();
+  });
+
+  it('이미지를 만드는 사이 브라우저가 공유를 막으면 한 번 더 누르게 하고, 다시 누르면 바로 연다', async () => {
+    imageResult.fail = true;
+    await openSheet();
+    imageResult.fail = false;
+    const share = stubShare(async () => {
+      throw new DOMException('activation', 'NotAllowedError');
+    });
+    fireEvent.click(screen.getByRole('button', { name: '메시지' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('alert')).toHaveTextContent('한 번 더 눌러 공유해주세요');
+
+    share.mockImplementation(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: '메시지' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(share).toHaveBeenCalledTimes(2);
+  });
+
+  it('공유가 다른 이유로 실패하면 다시 시도하게 알린다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubShare(async () => {
+      throw new DOMException('boom', 'DataError');
+    });
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: '인스타그램' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('alert')).toHaveTextContent('공유하지 못했어요. 다시 시도해주세요');
   });
 });

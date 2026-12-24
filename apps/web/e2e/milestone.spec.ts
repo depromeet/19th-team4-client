@@ -217,4 +217,63 @@ test.describe('공유 시트', () => {
     ).toBeVisible();
     await expect(sheet).toBeVisible();
   });
+
+  test('저장 말고 다른 채널을 누르면 지금 고른 이미지를 누른 효과가 살아 있는 채로 기기 공유 시트로 보낸다', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const calls: { name: string; type: string; size: number; active: boolean }[] = [];
+      Object.assign(window, { __shares: calls });
+      Object.assign(navigator, {
+        canShare: (data: ShareData) => Boolean(data.files?.length),
+        share: async (data: ShareData) => {
+          const file = data.files![0]!;
+          calls.push({
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            active: navigator.userActivation?.isActive ?? true,
+          });
+          if (calls.length === 2) throw new DOMException('cancel', 'AbortError');
+        },
+      });
+    });
+    const sheet = await openSheet(page);
+    const shares = () =>
+      page.evaluate(() => (window as unknown as { __shares: unknown[] }).__shares);
+
+    await sheet.getByRole('button', { name: '카카오톡' }).click();
+    await expect.poll(shares).toHaveLength(1);
+    // 취소해도 아무것도 띄우지 않는다.
+    await sheet.getByRole('button', { name: '더보기' }).click();
+    await expect.poll(shares).toHaveLength(2);
+
+    await sheet.getByRole('button', { name: '전체 돌탑' }).click();
+    await expect(sheet.getByText(/돌 \d+개가 한 장에 다 담겨요/)).toBeVisible();
+    await sheet.getByRole('button', { name: 'X' }).click();
+    await expect.poll(shares).toHaveLength(3);
+
+    expect(await shares()).toEqual([
+      expect.objectContaining({ name: 'moun-20cm-card.png', type: 'image/png', active: true }),
+      expect.objectContaining({ name: 'moun-20cm-card.png', active: true }),
+      expect.objectContaining({ name: 'moun-20cm-long.png', active: true }),
+    ]);
+    // 토스트(성공, 실패)를 띄우지 않는다.
+    await expect(page.getByText(/저장했어요|공유해주세요|공유하지 못했어요/)).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+  });
+
+  test('파일 공유를 못 하는 브라우저에서는 채널을 눌러도 저장하고 알린다', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.assign(navigator, { share: undefined, canShare: undefined });
+    });
+    const sheet = await openSheet(page);
+    const download = page.waitForEvent('download');
+    await sheet.getByRole('button', { name: '메시지' }).click();
+    expect((await download).suggestedFilename()).toBe('moun-20cm-card.png');
+    await expect(
+      page.getByRole('status').filter({ hasText: '바로 공유할 수 없어 카드를 저장했어요' }),
+    ).toBeVisible();
+    await expect(sheet).toBeVisible();
+  });
 });
