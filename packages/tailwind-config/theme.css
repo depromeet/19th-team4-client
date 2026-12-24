@@ -33,6 +33,8 @@
   /* ── Semantic (Dark) */
   --color-background-normal: var(--color-common-black); /* 화면 기본 배경 */
   --color-background-dim: #00000080; /* 팝업, 바텀시트 뒤 Dim (#000 50%) */
+  --color-background-image-base: var(--color-common-black); /* 돌 이미지 배경의 바탕 */
+  --color-background-image-overlay: #030303c2; /* 돌 이미지 배경 위 덮개 (#030303 76%) */
   --color-background-card: #ffffff0f; /* 카드, 입력창 기본 (#FFF 6%) */
   --color-background-card-strong: #ffffff14; /* 아이콘 버튼, 눌림 (#FFF 8%) */
   --color-background-raised: var(--color-neutral-800); /* 팝업, 바텀시트, 입력창 */
@@ -142,6 +144,8 @@
   :root:not(:has([data-theme='dark'])) {
     color-scheme: light;
     --color-background-normal: var(--color-common-white);
+    --color-background-image-base: var(--color-common-white);
+    --color-background-image-overlay: var(--color-common-white);
     --color-background-card: #15161a0a;
     --color-background-card-strong: #15161a0a;
     --color-background-raised: var(--color-common-white);

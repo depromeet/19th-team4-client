@@ -72,6 +72,8 @@ type MockState = {
   todayMission: DailyMissionResponse;
   receivedStone?: StoneResponse;
   stackedStones: StoneResponse[];
+  /** 홈 소원 문구와 일수를 바꿔 보려면 sessionStorage 상태에 넣는다. (없으면 MOCK_WISH, 12일째) */
+  wish?: { content: string; dayCount: number };
   notificationSettings: NotificationSettings;
 };
 
@@ -454,14 +456,14 @@ const MOCK_WISH = '올해 안에 취뽀하기';
 const homeHandlers = [
   http.get('/api/home', async () => {
     await latency();
-    const { signedIn, todayMission, stackedStones, receivedStone } = load();
+    const { signedIn, todayMission, stackedStones, receivedStone, wish } = load();
     if (!signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     return apiResponse<HomeResponse>({
       wish: {
         id: 1,
-        content: MOCK_WISH,
+        content: wish?.content ?? MOCK_WISH,
         startedOn: '2026-01-01',
-        dayCount: 12,
+        dayCount: wish?.dayCount ?? 12,
       },
       stackedStones,
       receivedStones: receivedStone?.status === 'RECEIVED' ? [receivedStone] : [],
