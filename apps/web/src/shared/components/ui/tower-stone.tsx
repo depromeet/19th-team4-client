@@ -22,11 +22,14 @@ export function TowerStone({
   stone,
   alt = '',
   size = 100,
+  loading,
   className,
 }: {
   stone: Stone;
   alt?: string;
   size?: number;
+  /** 기본은 받은 돌만 바로 불러온다. 화면 밖에서 움직여 들어오는 돌은 eager 로 미리 불러 둔다. */
+  loading?: 'eager' | 'lazy';
   className?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState<string>();
@@ -36,7 +39,7 @@ export function TowerStone({
   return (
     <Image
       unoptimized
-      loading={stone.status === 'RECEIVED' ? 'eager' : 'lazy'}
+      loading={loading ?? (stone.status === 'RECEIVED' ? 'eager' : 'lazy')}
       src={src ?? stoneFallbackSrc(stone)}
       width={size}
       height={size}
