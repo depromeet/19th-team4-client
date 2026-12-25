@@ -7,7 +7,14 @@ import { riseIn } from '@/shared/utils/motion';
 import { missionCaption } from '../utils/mission';
 
 /** 미션 본문. 새 미션이 오면(다시 뽑기 포함) 차례로 떠오른다. */
-export function MissionDetail({ mission }: { mission: DailyMissionResponse }) {
+export function MissionDetail({ mission: daily }: { mission: DailyMissionResponse }) {
+  const { mission, sajuReason, wishReason } = daily;
+  const reasons = [{ term: '오늘 내 사주', description: sajuReason.text }];
+  // 소원 설명은 준비된 경우에만 보여준다. 그 밖의 상태는 본문이 null 이다.
+  if (wishReason.status === 'READY' && wishReason.text) {
+    reasons.push({ term: '소원과의 연결', description: wishReason.text });
+  }
+
   return (
     <article className="flex flex-col gap-6 pt-3.5">
       <m.header {...riseIn(0)} className="flex flex-col gap-2">
@@ -29,10 +36,7 @@ export function MissionDetail({ mission }: { mission: DailyMissionResponse }) {
       </m.div>
 
       <m.dl {...riseIn(2)} className="flex flex-col gap-5 rounded-16 border border-line-strong p-5">
-        {[
-          { term: '오늘 내 사주', description: mission.sajuReason },
-          { term: '소원과의 연결', description: mission.wishReason },
-        ].map(({ term, description }) => (
+        {reasons.map(({ term, description }) => (
           <div key={term} className="flex flex-col gap-1.5 text-body-lg">
             <dt>{term}</dt>
             <dd className="text-label-alternative">{description}</dd>

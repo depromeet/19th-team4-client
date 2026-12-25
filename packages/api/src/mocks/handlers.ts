@@ -75,24 +75,27 @@ type MockState = {
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state-v5';
+const STORAGE_KEY = 'mock-api-state-v6';
 
 function initialTodayMission(): DailyMissionResponse {
   const fixture = getGetMissionResponseMock();
   return {
     id: 1,
-    name: fixture.title,
     missionDate: seoulToday(),
     status: 'ASSIGNED',
     drawNo: 1,
     remainingRedraws: 1,
-    element: fixture.element,
-    description: '책상 위에 초록색 물건을 하나 올려두세요.',
-    durationMinutes: fixture.durationMinutes,
-    recommendedTime: '오전 추천',
-    illustrationUrl: fixture.illustrationUrl,
-    sajuReason: fixture.reason,
-    wishReason: fixture.wishConnection,
+    mission: {
+      code: 'wood-mock-01',
+      name: fixture.title,
+      element: fixture.element,
+      description: '책상 위에 초록색 물건을 하나 올려두세요.',
+      durationMinutes: fixture.durationMinutes,
+      recommendedTime: '오전 추천',
+      illustrationUrl: fixture.illustrationUrl,
+    },
+    sajuReason: { text: fixture.reason, source: 'WRITTEN' },
+    wishReason: { text: fixture.wishConnection, source: 'WRITTEN', status: 'READY' },
   };
 }
 
@@ -398,15 +401,18 @@ const todayMissionHandlers = [
     const next: DailyMissionResponse = {
       ...mission,
       id: 2,
-      name: '빨간 펜으로 오늘 할 일 한 줄 적기',
-      description: '오늘 할 일 하나를 빨간 펜으로 적어보세요.',
       drawNo: 2,
       remainingRedraws: 0,
-      element: 'FIRE',
-      durationMinutes: 1,
-      recommendedTime: '오후 추천',
-      sajuReason: '붉은 색으로 부족한 불의 기운을 채울 수 있어요.',
-      wishReason: '적어 둔 한 줄을 먼저 실천해 봐요.',
+      mission: {
+        code: 'fire-mock-01',
+        name: '빨간 펜으로 오늘 할 일 한 줄 적기',
+        element: 'FIRE',
+        description: '오늘 할 일 하나를 빨간 펜으로 적어보세요.',
+        durationMinutes: 1,
+        recommendedTime: '오후 추천',
+      },
+      sajuReason: { text: '붉은 색으로 부족한 불의 기운을 채울 수 있어요.', source: 'WRITTEN' },
+      wishReason: { text: '적어 둔 한 줄을 먼저 실천해 봐요.', source: 'WRITTEN', status: 'READY' },
     };
     state.todayMission = next;
     save();
@@ -434,7 +440,7 @@ const todayMissionHandlers = [
         wishId: 1,
         type: 'MISSION',
         status: 'RECEIVED',
-        element: mission.element,
+        element: mission.mission.element,
         assetNo: 4,
         assetUrl: null,
         stoneDate: mission.missionDate,
@@ -467,7 +473,8 @@ const homeHandlers = [
       receivedStones: receivedStone?.status === 'RECEIVED' ? [receivedStone] : [],
       dailyMission: {
         id: todayMission.id,
-        name: todayMission.name,
+        name: todayMission.mission.name,
+        element: todayMission.mission.element,
         missionDate: todayMission.missionDate,
         status: todayMission.status,
       },
@@ -485,7 +492,7 @@ const homeHandlers = [
     return apiResponse(
       stone.type === 'FOUNDATION'
         ? { ...detail, content: MOCK_WISH }
-        : { ...detail, name: state.todayMission.name, record: null },
+        : { ...detail, name: state.todayMission.mission.name, record: null },
     );
   }),
   http.post<{ id: string }>('/api/stones/:id/stack', async ({ params }) => {

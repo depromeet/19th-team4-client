@@ -12,15 +12,13 @@ vi.mock('next/navigation', () => ({
 
 const mission = {
   id: 5,
-  name: '책상에 초록 물건 두기',
   missionDate: '2026-12-12',
   status: 'ASSIGNED',
   drawNo: 1,
   remainingRedraws: 1,
-  element: 'WOOD',
-  description: '설명',
-  sajuReason: '사주',
-  wishReason: '소원',
+  mission: { name: '책상에 초록 물건 두기', element: 'WOOD', description: '설명' },
+  sajuReason: { text: '사주', source: 'WRITTEN' },
+  wishReason: { text: null, source: null, status: 'NONE' },
 };
 const stone = {
   id: 101,

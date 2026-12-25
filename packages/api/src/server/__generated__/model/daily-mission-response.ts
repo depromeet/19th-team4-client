@@ -4,24 +4,18 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { DailyMissionResponseElement } from './daily-mission-response-element';
 import type { DailyMissionResponseStatus } from './daily-mission-response-status';
+import type { MissionDetail } from './mission-detail';
+import type { WishReason } from './wish-reason';
+import type { WrittenReason } from './written-reason';
 
 export interface DailyMissionResponse {
   id: number;
-  name: string;
   missionDate: string;
   status: DailyMissionResponseStatus;
   drawNo: number;
   remainingRedraws: number;
-  element: DailyMissionResponseElement;
-  description: string;
-  /** @nullable */
-  durationMinutes?: number | null;
-  /** @nullable */
-  recommendedTime?: string | null;
-  /** @nullable */
-  illustrationUrl?: string | null;
-  sajuReason: string;
-  wishReason: string;
+  mission: MissionDetail;
+  sajuReason: WrittenReason;
+  wishReason: WishReason;
 }

@@ -13,23 +13,31 @@ vi.mock('next/navigation', () => ({
 
 const mission = {
   id: 5,
-  name: '책상에 초록 물건 두기',
   missionDate: '2026-12-12',
   status: 'ASSIGNED',
   drawNo: 1,
   remainingRedraws: 1,
-  element: 'WOOD',
-  description: '설명',
-  sajuReason: '사주',
-  wishReason: '소원',
+  mission: { name: '책상에 초록 물건 두기', element: 'WOOD', description: '설명' },
+  sajuReason: { text: '사주', source: 'WRITTEN' },
+  wishReason: { text: null, source: null, status: 'NONE' },
 };
-const redrawn = { ...mission, id: 6, name: '빨간 펜으로 적기', element: 'FIRE', drawNo: 2 };
+const redrawn = {
+  ...mission,
+  id: 6,
+  drawNo: 2,
+  mission: { ...mission.mission, name: '빨간 펜으로 적기', element: 'FIRE' },
+};
 const home = {
   wish: { id: 1, content: '소원', startedOn: '2026-12-12', dayCount: 1 },
   stackedStones: [],
   receivedStones: [],
   stackedStoneCount: 0,
-  dailyMission: { id: 5, name: mission.name, missionDate: '2026-12-12', status: 'ASSIGNED' },
+  dailyMission: {
+    id: 5,
+    name: mission.mission.name,
+    missionDate: '2026-12-12',
+    status: 'ASSIGNED',
+  },
 };
 
 async function renderMission(id: string, client: QueryClient) {
@@ -70,7 +78,9 @@ it('다시 뽑으면 홈 캐시의 개운법도 새 미션으로 바꾼다', asy
   fireEvent.click(await screen.findByRole('button', { name: '다시 뽑기' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/missions/6'));
   expect(client.getQueryData(getGetHomeQueryKey())).toMatchObject({
-    data: { dailyMission: { id: 6, name: '빨간 펜으로 적기', status: 'ASSIGNED' } },
+    data: {
+      dailyMission: { id: 6, name: '빨간 펜으로 적기', element: 'FIRE', status: 'ASSIGNED' },
+    },
   });
 });
 
@@ -94,3 +104,22 @@ it('다시 뽑기를 다 쓴 뒤 누르면 확인 대신 Toast 로 알린다', a
   expect(screen.getByRole('status')).toHaveTextContent('다시 뽑기는 내일 오전 9시에 다시 생겨요');
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
+
+it.each([
+  { status: 'READY', text: '소원 설명', source: 'WRITTEN', shown: true },
+  { status: 'PREPARING', text: null, source: null, shown: false },
+  { status: 'NONE', text: null, source: null, shown: false },
+  { status: 'FAILED', text: null, source: null, shown: false },
+])(
+  '소원 설명이 $status 여도 사주 설명과 실천 버튼을 보여준다',
+  async ({ shown, ...wishReason }) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ status: 200, data: { ...mission, wishReason } })),
+    );
+    await renderMission('5', newClient());
+    expect(await screen.findByText('사주')).toBeInTheDocument();
+    expect(screen.queryByText('소원과의 연결') !== null).toBe(shown);
+    expect(screen.getByRole('button', { name: '실천했어요' })).toBeEnabled();
+  },
+);

@@ -190,7 +190,7 @@ it('홈의 미션과 ID가 같은 오늘의 미션 속성을 카드에 전달한
     'fetch',
     vi.fn(async (url: string) => {
       if (url.endsWith('/daily-missions/today'))
-        return Response.json({ status: 200, data: { id: 5, element: 'FIRE' } });
+        return Response.json({ status: 200, data: { id: 5, mission: { element: 'FIRE' } } });
       if (url.endsWith('/fortunes/today')) return Response.json({ status: 200, data: {} });
       return Response.json({ status: 200, data: { ...home, receivedStones: [], dailyMission } });
     }),
@@ -214,7 +214,7 @@ it('홈과 다른 미션의 응답은 배지에 사용하지 않는다', async (
   await waitFor(() =>
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/daily-missions/today'))).toBe(true),
   );
-  resolveMission(Response.json({ status: 200, data: { id: 99, element: 'FIRE' } }));
+  resolveMission(Response.json({ status: 200, data: { id: 99, mission: { element: 'FIRE' } } }));
   await waitFor(() =>
     expect(client.getQueryState(['/daily-missions/today'])?.status).toBe('success'),
   );

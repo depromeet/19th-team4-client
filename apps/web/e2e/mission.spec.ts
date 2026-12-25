@@ -180,18 +180,21 @@ function mockMission({
   ];
   const daily = {
     id: 5,
-    name: '책상에 초록 물건 하나 두기',
     missionDate: '2026-01-01',
     status: 'ASSIGNED',
     drawNo: 1,
     remainingRedraws: 1,
-    element: 'WOOD',
-    description: '설명',
-    durationMinutes: 1,
-    recommendedTime: 'MORNING',
-    illustrationUrl: null,
-    sajuReason: '사주 이유',
-    wishReason: '소원 이유',
+    mission: {
+      code: 'wood-test-01',
+      name: '책상에 초록 물건 하나 두기',
+      element: 'WOOD',
+      description: '설명',
+      durationMinutes: 1,
+      recommendedTime: 'MORNING',
+      illustrationUrl: null,
+    },
+    sajuReason: { text: '사주 이유', source: 'WRITTEN' },
+    wishReason: { text: '소원 이유', source: 'WRITTEN', status: 'READY' },
   };
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -231,7 +234,7 @@ function mockMission({
       const { record } = JSON.parse(sessionStorage.getItem('test-record') ?? '{}');
       return Response.json({
         status: 200,
-        data: { date: stone.stoneDate, name: daily.name, record },
+        data: { date: stone.stoneDate, name: daily.mission.name, record },
       });
     }
     if (path === '/daily-missions/today')
@@ -253,7 +256,8 @@ function mockMission({
           },
           dailyMission: {
             id: 5,
-            name: daily.name,
+            name: daily.mission.name,
+            element: daily.mission.element,
             missionDate: daily.missionDate,
             status: received ? 'COMPLETED' : 'ASSIGNED',
           },

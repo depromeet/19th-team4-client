@@ -240,7 +240,9 @@ export function StoneContainer({ page = 'home' }: { page?: 'home' | 'stacking' }
       missionState={failedQuery && 'error'}
       onRetry={() => void failedQuery?.refetch()}
       missionElement={
-        missionQuery.data?.data?.id === dailyMission.id ? missionQuery.data.data.element : undefined
+        missionQuery.data?.data?.id === dailyMission.id
+          ? missionQuery.data.data.mission.element
+          : undefined
       }
       stackStone={stackStone}
       stackingPending={stacking.isPending}
