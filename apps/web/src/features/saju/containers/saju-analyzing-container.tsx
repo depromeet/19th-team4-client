@@ -118,9 +118,11 @@ function AnalysisAttempt() {
   const steps = analysisSteps(concernCategory, new Date().getFullYear() + 1);
   const progress = useAnalysisProgress(steps.length, completed, failed);
 
+  // 로딩이 끝나는 조건과 끝난 뒤의 이동. 결과 화면과의 연결은 아직 정해지지 않아 따로 바꿀 수 있게 둔다.
+  const loadingDone = progress.finished && completed;
   useEffect(() => {
-    if (progress.finished && completed) router.replace('/saju/result');
-  }, [completed, progress.finished, router]);
+    if (loadingDone) router.replace('/saju/result');
+  }, [loadingDone, router]);
   const backToInput = () => router.replace('/onboarding?step=birth-time');
 
   if (!submitted && (!profile || !concernCategory)) {
@@ -129,7 +131,7 @@ function AnalysisAttempt() {
         title="먼저 정보를 알려주세요"
         description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
         action={
-          <Link href="/terms" className="text-body-md-strong text-accent-normal underline">
+          <Link href="/onboarding" className="text-body-md-strong text-accent-normal underline">
             정보 입력하러 가기
           </Link>
         }
@@ -137,7 +139,7 @@ function AnalysisAttempt() {
     );
   }
 
-  // Figma 06의 B 지연(조회 오류 포함)과 C 오프라인은 원석 없이 State View만 보여 준다.
+  // 지연(조회 오류 포함)과 오프라인은 State View만 보여 준다.
   // [다시 시도]: 조회 오류면 다시 조회하고, 오프라인에서 멈췄던 요청은 이어서 기다리고, 그 밖에는 같은 키로 다시 보낸다.
   if (timedOut || offline || queryError) {
     return (
@@ -166,7 +168,7 @@ function AnalysisAttempt() {
   return (
     <>
       <AnalyzingTitle>
-        {name ? `${name}님의 돌을\n읽고 있어요` : '돌을\n읽고 있어요'}
+        {name ? `${name}님의 사주를\n읽고 있어요` : '사주를\n읽고 있어요'}
       </AnalyzingTitle>
       <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />
       <p aria-live="polite" className="sr-only">
