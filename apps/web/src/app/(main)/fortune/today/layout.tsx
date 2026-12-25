@@ -1,3 +1,4 @@
+import { TodayFortuneShareButton } from '@/features/fortune/containers/today-fortune-share-button';
 import { BackButton } from '@/shared/components/back-button';
 import { ShellBloom } from '@/shared/components/layout/mobile-shell';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
@@ -7,8 +8,16 @@ export default function Layout({ children }: LayoutProps<'/fortune/today'>) {
   return (
     <>
       <ShellBloom variant="peach-dark" />
-      <ScreenHeader left={<BackButton fallback="/home" />} />
-      {children}
+      {/* 이 화면은 좌우 여백이 16px 이다 (Figma `32`) */}
+      <div className="-mx-2 flex flex-1 flex-col">
+        <div className="px-1">
+          <ScreenHeader
+            left={<BackButton fallback="/home" />}
+            right={<TodayFortuneShareButton />}
+          />
+        </div>
+        {children}
+      </div>
     </>
   );
 }
