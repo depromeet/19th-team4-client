@@ -57,6 +57,8 @@ pnpm dev:web             # http://localhost:3000
 pnpm dev:mobile          # Expo 개발 서버
 ```
 
+모바일 앱의 로컬 빌드, TestFlight 및 Google Play 내부 테스트 제출, OTA 배포 절차는 [모운 앱 빌드와 배포](./apps/mobile/README.md)를 참고하세요.
+
 ## 주요 스크립트 (루트)
 
 | 명령                | 설명                                      |
