@@ -1,0 +1,49 @@
+name: Check mobile OTA
+description: Verify the selected platform against the approved local build
+inputs:
+  platform:
+    required: true
+    description: ios or android
+outputs:
+  result:
+    description: compatible or needs-build
+    value: ${{ steps.compare.outputs.result }}
+  runtime:
+    description: Runtime fingerprint
+    value: ${{ steps.compare.outputs.runtime }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+
+    - name: Verify mobile and shared packages
+      shell: bash
+      run: |
+        corepack enable
+        pnpm install --frozen-lockfile
+        pnpm --filter 'mobile...' lint
+        pnpm --filter 'mobile...' typecheck
+        pnpm --filter 'mobile...' test
+
+    - name: Export bundle and check runtime
+      id: compare
+      shell: bash
+      working-directory: apps/mobile
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        pnpm exec expo export --platform "$PLATFORM"
+        runtime=$(pnpm exec expo-updates runtimeversion:resolve --platform "$PLATFORM" |
+          jq -er 'select(.fingerprintSources != null) | .runtimeVersion')
+        result=$(node --experimental-strip-types scripts/cli.ts check "$PLATFORM" "$runtime")
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+        echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+        if [[ "$result" == compatible ]]; then
+          echo "$PLATFORM 로컬 빌드와 호환됨 — OTA 가능" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "::warning::$PLATFORM 수동 네이티브 빌드 필요"
+          echo "$PLATFORM OTA 불가 — 수동 빌드 필요" >> "$GITHUB_STEP_SUMMARY"
+        fi

@@ -1,0 +1,178 @@
+name: Mobile OTA Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 배포할 플랫폼
+        type: choice
+        options: [all, ios, android]
+        default: all
+        required: true
+      message:
+        description: OTA 배포 메시지
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ota-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: production OTA (${{ matrix.platform }})
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["ios","android","all"]'), inputs.platform)
+    environment: mobile-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'all' && '["ios","android"]' || inputs.platform == 'ios' && '["ios"]' || '["android"]') }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    outputs:
+      ios: ${{ steps.result.outputs.ios }}
+      android: ${{ steps.result.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: check
+        uses: ./.github/actions/mobile-ota
+        env:
+          MOBILE_OTA_IOS_RUNTIME: ${{ vars.MOBILE_OTA_IOS_RUNTIME }}
+          MOBILE_OTA_ANDROID_RUNTIME: ${{ vars.MOBILE_OTA_ANDROID_RUNTIME }}
+        with:
+          platform: ${{ matrix.platform }}
+
+      - name: Install EAS CLI
+        if: steps.check.outputs.result == 'compatible'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/eas" eas-cli@28.5.0
+          echo "$RUNNER_TEMP/eas/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Verify production runtime
+        if: steps.check.outputs.result == 'compatible'
+        working-directory: apps/mobile
+        shell: bash
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPECTED: ${{ steps.check.outputs.runtime }}
+        run: |
+          : "${EXPO_TOKEN:?Set mobile-production EXPO_TOKEN}"
+          runtime=$(eas env:exec production '
+            node -e "if (new URL(process.env.EXPO_PUBLIC_WEB_URL).protocol !== \"https:\") process.exit(1)" || {
+              echo "Set production EXPO_PUBLIC_WEB_URL to an HTTPS URL" >&2
+              exit 1
+            }
+            pnpm exec expo-updates runtimeversion:resolve --platform "$PLATFORM"
+          ' --non-interactive | jq -er 'select(.fingerprintSources != null) | .runtimeVersion')
+          if [[ "$runtime" != "$EXPECTED" ]]; then
+            echo "::error::production 런타임이 검증된 빌드와 다릅니다."
+            exit 1
+          fi
+
+      - name: Reject outdated mobile revisions
+        if: steps.check.outputs.result == 'compatible'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c credential.helper='!gh auth git-credential' fetch --no-tags origin refs/heads/main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- \
+            .github/actions/mobile-ota '.github/workflows/mobile-ota*.yml' \
+            .nvmrc apps/mobile packages/shared packages/tailwind-config \
+            package.json pnpm-lock.yaml pnpm-workspace.yaml; then
+            echo "::error::모바일 변경사항이 추가됐습니다. 최신 main에서 다시 실행하세요."
+            exit 1
+          fi
+
+      - name: Publish OTA
+        id: publish
+        if: steps.check.outputs.result == 'compatible'
+        working-directory: apps/mobile
+        shell: bash
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          group=$(eas update --platform "$PLATFORM" --channel production --environment production \
+            --message "main $GITHUB_SHA $MESSAGE" --non-interactive --json |
+            jq -er --arg platform "$PLATFORM" '
+              [.[] | select((.platform | ascii_downcase) == $platform) | .group] |
+              unique | select(length == 1) | .[0] |
+              select(test("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"))')
+          echo "group=$group" >> "$GITHUB_OUTPUT"
+
+      - name: Record platform result
+        id: result
+        if: '!cancelled()'
+        env:
+          CHECK: ${{ steps.check.outputs.result }}
+          PUBLISH: ${{ steps.publish.outcome }}
+          GROUP_ID: ${{ steps.publish.outputs.group }}
+        run: |
+          if [[ "$PUBLISH" == success && -n "$GROUP_ID" ]]; then
+            result="published:$GROUP_ID"
+          elif [[ "$CHECK" == needs-build ]]; then
+            result=needs-build
+          elif [[ "$PUBLISH" == failure ]]; then
+            result=unconfirmed
+          else
+            result=blocked
+          fi
+          echo "$PLATFORM=$result" >> "$GITHUB_OUTPUT"
+
+  summary:
+    name: OTA 게시 결과
+    needs: deploy
+    if: "!cancelled() && needs.deploy.result != 'skipped'"
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Summarize selected platforms
+        shell: bash
+        env:
+          TARGET: ${{ inputs.platform }}
+          IOS: ${{ needs.deploy.outputs.ios }}
+          ANDROID: ${{ needs.deploy.outputs.android }}
+        run: |
+          published=0
+          total=0
+          errors=0
+          {
+            printf '## production OTA · `%s`\n' "$GITHUB_SHA"
+            echo "| 플랫폼 | 결과 |"
+            echo "| --- | --- |"
+            for platform in ios android; do
+              [[ "$TARGET" == all || "$TARGET" == "$platform" ]] || continue
+              total=$((total + 1))
+              value="$IOS"
+              if [[ "$platform" == android ]]; then value="$ANDROID"; fi
+              case "$value" in
+                needs-build) label="건너뜀 — 네이티브 빌드 필요" ;;
+                unconfirmed) label="게시 확인 실패 — 재시도 전 EAS 내역 확인 필요"; errors=1 ;;
+                blocked) label="게시 전 검증 또는 준비 실패"; errors=1 ;;
+                published:?*)
+                  label="[게시 완료](https://expo.dev/accounts/depromeet4416/projects/moun/updates/${value#published:})"
+                  published=$((published + 1))
+                  ;;
+                *) label="결과 누락 — EAS 내역 확인 필요"; errors=1 ;;
+              esac
+              echo "| $platform | $label |"
+            done
+            echo
+            echo "**게시 확인 $published/$total**"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if (( errors || published == 0 )); then
+            echo "::error::OTA 게시 확인 $published/$total. 플랫폼별 결과를 확인하세요."
+            exit 1
+          elif (( published < total )); then
+            echo "::warning::OTA 부분 게시 $published/$total. 나머지 플랫폼은 네이티브 빌드가 필요합니다."
+          fi

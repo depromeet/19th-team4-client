@@ -1,15 +1,18 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "모운",
+    "slug": "moun",
+    "owner": "depromeet4416",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.depromeet.moun",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.depromeet.moun",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -22,9 +25,25 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": ["expo-router", "@sentry/react-native/expo"],
-    "scheme": "mobile",
+    "scheme": "moun",
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b3be471e-cf67-48fd-9777-82978d9d1edb"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b3be471e-cf67-48fd-9777-82978d9d1edb"
     }
   }
 }

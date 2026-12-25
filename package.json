@@ -8,6 +8,9 @@
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "dev:mobile": "pnpm --filter mobile start",
+    "mobile:fingerprint": "node --experimental-strip-types apps/mobile/scripts/cli.ts extract",
+    "mobile:release:ios": "node --experimental-strip-types apps/mobile/scripts/cli.ts release ios",
+    "mobile:release:android": "node --experimental-strip-types apps/mobile/scripts/cli.ts release android",
     "build:web": "pnpm --filter web build",
     "lint": "pnpm -r --parallel lint",
     "lint:fix": "pnpm -r --parallel lint --fix",

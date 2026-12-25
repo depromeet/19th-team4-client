@@ -1,0 +1,110 @@
+name: Mobile OTA PR Report
+
+on:
+  workflow_run:
+    workflows: [Mobile OTA Check]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  # PR 산출물은 시크릿이 없는 별도 러너에서 읽고 해시만 전달한다.
+  runtimes:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/mobile-ota.yml' &&
+      contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      ios: ${{ steps.validate.outputs.ios }}
+      android: ${{ steps.validate.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        id: ios
+        continue-on-error: true
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: runtime-ios
+          path: ${{ runner.temp }}/runtimes/runtime-ios
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        id: android
+        continue-on-error: true
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: runtime-android
+          path: ${{ runner.temp }}/runtimes/runtime-android
+      - id: validate
+        env:
+          IOS: ${{ steps.ios.outcome }}
+          ANDROID: ${{ steps.android.outcome }}
+        run: node --experimental-strip-types apps/mobile/scripts/cli.ts artifacts
+
+  report:
+    name: OTA 호환성 보고 (${{ matrix.platform }})
+    needs: runtimes
+    if: >-
+      !cancelled() && github.event_name == 'workflow_run' &&
+      github.ref == 'refs/heads/main' && needs.runtimes.result != 'skipped'
+    permissions:
+      contents: read
+      checks: write
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android]
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      # 체크 작성 권한이 있는 러너에서는 기본 브랜치의 코드만 실행한다.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - id: check
+        env:
+          MOBILE_OTA_IOS_RUNTIME: ${{ vars.MOBILE_OTA_IOS_RUNTIME }}
+          MOBILE_OTA_ANDROID_RUNTIME: ${{ vars.MOBILE_OTA_ANDROID_RUNTIME }}
+          RUNTIME: ${{ needs.runtimes.outputs[matrix.platform] }}
+        run: |
+          result=$(node --experimental-strip-types apps/mobile/scripts/cli.ts check "$PLATFORM" "$RUNTIME")
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
+      - name: Report compatibility on PR commit
+        if: '!cancelled()'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RESULT: ${{ steps.check.outputs.result }}
+        run: |
+          case "$RESULT" in
+            compatible) result=success; title="OTA로 배포 가능" ;;
+            needs-build) result=neutral; title="네이티브 빌드 후 스토어 배포 필요"; echo "::warning::$title" ;;
+            *) result=failure; title="배포 가능 여부 검증 실패" ;;
+          esac
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --silent \
+            -f name="OTA 호환성 ($PLATFORM)" -f head_sha="$HEAD_SHA" -f conclusion="$result" \
+            -f details_url="$url" -f "output[title]=$title" -f "output[summary]=$title"
