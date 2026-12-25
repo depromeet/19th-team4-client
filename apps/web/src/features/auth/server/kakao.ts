@@ -9,8 +9,7 @@ const STATE = 'moun-kakao';
 const expiresIn = 600;
 const stateCookie = z.object({
   state: z.string().uuid(),
-  entry: z.enum(['landing', 'notify']),
-  reading: z.string().max(128),
+  entry: z.enum(['landing', 'onboarding']),
   createdAt: z.number(),
 });
 const onboarding = z.object({
@@ -32,10 +31,8 @@ export function startLogin(request: NextRequest) {
   const redirectUri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
   if (!key || !redirectUri) return apiError(BFF_ERRORS.KAKAO_NOT_CONFIGURED);
 
-  const params = request.nextUrl.searchParams;
-  const entry = params.get('entry') === 'notify' ? 'notify' : 'landing';
-  const reading = entry === 'notify' ? (params.get('reading') ?? '') : '';
-  if (reading.length > 128) return apiError(BFF_ERRORS.INVALID_READING);
+  const entry =
+    request.nextUrl.searchParams.get('entry') === 'onboarding' ? 'onboarding' : 'landing';
 
   const state = crypto.randomUUID();
   const url = new URL('https://kauth.kakao.com/oauth/authorize');
@@ -46,7 +43,7 @@ export function startLogin(request: NextRequest) {
     state,
   }).toString();
   const response = redirect(url);
-  response.cookies.set(STATE, JSON.stringify({ state, entry, reading, createdAt: Date.now() }), {
+  response.cookies.set(STATE, JSON.stringify({ state, entry, createdAt: Date.now() }), {
     ...cookieOptions(),
     path: '/auth/kakao/callback',
     maxAge: expiresIn,
@@ -69,8 +66,11 @@ export async function finishLogin(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const code = params.get('code');
   const saved = readState(request);
-  const retry = new URL(saved?.entry === 'notify' ? '/towers/new/notify' : '/', redirectUri);
-  if (saved?.reading) retry.searchParams.set('reading', saved.reading);
+  // 로그인을 시작한 시트를 다시 연다.
+  const retry = new URL(
+    saved?.entry === 'onboarding' ? '/onboarding?step=account' : '/?login=1',
+    redirectUri,
+  );
   function finish(url: URL) {
     const response = redirect(url);
     response.cookies.set(STATE, '', {
@@ -108,8 +108,8 @@ export async function finishLogin(request: NextRequest) {
     const destination = data.hasActiveWish
       ? '/home'
       : saved.entry === 'landing'
-        ? '/terms'
-        : '/towers/new/complete';
+        ? '/onboarding'
+        : '/saju/analyzing';
     const response = finish(new URL(destination, redirectUri));
     setSession(response, tokens);
     return response;

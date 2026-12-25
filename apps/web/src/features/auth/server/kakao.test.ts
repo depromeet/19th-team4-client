@@ -22,9 +22,7 @@ afterEach(() => {
 });
 
 function begin(entry: string) {
-  const login = startLogin(
-    new NextRequest(app + '/auth/kakao/login?entry=' + entry + '&reading=reading-1'),
-  );
+  const login = startLogin(new NextRequest(app + '/auth/kakao/login?entry=' + entry));
   const location = new URL(login.headers.get('location')!);
   expect(location.origin).toBe('https://kauth.kakao.com');
   expect(location.searchParams.get('redirect_uri')).toBe(callback);
@@ -37,9 +35,9 @@ function begin(entry: string) {
 
 it.each([
   ['landing', true, '/home'],
-  ['landing', false, '/terms'],
-  ['notify', true, '/home'],
-  ['notify', false, '/towers/new/complete'],
+  ['landing', false, '/onboarding'],
+  ['onboarding', true, '/home'],
+  ['onboarding', false, '/saju/analyzing'],
 ] as const)(
   '%s 진입, 활성 소원 %s이면 %s로 보내고 쿠키로만 인증한다',
   async (entry, hasActiveWish, path) => {
@@ -78,15 +76,13 @@ it.each(['mismatch', 'expired', 'cancelled', 'missing'])(
   '인증 실패(%s) 시 토큰을 교환하지 않고 재시도 경로를 복원한다',
   async (reason) => {
     vi.useFakeTimers();
-    const { url, headers } = begin('notify');
+    const { url, headers } = begin('onboarding');
     if (reason === 'mismatch') url.searchParams.set('state', 'other');
     if (reason === 'expired') vi.advanceTimersByTime(601000);
     if (reason === 'cancelled') url.searchParams.set('error', 'access_denied');
     if (reason === 'missing') url.searchParams.delete('code');
     const response = await finishLogin(new NextRequest(url, { headers }));
-    expect(response.headers.get('location')).toBe(
-      app + '/towers/new/notify?reading=reading-1&loginError=1',
-    );
+    expect(response.headers.get('location')).toBe(app + '/onboarding?step=account&loginError=1');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
   },
@@ -100,6 +96,6 @@ it('온보딩 조회가 실패하면 불완전한 세션을 저장하지 않는�
     )
     .mockResolvedValueOnce(new Response(null, { status: 504 }));
   const response = await finishLogin(new NextRequest(url, { headers }));
-  expect(response.headers.get('location')).toBe(app + '/?loginError=1');
+  expect(response.headers.get('location')).toBe(app + '/?login=1&loginError=1');
   expect(response.headers.get('set-cookie')).not.toContain('moun-access');
 });

@@ -1,11 +1,9 @@
-import type { Route } from 'next';
-import Link from 'next/link';
 import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
 const providerLabels = {
-  naver: '네이버 로그인',
+  naver: '네이버로 시작하기',
   kakao: '카카오로 시작하기',
   apple: '애플로 시작하기',
 };
@@ -20,13 +18,11 @@ const iconColors = {
 export type SocialProvider = keyof typeof providerLabels;
 type SocialLoginProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'> & {
   provider: SocialProvider;
-  href?: Route;
   loading?: boolean;
 };
 
 export function SocialLoginButton({
   provider,
-  href,
   loading = false,
   disabled = false,
   onClick,
@@ -49,11 +45,7 @@ export function SocialLoginButton({
       {loading ? '연결 중…' : label}
     </>
   );
-  return href && !loading && !disabled ? (
-    <Link href={href} className={className}>
-      {content}
-    </Link>
-  ) : (
+  return (
     <button
       type="button"
       className={className}

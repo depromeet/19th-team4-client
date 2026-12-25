@@ -1,51 +1,46 @@
 import Link from 'next/link';
 
-import { KakaoLoginButton } from '@/features/auth/components/kakao-login-button';
+import { LoginSheet } from '@/features/auth/containers/login-sheet';
+import { BrowserBoundary } from '@/shared/components/client-boundary';
 import { Stone } from '@/shared/components/ui/stone';
 
+const ACTION_CLASS =
+  'flex items-center justify-center text-title-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus';
+
+/** 02 환영 화면 */
 export function Landing() {
   return (
-    <main className="flex flex-1 flex-col items-center text-center">
-      <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(2rem,7dvh,5rem)] py-4">
-        <div>
-          <h1 className="text-[3.5rem] leading-tight font-bold tracking-[-0.06em]">모운</h1>
-          <p className="mt-3 text-body-lg text-label-alternative">사주로 읽고, 매일 쌓는 나의 운</p>
-        </div>
-        <div aria-hidden className="relative grid place-items-center">
-          <svg viewBox="0 0 320 280" className="absolute w-[min(85vw,22rem)] text-white/70">
-            <ellipse
-              cx="160"
-              cy="140"
-              rx="154"
-              ry="61"
-              transform="rotate(-24 160 140)"
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity=".28"
-            />
-            <path
-              fill="currentColor"
-              d="M58 55q0 11 9 11-9 0-9 11 0-11-9-11 9 0 9-11M265 183q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8"
-            />
-            <circle cx="236" cy="48" r="3" fill="currentColor" />
-          </svg>
-          <div className="relative flex flex-col items-center drop-shadow-[0_0_34px_rgba(110,180,255,0.35)]">
-            <div className="z-10 -mb-3">
-              <Stone type="mission" className="w-55" />
-            </div>
-            <Stone type="foundation" className="w-55" />
-          </div>
-        </div>
+    <main className="flex flex-1 flex-col text-center">
+      {/* TODO: 이미지 영역(402×430)의 최종 그림이 나오면 바꾼다. 그 전까지 돌탑을 보여준다. */}
+      <div
+        aria-hidden
+        className="-mx-6 flex h-107.5 max-h-[49dvh] flex-col items-center justify-center"
+      >
+        <Stone type="mission" className="z-10 w-44" />
+        <Stone type="foundationLarge" className="-mt-16 w-52" />
       </div>
-      <div className="flex w-full flex-col gap-2 pb-6">
+      <h1 className="mt-2 text-headline font-bold tracking-[-0.03em]">모운에 오신 걸 환영해요</h1>
+      <p className="mt-2 text-body-lg tracking-[-0.02em] text-label-alternative">
+        돌탑을 쌓아 소원을 향해 기운을 모아봐요
+      </p>
+      <div className="-mx-2 mt-auto flex flex-col gap-2 pt-8 pb-[max(0px,calc(2.125rem-env(safe-area-inset-bottom)))]">
         <Link
-          href="/terms"
-          className="flex h-14 items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse active:bg-button-pressed"
+          href="/onboarding"
+          className={`${ACTION_CLASS} h-14 rounded-16 bg-button-normal text-label-inverse active:bg-button-pressed`}
         >
-          사주 확인하기
+          처음 왔어요
         </Link>
-        <KakaoLoginButton entry="landing" />
+        <Link
+          href="/?login=1"
+          scroll={false}
+          className={`${ACTION_CLASS} h-10 rounded-12 text-label-alternative`}
+        >
+          이미 계정이 있어요
+        </Link>
       </div>
+      <BrowserBoundary fallback={null}>
+        <LoginSheet />
+      </BrowserBoundary>
     </main>
   );
 }
