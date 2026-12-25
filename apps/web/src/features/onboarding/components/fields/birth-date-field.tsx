@@ -16,6 +16,7 @@ type BirthDateFieldProps = {
   onChange: (value: string) => void;
   calendarType: CalendarType;
   onCalendarTypeChange: (calendarType: CalendarType) => void;
+  onKeypadDone: () => void;
 };
 
 export function BirthDateField({
@@ -23,6 +24,7 @@ export function BirthDateField({
   onChange,
   calendarType,
   onCalendarTypeChange,
+  onKeypadDone,
 }: BirthDateFieldProps) {
   const error = ERROR_MESSAGES[getBirthDateStatus(value, calendarType)];
   return (
@@ -33,10 +35,10 @@ export function BirthDateField({
       onChange={(event) => onChange(formatDateInput(event.target.value))}
       inputMode="numeric"
       autoComplete="bday"
-      enterKeyHint="next"
+      enterKeyHint="done"
       autoFocus
-      invalid={!!error}
-      helper={error}
+      onKeypadDone={onKeypadDone}
+      error={error}
       trailing={
         <SegmentedControl
           aria-label="달력 종류"

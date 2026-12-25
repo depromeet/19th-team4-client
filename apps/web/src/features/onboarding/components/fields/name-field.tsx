@@ -9,24 +9,38 @@ type NameFieldProps = {
   onChange: (value: string) => void;
   gender: Gender | null;
   onGenderChange: (gender: Gender) => void;
+  /** 성별을 고르지 않고 넘어가려 했는지 */
+  genderMissing: boolean;
 };
 
-export function NameField({ value, onChange, gender, onGenderChange }: NameFieldProps) {
-  const invalid = hasInvalidNameCharacter(value);
+/**
+ * 이름과 성별.
+ * 리뉴얼 시안(05)에는 성별이 없지만, 사주 분석 API 가 성별을 꼭 받아야 해서 생년월일의 알약 자리와 같은 모양으로 둔다.
+ */
+export function NameField({
+  value,
+  onChange,
+  gender,
+  onGenderChange,
+  genderMissing,
+}: NameFieldProps) {
   return (
     <InlineField
       label="이름"
-      placeholder="이름을 알려주세요"
+      placeholder="홍길동"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       maxLength={NAME_MAX_LENGTH}
       autoComplete="name"
-      enterKeyHint="next"
+      enterKeyHint="done"
       autoFocus
-      invalid={invalid}
-      // Figma 02~04: 안내 문구와 글자 수는 입력 중이 아니어도 늘 보인다.
-      helper={invalid ? FIELD_MESSAGES.nameInvalid : FIELD_MESSAGES.nameHelper}
-      counter={`${value.length}/${NAME_MAX_LENGTH}`}
+      error={
+        hasInvalidNameCharacter(value)
+          ? FIELD_MESSAGES.nameInvalid
+          : genderMissing
+            ? FIELD_MESSAGES.genderRequired
+            : undefined
+      }
       trailing={
         <SegmentedControl
           aria-label="성별"

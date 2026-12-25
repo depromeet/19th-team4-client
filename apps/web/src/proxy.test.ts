@@ -26,8 +26,9 @@ it.each(['', 'moun-access=', 'moun-refresh=refresh'])(
 
 it.each([
   '/home',
-  '/terms',
+  '/terms/privacy',
   '/onboarding?step=name',
+  '/saju/analyzing',
   '/auth/kakao/login',
   '/auth/kakao/callback?code=example',
   '/api/home',

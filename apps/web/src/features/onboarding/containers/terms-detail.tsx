@@ -16,7 +16,7 @@ type TermsDetailProps = {
   children: React.ReactNode;
 };
 
-/** 약관 전문 화면. 동의하면 해당 항목을 체크하고 약관 동의 화면으로 돌아간다. */
+/** 약관 전문 화면. 동의하면 해당 항목을 체크하고 약관 동의 시트로 돌아간다. */
 export function TermsDetail({ agreementId, title, children }: TermsDetailProps) {
   const router = useRouter();
   const { form, updateForm } = useOnboardingForm();
@@ -24,13 +24,13 @@ export function TermsDetail({ agreementId, title, children }: TermsDetailProps) 
   const handleAgree = () => {
     updateForm({ agreements: { ...form.agreements, [agreementId]: true } });
     if (canGoBack()) router.back();
-    else router.replace('/terms');
+    else router.replace('/onboarding?step=terms');
   };
 
   return (
     <div className="flex flex-1 flex-col">
       <ScreenHeader
-        left={<BackButton fallback="/terms" />}
+        left={<BackButton fallback="/onboarding?step=terms" />}
         right={<span className="block size-11" />}
       >
         <h1 className="text-center text-title-md text-label-strong">{title}</h1>

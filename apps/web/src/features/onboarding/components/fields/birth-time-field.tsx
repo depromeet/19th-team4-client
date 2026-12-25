@@ -8,29 +8,29 @@ type BirthTimeFieldProps = {
   value: string | null;
   onChange: (value: string) => void;
   onUnknownChange: (unknown: boolean) => void;
+  onKeypadDone: () => void;
 };
 
-export function BirthTimeField({ value, onChange, onUnknownChange }: BirthTimeFieldProps) {
+export function BirthTimeField({
+  value,
+  onChange,
+  onUnknownChange,
+  onKeypadDone,
+}: BirthTimeFieldProps) {
   const unknown = value === null;
   const invalid = !unknown && getBirthTimeStatus(value) === 'out-of-range';
   return (
     <InlineField
       label="태어난 시간"
-      placeholder={unknown ? '--:--' : '00:00'}
+      placeholder="00:00"
       value={value ?? ''}
       onChange={(event) => onChange(formatTimeInput(event.target.value))}
       inputMode="numeric"
       enterKeyHint="done"
       autoFocus
+      onKeypadDone={onKeypadDone}
       disabled={unknown}
-      invalid={invalid}
-      helper={
-        unknown
-          ? FIELD_MESSAGES.birthTimeUnknown
-          : invalid
-            ? FIELD_MESSAGES.birthTimeOutOfRange
-            : undefined
-      }
+      error={invalid ? FIELD_MESSAGES.birthTimeOutOfRange : undefined}
       trailing={
         <label className="relative flex h-10 w-15 shrink-0 items-center justify-center rounded-full bg-background-card text-body-md-strong text-label-assistive has-checked:bg-surface-selected has-checked:text-label-inverse has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-line-focus motion-safe:transition-colors">
           <input

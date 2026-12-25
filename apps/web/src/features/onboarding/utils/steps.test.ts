@@ -13,7 +13,7 @@ const filledForm: OnboardingForm = {
   gender: 'FEMALE',
   birthDate: '2001.01.18',
   birthTime: '21:05',
-  concernCategory: 'CAREER',
+  situation: 'EMPLOYED',
 };
 
 describe('hasAgreedRequiredTerms', () => {
@@ -38,17 +38,25 @@ describe('isStepComplete', () => {
     expect(isStepComplete('birth-time', { ...form, birthTime: null })).toBe(true);
   });
 
-  it('고민 분야 단계는 분야를 골라야 통과한다', () => {
-    expect(isStepComplete('concern', { ...filledForm, concernCategory: null })).toBe(false);
+  it('상황 단계는 하나를 골라야 통과한다', () => {
+    expect(isStepComplete('situation', { ...filledForm, situation: null })).toBe(false);
+    expect(isStepComplete('situation', filledForm)).toBe(true);
+  });
+
+  it('고민 단계는 비워 둬도 되고 50자를 넘으면 막는다', () => {
     expect(isStepComplete('concern', filledForm)).toBe(true);
+    expect(isStepComplete('concern', { ...filledForm, concernDetail: '가'.repeat(50) })).toBe(true);
+    expect(isStepComplete('concern', { ...filledForm, concernDetail: '가'.repeat(51) })).toBe(
+      false,
+    );
   });
 });
 
 describe('parseOnboardingStep', () => {
   it('알 수 없는 값이면 첫 단계로 본다', () => {
     expect(parseOnboardingStep('birth-time')).toBe('birth-time');
-    expect(parseOnboardingStep('unknown')).toBe('concern');
-    expect(parseOnboardingStep(null)).toBe('concern');
+    expect(parseOnboardingStep('unknown')).toBe('situation');
+    expect(parseOnboardingStep(null)).toBe('situation');
   });
 });
 
@@ -58,9 +66,13 @@ describe('resolveAccessibleStep', () => {
   });
 
   it('앞 단계가 비어 있으면 처음 비어 있는 단계를 돌려준다', () => {
-    expect(resolveAccessibleStep('birth-time', INITIAL_ONBOARDING_FORM)).toBe('concern');
+    expect(resolveAccessibleStep('birth-time', INITIAL_ONBOARDING_FORM)).toBe('situation');
     expect(resolveAccessibleStep('birth-time', { ...filledForm, birthDate: '2001.02.30' })).toBe(
       'birth-date',
     );
+  });
+
+  it('약관에 동의하지 않았으면 계정 대신 약관을 돌려준다', () => {
+    expect(resolveAccessibleStep('account', filledForm)).toBe('terms');
   });
 });

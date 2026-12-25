@@ -15,7 +15,7 @@ describe('TermsDetail', () => {
     replace.mockClear();
   });
 
-  it('동의하기를 누르면 해당 항목만 체크하고 약관 동의 화면으로 간다', () => {
+  it('동의하기를 누르면 해당 항목만 체크하고 약관 동의 시트로 간다', () => {
     render(
       <TermsDetail agreementId="service" title="이용약관">
         본문
@@ -30,6 +30,6 @@ describe('TermsDetail', () => {
       age: false,
       marketing: false,
     });
-    expect(replace).toHaveBeenCalledWith('/terms');
+    expect(replace).toHaveBeenCalledWith('/onboarding?step=terms');
   });
 });

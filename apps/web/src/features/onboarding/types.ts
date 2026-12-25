@@ -1,20 +1,9 @@
-import type {
-  SajuAnalysisRequestCalendarType,
-  SajuAnalysisRequestConcernCategory,
-  SajuAnalysisRequestGender,
-} from '@moun/api/server';
+import type { SajuAnalysisRequestCalendarType, SajuAnalysisRequestGender } from '@moun/api/server';
+
+import type { FlowDraft } from '@/shared/stores/flow-draft';
 
 export type AgreementId = 'privacy' | 'service' | 'age' | 'marketing';
 export type Gender = SajuAnalysisRequestGender;
 export type CalendarType = SajuAnalysisRequestCalendarType;
-export type ConcernCategory = SajuAnalysisRequestConcernCategory;
-
-export type OnboardingForm = {
-  agreements: Record<AgreementId, boolean>;
-  name: string;
-  gender: Gender | null;
-  birthDate: string;
-  calendarType: CalendarType;
-  birthTime: string | null;
-  concernCategory: ConcernCategory | null;
-};
+export type OnboardingForm = NonNullable<FlowDraft['onboarding']>;
+export type Situation = NonNullable<OnboardingForm['situation']>;

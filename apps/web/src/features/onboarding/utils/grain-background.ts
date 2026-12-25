@@ -40,6 +40,12 @@ const PARAMS = {
   maxDpr: 2,
 } as const;
 
+/**
+ * 사주를 읽는 동안(로딩)의 덩어리. 셰이더 값은 그대로 두고 크기와 자리만 옮긴다.
+ * 크기는 80%, 자리는 글자 아래 (Figma 10: 배경을 874px 중 250px 내린 만큼. 셰이더의 y 는 위가 +)
+ */
+const LOADING_FORM = { scale: 0.8, offsetY: -250 / 874 } as const;
+
 const VERT = `attribute vec2 aPos;
 void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
@@ -318,8 +324,6 @@ const STATIC_UNIFORMS: Record<string, number | readonly number[]> = {
   uGrain: PARAMS.grain,
   uGrainSize: PARAMS.grainSize,
   uScatter: PARAMS.scatter,
-  uBlobSize: PARAMS.blobSize,
-  uFormOffset: [PARAMS.formX, PARAMS.formY],
   uIrregular: PARAMS.irregular,
   uSoftness: PARAMS.softness,
   uRim: PARAMS.rim,
@@ -335,6 +339,9 @@ function hexToRgb(hex: string): readonly number[] {
   return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
+/** 진입 모션이 끝나기까지 걸리는 시간 (ms) */
+export const INTRO_MS = (PARAMS.introDelay + PARAMS.introDur) * 1000;
+
 const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
 
 /** 누르자마자 움직이되 튀지 않게 출발하고, 부드럽게 멈춘다 */
@@ -346,6 +353,10 @@ const MAX_SLOW_FRAMES = 5;
 
 type GrainBackgroundOptions = {
   stage: GrainStage;
+  /** 로딩 화면이면 덩어리를 작게 글자 아래에 둔다 */
+  loading: boolean;
+  /** 색이 가운데에서 번져 나오는 진입 모션을 할지 */
+  intro: boolean;
   /** false 면 진입·전환·루핑 모션 없이 정지 화면만 그린다 (동작 줄이기) */
   animate: boolean;
 };
@@ -364,6 +375,11 @@ export class GrainBackground {
   private from: number;
   private target: number;
   private tweenStart = -Infinity;
+  // 로딩 자리로 옮긴 정도 (0 = 입력 화면, 1 = 로딩)
+  private form: number;
+  private formFrom: number;
+  private formTarget: number;
+  private formStart = -Infinity;
   private introStart: number;
 
   // 매번 다른 장면에서 시작한다
@@ -378,11 +394,12 @@ export class GrainBackground {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    { stage, animate }: GrainBackgroundOptions,
+    { stage, loading, intro, animate }: GrainBackgroundOptions,
   ) {
     this.stage = this.from = this.target = stage - 1;
+    this.form = this.formFrom = this.formTarget = loading ? 1 : 0;
     this.animate = animate;
-    this.introStart = animate ? performance.now() : -Infinity;
+    this.introStart = animate && intro ? performance.now() : -Infinity;
 
     canvas.addEventListener('webglcontextlost', this.handleContextLost);
     canvas.addEventListener('webglcontextrestored', this.handleContextRestored);
@@ -405,6 +422,16 @@ export class GrainBackground {
     this.target = stage - 1;
     this.from = this.stage;
     if (this.animate) this.tweenStart = performance.now();
+    else this.draw(performance.now());
+  }
+
+  /** 로딩 자리로 옮기거나 되돌린다. 단계 전환과 같은 빠르기로 움직인다 */
+  setLoading(loading: boolean) {
+    const target = loading ? 1 : 0;
+    if (target === this.formTarget) return;
+    this.formTarget = target;
+    this.formFrom = this.form;
+    if (this.animate) this.formStart = performance.now();
     else this.draw(performance.now());
   }
 
@@ -459,7 +486,7 @@ export class GrainBackground {
   private freeze() {
     this.stop();
     this.animate = false;
-    this.introStart = this.tweenStart = -Infinity;
+    this.introStart = this.tweenStart = this.formStart = -Infinity;
     this.draw(performance.now());
   }
 
@@ -500,14 +527,22 @@ export class GrainBackground {
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
     this.uniforms = Object.fromEntries(
-      ['uRes', 'uDpr', 'uFlowTime', 'uGradTime', 'uGrainSeed', 'uIntro', 'uStage', 'uTrans'].map(
-        (name) => [name, gl.getUniformLocation(program, name)],
-      ),
+      [
+        'uRes',
+        'uDpr',
+        'uFlowTime',
+        'uGradTime',
+        'uGrainSeed',
+        'uIntro',
+        'uStage',
+        'uTrans',
+        'uBlobSize',
+        'uFormOffset',
+      ].map((name) => [name, gl.getUniformLocation(program, name)]),
     );
     for (const [name, value] of Object.entries(STATIC_UNIFORMS)) {
       const location = gl.getUniformLocation(program, name);
       if (typeof value === 'number') gl.uniform1f(location, value);
-      else if (value.length === 2) gl.uniform2fv(location, value);
       else gl.uniform3fv(location, value);
     }
     return true;
@@ -536,6 +571,18 @@ export class GrainBackground {
     const transition = clamp01((now - this.tweenStart) / (PARAMS.transDur * 1000));
     this.stage = this.from + (this.target - this.from) * ease(transition);
 
+    const formMove = clamp01((now - this.formStart) / (PARAMS.transDur * 1000));
+    this.form = this.formFrom + (this.formTarget - this.formFrom) * ease(formMove);
+
+    gl.uniform1f(
+      uniforms.uBlobSize ?? null,
+      PARAMS.blobSize * (1 + (LOADING_FORM.scale - 1) * this.form),
+    );
+    gl.uniform2f(
+      uniforms.uFormOffset ?? null,
+      PARAMS.formX,
+      PARAMS.formY + LOADING_FORM.offsetY * this.form,
+    );
     gl.uniform2f(uniforms.uRes ?? null, width, height);
     gl.uniform1f(uniforms.uDpr ?? null, dpr);
     gl.uniform1f(uniforms.uFlowTime ?? null, this.flowTime);
