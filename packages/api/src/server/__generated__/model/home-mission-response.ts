@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { HomeMissionResponseElement } from './home-mission-response-element';
 import type { HomeMissionResponseStatus } from './home-mission-response-status';
 
 export interface HomeMissionResponse {
@@ -11,4 +12,5 @@ export interface HomeMissionResponse {
   name: string;
   missionDate: string;
   status: HomeMissionResponseStatus;
+  element: HomeMissionResponseElement;
 }

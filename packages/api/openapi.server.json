@@ -374,7 +374,7 @@
             }
           },
           "404": {
-            "description": "MISSION_NOT_FOUND, WISH_NOT_FOUND, SAJU_PROFILE_NOT_FOUND",
+            "description": "MISSION_NOT_FOUND, WISH_NOT_FOUND",
             "content": {
               "*/*": {
                 "schema": {
@@ -395,16 +395,6 @@
           },
           "500": {
             "description": "INTERNAL_ERROR",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResultDailyMissionResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "FORTUNE_NOT_READY: 설명을 처음 만들 때 사주 엔진이 잠시 응답하지 못했고 저장한 오늘 운세도 없다. 잠시 뒤 다시 요청한다",
             "content": {
               "*/*": {
                 "schema": {
@@ -1049,7 +1039,7 @@
             }
           },
           "404": {
-            "description": "WISH_NOT_FOUND, SAJU_PROFILE_NOT_FOUND",
+            "description": "WISH_NOT_FOUND",
             "content": {
               "*/*": {
                 "schema": {
@@ -1060,16 +1050,6 @@
           },
           "500": {
             "description": "INTERNAL_ERROR",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResultDailyMissionResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "FORTUNE_NOT_READY: 설명을 처음 만들 때 사주 엔진이 잠시 응답하지 못했고 저장한 오늘 운세도 없다. 잠시 뒤 다시 요청한다",
             "content": {
               "*/*": {
                 "schema": {
@@ -2186,9 +2166,6 @@
             "type": "integer",
             "format": "int64"
           },
-          "name": {
-            "type": "string"
-          },
           "missionDate": {
             "type": "string",
             "format": "date"
@@ -2204,6 +2181,36 @@
           "remainingRedraws": {
             "type": "integer",
             "format": "int32"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/MissionDetail"
+          },
+          "sajuReason": {
+            "$ref": "#/components/schemas/WrittenReason"
+          },
+          "wishReason": {
+            "$ref": "#/components/schemas/WishReason"
+          }
+        },
+        "required": [
+          "drawNo",
+          "id",
+          "mission",
+          "missionDate",
+          "remainingRedraws",
+          "sajuReason",
+          "status",
+          "wishReason"
+        ]
+      },
+      "MissionDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": ["string", "null"]
+          },
+          "name": {
+            "type": "string"
           },
           "element": {
             "type": "string",
@@ -2221,26 +2228,36 @@
           },
           "illustrationUrl": {
             "type": ["string", "null"]
+          }
+        },
+        "required": ["description", "element", "name"]
+      },
+      "WishReason": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": ["string", "null"]
           },
-          "sajuReason": {
-            "type": "string"
+          "source": {
+            "type": ["string", "null"]
           },
-          "wishReason": {
+          "status": {
             "type": "string"
           }
         },
-        "required": [
-          "description",
-          "drawNo",
-          "element",
-          "id",
-          "missionDate",
-          "name",
-          "remainingRedraws",
-          "sajuReason",
-          "status",
-          "wishReason"
-        ]
+        "required": ["status"]
+      },
+      "WrittenReason": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": ["source", "text"]
       },
       "CompleteMissionRequest": {
         "type": "object",
@@ -2601,9 +2618,13 @@
           "status": {
             "type": "string",
             "enum": ["ASSIGNED", "REPLACED", "COMPLETED"]
+          },
+          "element": {
+            "type": "string",
+            "enum": ["WOOD", "FIRE", "EARTH", "METAL", "WATER"]
           }
         },
-        "required": ["id", "missionDate", "name", "status"]
+        "required": ["element", "id", "missionDate", "name", "status"]
       },
       "HomeResponse": {
         "type": "object",
@@ -2692,7 +2713,7 @@
           "timeScores": {
             "type": "object",
             "additionalProperties": {
-              "type": ["integer", "null"],
+              "type": "integer",
               "format": "int32"
             },
             "description": "구간 이름과 점수의 맵. 서울 기준 새벽 00–06시, 아침 06–09시, 오전 09–12시, 낮 12–17시, 저녁 17–21시, 밤 21–24시이고 이전에 저장된 LLM_V1 운세는 당시 구간이다. ENGINE_V2는 시진 점수를 겹친 시간만큼 평균한 값이고 정하지 못한 구간은 null이다"

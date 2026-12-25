@@ -1,6 +1,6 @@
 'use client';
 
-import type { DailyMissionResponseElement, HomeResponse, StoneResponse } from '@moun/api/server';
+import type { MissionDetailElement, HomeResponse, StoneResponse } from '@moun/api/server';
 import { onlineManager } from '@tanstack/react-query';
 import {
   animate,
@@ -52,7 +52,7 @@ type StoneScreenProps = {
   fortune?: string;
   fortuneDate?: string;
   fortunePending?: boolean;
-  missionElement?: DailyMissionResponseElement;
+  missionElement?: MissionDetailElement;
   stackStone?: (id: number) => Promise<void>;
   stackingPending?: boolean;
   homeState?: 'pending' | 'error';

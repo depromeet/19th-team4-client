@@ -25,7 +25,13 @@ const home: HomeResponse = {
   })),
   stackedStoneCount: 6,
   receivedStones: [],
-  dailyMission: { id: 99, name: '오늘의 개운법', missionDate: '2026-12-12', status: 'COMPLETED' },
+  dailyMission: {
+    id: 99,
+    name: '오늘의 개운법',
+    missionDate: '2026-12-12',
+    status: 'COMPLETED',
+    element: 'WOOD',
+  },
 };
 
 afterEach(() => vi.unstubAllGlobals());

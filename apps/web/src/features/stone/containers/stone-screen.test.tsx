@@ -55,7 +55,7 @@ it('미션만 받지 못하면 돌탑은 그대로 두고 카드만 오류로 �
     ],
     receivedStones: [],
     stackedStoneCount: 1,
-    dailyMission: { id: 1, name: '미션', missionDate: '', status: 'COMPLETED' },
+    dailyMission: { id: 1, name: '미션', missionDate: '', status: 'COMPLETED', element: 'WOOD' },
   } satisfies HomeResponse;
   const { rerender } = render(
     <StoneScreen page="home" home={home} missionState="error" onRetry={retry} />,
