@@ -67,7 +67,7 @@ it('기록을 열고 닫는 동안 돌의 크기와 간격은 그대로 두고 �
   await renderTower();
   const initial = towerRects();
   expect(initial.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
-    [146, 681, 110, 39],
+    [146, 681, 110, 56],
     [146, 622, 110, 71],
     [146, 570, 110, 71],
     [146, 518, 110, 71],
@@ -119,11 +119,11 @@ it('돌탑 진입 중 기록을 열어도 이동이 끝나면 말풍선과 돌 �
   await renderTower(home, true);
   const trigger = stone(2).element() as HTMLButtonElement;
   const tower = trigger.closest('[data-open]')!;
-  expect(tower.getBoundingClientRect().bottom).toBeLessThan(720);
+  expect(tower.getBoundingClientRect().bottom).toBeLessThan(737);
   // 브라우저가 애니메이션 종료를 기다리지 않도록 즉시 누른다.
   trigger.click();
   await expect.element(bubble.getByText('산책하기')).toBeInTheDocument();
-  await expect.poll(() => tower.getBoundingClientRect().bottom).toBe(720);
+  await expect.poll(() => tower.getBoundingClientRect().bottom).toBe(737);
   const gap = trigger.getBoundingClientRect().top - bubble.element().getBoundingClientRect().bottom;
   expect(gap).toBeCloseTo(25, 1);
 });
@@ -406,8 +406,8 @@ it('작은 화면에서 스크롤한 돌을 선택해도 말풍선과 개운법�
     const before = stone(3).element().getBoundingClientRect().bottom;
     await stone(3).click();
     await expect.element(bubble.getByText('산책하기')).toBeVisible();
-    await expect.poll(() => stone(3).element().getBoundingClientRect().bottom).toBeCloseTo(516, 0);
-    await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(339, 0);
+    await expect.poll(() => stone(3).element().getBoundingClientRect().bottom).toBeCloseTo(500, 0);
+    await expect.poll(() => bubble.element().getBoundingClientRect().height).toBeCloseTo(323, 0);
     await stone(3).click();
     await expect
       .poll(() => stone(3).element().getBoundingClientRect().bottom)

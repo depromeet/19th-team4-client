@@ -21,8 +21,14 @@ import { TowerHaze } from '@/features/stone/components/tower-haze';
 import { StoneStackingControls } from '@/features/stone/components/stone-stacking-controls';
 import { TowerHeader } from '@/features/stone/components/tower-header';
 import { TowerStone } from '@/features/stone/components/tower-stone';
+import { WishBloom } from '@/features/stone/components/wish-bloom';
 import { StoneRecordContainer } from '@/features/stone/containers/stone-record-container';
 import { useStoneSelection } from '@/features/stone/hooks/use-stone-selection';
+import {
+  clearDropOrigin,
+  playFoundationDrop,
+  readDropOrigin,
+} from '@/features/stone/utils/foundation-drop';
 import { STONE_OVERLAP } from '@/features/stone/utils/landing';
 import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { FloatingButton } from '@/shared/components/ui/floating-button';
@@ -114,6 +120,9 @@ export function StoneScreen({
   const reducedMotion = useReducedMotion();
   const height = useMotionValue(3);
   const roundedHeight = useTransform(height, (value) => Math.round(value));
+  // 주춧돌 화면에서 바로 넘어왔으면 그 자리에서부터 돌이 떨어진다.
+  const [dropOrigin] = useState(() => (page === 'home' ? readDropOrigin() : null));
+  const revealClass = dropOrigin && styles.reveal;
   const settling = useRef(false);
   const towerRef = useRef<HTMLDivElement>(null);
 
@@ -172,6 +181,20 @@ export function StoneScreen({
     screen,
   ]);
 
+  const canDrop = Boolean(dropOrigin) && !homeState && displayedStones.length === 1;
+  useLayoutEffect(() => {
+    const image = towerRef.current?.querySelector('img');
+    const shadow = towerRef.current?.querySelector<HTMLElement>('[data-stone-shadow]');
+    if (!canDrop || !dropOrigin || !image || !shadow) return;
+    // 뒤로 돌아오거나 다시 그려도 한 번만 떨어지게, 다 떨어지면 자리를 지운다.
+    const timer = setTimeout(clearDropOrigin, 1_500);
+    const cancel = playFoundationDrop(image, shadow, dropOrigin);
+    return () => {
+      clearTimeout(timer);
+      cancel();
+    };
+  }, [canDrop, dropOrigin]);
+
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [screen, displayedStones.length]);
@@ -187,9 +210,16 @@ export function StoneScreen({
         )}
       >
         <div aria-hidden className={styles.background} />
-        <TowerHaze mode={screen === 'tower' && completedToday ? 'completed' : screen} />
+        <TowerHaze mode={screen} />
+        {dropOrigin && <WishBloom className={styles.bloomOut} />}
         {/* 헤더, 운세, 미션 카드는 고정하고, 돌탑은 그 아래로 지나가며 스크롤한다. */}
-        <div className={cn('absolute inset-x-0 top-0 z-50', recordOpen && 'pointer-events-none')}>
+        <div
+          className={cn(
+            'absolute inset-x-0 top-0 z-50',
+            recordOpen && 'pointer-events-none',
+            revealClass,
+          )}
+        >
           {/* Figma 44: 돌탑이 길어 스크롤되면 헤더 뒤를 배경색으로 덮고, 아래 63px 동안 투명하게 풀어 돌이 헤더 밑으로 사라지게 한다. */}
           {scrollable && (
             <div
@@ -255,6 +285,7 @@ export function StoneScreen({
                   className={cn(
                     'mb-4 text-body-sm text-label-alternative [@media(max-height:640px)]:mb-2',
                     animateHeightInitially && !reducedMotion && '-translate-y-4',
+                    revealClass,
                   )}
                   style={{ visibility: !homeState && !recordOpen ? 'visible' : 'hidden' }}
                 >
@@ -273,7 +304,9 @@ export function StoneScreen({
                 animate={{ y: 0 }}
                 transition={{ duration: 0.6, ease: 'easeOut' }}
               >
-                {displayedStones.length > 0 && <div aria-hidden className={styles.shadow} />}
+                {displayedStones.length > 0 && (
+                  <div aria-hidden data-stone-shadow className={styles.shadow} />
+                )}
                 {displayedStones.map((_, index) => {
                   const stone = stackedStones?.[index];
                   const active = stone !== undefined && selected?.id === stone.id;
@@ -386,6 +419,7 @@ export function StoneScreen({
           className={cn(
             'absolute bottom-[max(2rem,calc(54px-env(safe-area-inset-bottom)))] z-40',
             screen === 'stacking' ? 'left-0.5' : '-left-2',
+            revealClass,
           )}
         />
         {stackedStones && (

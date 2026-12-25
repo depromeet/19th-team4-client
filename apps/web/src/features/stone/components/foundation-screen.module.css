@@ -1,0 +1,45 @@
+.bloom {
+  background-color: var(--color-background-normal);
+  background-image:
+    radial-gradient(
+      circle 190px at calc(50% + 147px) 54.4%,
+      rgb(253 183 255 / 20%),
+      rgb(253 183 255 / 0%)
+    ),
+    radial-gradient(
+      circle 204px at calc(50% - 117px) 32.5%,
+      rgb(252 255 157 / 20%),
+      rgb(252 255 157 / 0%)
+    ),
+    radial-gradient(circle 284px at 50% 50%, #c2edff, rgb(255 255 255 / 1%));
+}
+
+/* 하늘빛 글자 위로 밝은 빛이 왼쪽에서 오른쪽으로 한 번 지나간다. */
+.promise {
+  color: transparent;
+  background-image:
+    linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 85%) 50%, transparent 58%),
+    linear-gradient(90deg, #05efeb, #3bc7ff);
+  background-repeat: no-repeat;
+  background-position:
+    100% 0,
+    0 0;
+  background-size:
+    250% 100%,
+    100% 100%;
+  background-clip: text;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .promise {
+    animation: sheen 1.3s ease-in-out 1.7s both;
+  }
+}
+
+@keyframes sheen {
+  to {
+    background-position:
+      0% 0,
+      0 0;
+  }
+}
