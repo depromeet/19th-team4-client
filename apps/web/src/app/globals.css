@@ -7,6 +7,39 @@
   --font-sans: var(--font-pretendard);
 }
 
+/*
+ * 시스템 설정이 다크여도 라이트로 두는 화면 (`<LightTheme />`).
+ * 값은 theme.css 의 Semantic (Light) 와 같아야 한다. (light-theme.test.ts 로 확인한다)
+ */
+:root:has([data-theme='light']) {
+  color-scheme: light;
+  --color-background-normal: var(--color-common-white);
+  --color-background-card: #15161a0a;
+  --color-background-card-strong: #15161a0a;
+  --color-background-raised: var(--color-common-white);
+  --color-background-bottom-bar: #f4f5f8; /* Figma gray/50 */
+  --color-background-toast: var(--color-gray-900);
+  --color-background-tooltip: var(--color-gray-900);
+  --color-surface-selected: var(--color-neutral-900);
+  --color-label-strong: var(--color-gray-900);
+  --color-label-normal: var(--color-gray-800);
+  --color-label-alternative: var(--color-gray-600);
+  --color-label-assistive: var(--color-gray-500);
+  --color-label-disabled: var(--color-gray-300);
+  --color-label-inverse: var(--color-common-white);
+  --color-label-system: var(--color-gray-900);
+  --color-line-normal: var(--color-gray-100);
+  --color-line-outline: #15161a00;
+  --color-line-strong: var(--color-gray-200);
+  --color-line-focus: var(--color-gray-600);
+  --color-button-normal: var(--color-neutral-900);
+  --color-button-pressed: var(--color-gray-800);
+  --color-button-disabled: var(--color-gray-100);
+  --color-button-secondary: #15161a0a;
+  --color-accent-glow: #26beff4d;
+  --color-shadow-raised: #00000000;
+}
+
 /* 셸의 safe-area 안쪽 화면 한 장 높이 */
 @utility min-h-screen-safe {
   min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));

@@ -23,7 +23,7 @@ test('로그인 후 소원이 없으면 랜딩에서 홈을 거쳐 온보딩을 
   await expect(page).toHaveURL('/terms');
   await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
   await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('textbox', { name: '이름' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: '고민 분야' })).toBeVisible();
   await expect(page).toHaveURL('/onboarding');
 });
 
@@ -36,19 +36,22 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
-  const name = page.getByRole('textbox', { name: '이름' });
-  await name.fill('하늘');
-  const clear = page.getByRole('button', { name: '이름 지우기' });
-  await clear.focus();
-  await expect(clear).toBeFocused();
-  await clear.press('Enter');
-  await expect(name).toBeFocused();
-  await expect(name).toHaveValue('');
-  await name.fill('김돌탑');
-  await page.getByRole('radio', { name: '여자' }).click();
-
+  // 방향키로 고르는 동안에는 넘어가지 않고, 다음 버튼으로 넘어간다
   const next = page.getByRole('button', { name: '다음' });
+  await expect(next).toBeDisabled();
+  const love = page.getByRole('radio', { name: /연애·인연/ });
+  await love.focus();
+  await love.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: /직장·취업/ })).toBeChecked();
   await next.click();
+
+  const name = page.getByRole('textbox', { name: '이름' });
+  await expect(name).toBeFocused();
+  await name.fill('김돌탑');
+  await expect(next).toBeDisabled();
+  await page.getByRole('radio', { name: '여자' }).click();
+  await next.click();
+
   const date = page.getByRole('textbox', { name: '생년월일' });
   await date.fill('19990230');
   await expect(date).toHaveValue('1999.02.30');
@@ -67,12 +70,6 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
   await unknown.uncheck();
   await expect(time).toHaveValue('25:30');
   await unknown.check();
-  await next.click();
-
-  const love = page.getByRole('radio', { name: /연애·인연/ });
-  await love.focus();
-  await love.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: /직장·취업/ })).toBeChecked();
 
   const request = page.waitForRequest(
     (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/saju/analyses',
@@ -94,6 +91,9 @@ test('정보 입력 중에 새로고침해도 같은 단계에서 입력값을 �
   await page.goto('/terms');
   await page.getByRole('checkbox', { name: /전체 이용약관/ }).check();
   await page.getByRole('button', { name: '다음' }).click();
+  // 고민을 누르면 바로 다음 질문으로 넘어간다
+  await page.getByRole('radio', { name: /재물/ }).click();
+  await expect(page).toHaveURL(/\/onboarding\?step=name$/);
   await page.getByRole('textbox', { name: '이름' }).fill('김돌탑');
   await page.getByRole('radio', { name: '여자' }).click();
   await page.getByRole('button', { name: '다음' }).click();
@@ -103,8 +103,11 @@ test('정보 입력 중에 새로고침해도 같은 단계에서 입력값을 �
   await page.reload();
   await expect(page).toHaveURL(/\/onboarding\?step=birth-date$/);
   await expect(page.getByRole('textbox', { name: '생년월일' })).toHaveValue('1999.02.28');
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
   await expect(page.getByRole('textbox', { name: '이름' })).toHaveValue('김돌탑');
   await expect(page.getByRole('radio', { name: '여자' })).toBeChecked();
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await expect(page.getByRole('radio', { name: /재물/ })).toBeChecked();
 });
 
 test('미동의 상태에서 정보 입력으로 직접 들어오면 약관 동의 화면으로 돌아간다', async ({

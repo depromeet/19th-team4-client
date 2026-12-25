@@ -6,6 +6,14 @@ import { Check } from './check';
 import { Field, FieldHelper } from './field';
 import { TextField } from './text-field';
 
+/** 숫자만 남겨 HH:MM 으로 끊는다 */
+export function formatTimeInput(value: string): string {
+  return value
+    .replace(/\D/g, '')
+    .slice(0, 4)
+    .replace(/^(\d{2})(\d)/, '$1:$2');
+}
+
 type TimeFieldProps = {
   value: string;
   onChange: (value: string) => void;
@@ -36,14 +44,7 @@ export function TimeField({
         enterKeyHint="next"
         placeholder={unknown ? '--:--' : 'HH:MM'}
         value={unknown ? '' : value}
-        onChange={(event) =>
-          onChange(
-            event.target.value
-              .replace(/\D/g, '')
-              .slice(0, 4)
-              .replace(/^(\d{2})(\d)/, '$1:$2'),
-          )
-        }
+        onChange={(event) => onChange(formatTimeInput(event.target.value))}
         disabled={unknown}
         aria-invalid={invalid}
         aria-describedby={helper ? id + '-help' : undefined}

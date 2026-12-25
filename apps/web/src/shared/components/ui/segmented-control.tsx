@@ -11,7 +11,8 @@ type SegmentedOption<T extends string> = {
   disabled?: boolean;
 };
 
-type SegmentedVariant = 'choice' | 'segment';
+/** pill 은 입력값 옆에 나란히 두는 60×40 알약 */
+type SegmentedVariant = 'choice' | 'segment' | 'pill';
 
 type SegmentedControlProps<T extends string> = {
   options: ReadonlyArray<SegmentedOption<T>>;
@@ -48,7 +49,9 @@ export function SegmentedControl<T extends string>({
         'group items-center',
         isSegment
           ? 'relative isolate grid w-fit shrink-0 auto-cols-fr grid-flow-col gap-(--segment-gap) [--segment-gap:calc(var(--spacing)*2)]'
-          : 'flex gap-3',
+          : variant === 'pill'
+            ? 'flex shrink-0 gap-1.5'
+            : 'flex gap-3',
         className,
       )}
       {...props}
@@ -65,7 +68,9 @@ export function SegmentedControl<T extends string>({
               'flex items-center justify-center text-center whitespace-nowrap group-aria-invalid:ring-[1.5px] group-aria-invalid:ring-status-negative group-aria-invalid:ring-inset disabled:text-label-disabled aria-disabled:text-label-disabled motion-safe:transition-colors',
               isSegment
                 ? 'rounded-full px-2.5 py-1.5 text-caption leading-[1.2] font-semibold tracking-[0.01em]'
-                : 'h-14 flex-1 rounded-16 text-title-sm',
+                : variant === 'pill'
+                  ? 'h-10 w-15 rounded-full text-body-md-strong'
+                  : 'h-14 flex-1 rounded-16 text-title-sm',
               selected
                 ? cn('text-label-inverse', !isSegment && 'bg-surface-selected')
                 : isSegment

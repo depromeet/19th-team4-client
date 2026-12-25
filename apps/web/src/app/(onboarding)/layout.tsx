@@ -1,10 +1,12 @@
-import { ShellBloom } from '@/shared/components/layout/mobile-shell';
+import { OnboardingBackdrop } from '@/features/onboarding/containers/onboarding-backdrop';
+import { LightTheme } from '@/shared/components/layout/dark-theme';
 
-/** 온보딩 화면은 잔잔한(calm) 블룸을 깐다 */
+/** 약관 동의 ~ 정보 입력 화면은 움직이는 배경 하나를 함께 쓴다. 다크 시안이 없어 라이트로 둔다. */
 export default function OnboardingGroupLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
-      <ShellBloom variant="calm" />
+      <LightTheme />
+      <OnboardingBackdrop />
       {children}
     </>
   );

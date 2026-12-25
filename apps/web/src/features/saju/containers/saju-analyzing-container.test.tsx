@@ -119,7 +119,7 @@ it('분석 요청이 실패하면 진행 중이던 단계를 실패로 두고 �
   expect(screen.queryByText('생각보다 오래 걸리고 있어요')).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: '확인' }));
-  expect(replace).toHaveBeenCalledWith('/onboarding?step=concern');
+  expect(replace).toHaveBeenCalledWith('/onboarding?step=birth-time');
 });
 
 it('연결이 끊기면 Network 상태를 보여주고, 연결된 뒤 [다시 시도]는 요청을 두 번 보내지 않는다', async () => {

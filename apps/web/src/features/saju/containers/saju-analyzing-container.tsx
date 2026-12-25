@@ -121,7 +121,7 @@ function AnalysisAttempt() {
   useEffect(() => {
     if (progress.finished && completed) router.replace('/saju/result');
   }, [completed, progress.finished, router]);
-  const backToInput = () => router.replace('/onboarding?step=concern');
+  const backToInput = () => router.replace('/onboarding?step=birth-time');
 
   if (!submitted && (!profile || !concernCategory)) {
     return (

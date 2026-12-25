@@ -1,5 +1,6 @@
 import type {
   AgreementId,
+  CalendarType,
   ConcernCategory,
   Gender,
   OnboardingForm,
@@ -39,6 +40,11 @@ export const GENDER_OPTIONS: readonly { value: Gender; label: string }[] = [
   { value: 'MALE', label: '남자' },
 ];
 
+export const CALENDAR_OPTIONS: readonly { value: CalendarType; label: string }[] = [
+  { value: 'SOLAR', label: '양력' },
+  { value: 'LUNAR', label: '음력' },
+];
+
 type ConcernOption = {
   value: ConcernCategory;
   title: string;
@@ -54,8 +60,8 @@ export const CONCERN_OPTIONS: readonly ConcernOption[] = [
   { value: 'RELATIONSHIP', title: '관계', description: '가족, 친구와의 사이' },
 ];
 
-/** 정보 입력 단계 순서 (URL 의 ?step= 값) */
-export const ONBOARDING_STEPS = ['name', 'birth-date', 'birth-time', 'concern'] as const;
+/** 정보 입력 단계 순서 (URL 의 ?step= 값). 순서대로 배경 단계 1~4 와 짝을 이룬다 */
+export const ONBOARDING_STEPS = ['concern', 'name', 'birth-date', 'birth-time'] as const;
 
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
@@ -68,6 +74,7 @@ export const FIELD_MESSAGES = {
   birthDateNonexistent: '존재하지 않는 날짜예요',
   birthDateFuture: '오늘 이후 날짜는 입력할 수 없어요',
   birthDateOutOfRange: '1900년 1월 1일 이후로 입력해주세요',
+  birthTimeUnknown: '시간 없이 분석해요. 일부 풀이가 덜 정확할 수 있어요',
   birthTimeOutOfRange: '00:00부터 23:59 사이로 입력해주세요',
 } as const;
 

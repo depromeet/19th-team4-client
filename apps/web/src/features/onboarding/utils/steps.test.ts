@@ -13,6 +13,7 @@ const filledForm: OnboardingForm = {
   gender: 'FEMALE',
   birthDate: '2001.01.18',
   birthTime: '21:05',
+  concernCategory: 'CAREER',
 };
 
 describe('hasAgreedRequiredTerms', () => {
@@ -38,27 +39,27 @@ describe('isStepComplete', () => {
   });
 
   it('고민 분야 단계는 분야를 골라야 통과한다', () => {
-    expect(isStepComplete('concern', filledForm)).toBe(false);
-    expect(isStepComplete('concern', { ...filledForm, concernCategory: 'CAREER' })).toBe(true);
+    expect(isStepComplete('concern', { ...filledForm, concernCategory: null })).toBe(false);
+    expect(isStepComplete('concern', filledForm)).toBe(true);
   });
 });
 
 describe('parseOnboardingStep', () => {
   it('알 수 없는 값이면 첫 단계로 본다', () => {
     expect(parseOnboardingStep('birth-time')).toBe('birth-time');
-    expect(parseOnboardingStep('unknown')).toBe('name');
-    expect(parseOnboardingStep(null)).toBe('name');
+    expect(parseOnboardingStep('unknown')).toBe('concern');
+    expect(parseOnboardingStep(null)).toBe('concern');
   });
 });
 
 describe('resolveAccessibleStep', () => {
   it('앞 단계가 모두 채워졌으면 요청한 단계를 돌려준다', () => {
-    expect(resolveAccessibleStep('concern', filledForm)).toBe('concern');
+    expect(resolveAccessibleStep('birth-time', filledForm)).toBe('birth-time');
   });
 
   it('앞 단계가 비어 있으면 처음 비어 있는 단계를 돌려준다', () => {
-    expect(resolveAccessibleStep('concern', INITIAL_ONBOARDING_FORM)).toBe('name');
-    expect(resolveAccessibleStep('concern', { ...filledForm, birthDate: '2001.02.30' })).toBe(
+    expect(resolveAccessibleStep('birth-time', INITIAL_ONBOARDING_FORM)).toBe('concern');
+    expect(resolveAccessibleStep('birth-time', { ...filledForm, birthDate: '2001.02.30' })).toBe(
       'birth-date',
     );
   });
