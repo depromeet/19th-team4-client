@@ -1,10 +1,20 @@
 'use client';
 
 import type { StoneResponse } from '@moun/api/server';
-import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef } from 'react';
+import type { MotionValue } from 'motion/react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 
 import {
   camera,
+  clamp,
   heightLabel,
   mix,
   numberPop,
@@ -14,6 +24,13 @@ import {
   stoneFrame,
   timeline,
 } from '@/features/milestone/utils/milestone-motion';
+import {
+  CARD,
+  CARD_STONE,
+  CARD_TOWER_TOP,
+  CARD_TOWER_X,
+  CARD_WISH_BOTTOM,
+} from '@/features/milestone/utils/share-layout';
 import { StoneColor } from '@/features/milestone/components/stone-color';
 import { isLightTheme } from '@/features/milestone/utils/theme';
 import { SCENE_STONE, STONE_STEP_RATIO, stoneSway } from '@/features/milestone/utils/tower-layout';
@@ -38,6 +55,19 @@ type MilestoneSceneProps = {
   play?: boolean;
   onClose: () => void;
   onShare?: () => void;
+  /** 공유 시트로 줄어드는 중이거나 시트가 열려 있다. */
+  share?: SceneShare;
+  /** 공유 시트. 뒤 바탕과 이 화면 사이에 그린다. */
+  children?: ReactNode;
+};
+
+type SceneShare = {
+  /** 0 이면 전체 화면, 1 이면 시트의 카드 자리 (스프링이라 1 을 조금 넘기도 한다) */
+  progress: MotionValue<number>;
+  /** 다 올라온 시트에서 카드 자리 (화면 좌표) */
+  target: () => DOMRect | null;
+  /** 시트의 진짜 카드로 바꿔 보여주는 중 (이 화면은 숨긴다) */
+  settled: boolean;
 };
 
 type Parts = {
@@ -45,6 +75,7 @@ type Parts = {
   safeTop: HTMLDivElement | null;
   haze: HTMLDivElement | null;
   dim: HTMLDivElement | null;
+  base: HTMLDivElement | null;
   tint: HTMLDivElement | null;
   cover: HTMLDivElement | null;
   fade: HTMLDivElement | null;
@@ -70,6 +101,8 @@ export function MilestoneScene({
   play = true,
   onClose,
   onShare,
+  share,
+  children,
 }: MilestoneSceneProps) {
   const titleId = useId();
   const blurId = `${useId()}blur`;
@@ -96,7 +129,20 @@ export function MilestoneScene({
     blurId,
   };
   const time = useRef(play ? 0 : line.end);
-  const draw = useEffectEvent((t: number = time.current) => paint(parts.current, model, t));
+  // 줄어들기 시작할 때 글자들의 원래 자리를 재 둔다.
+  const natural = useRef<Natural | null>(null);
+  const draw = useEffectEvent((t: number = time.current) => {
+    const m = share?.progress.get() ?? 0;
+    if (!m) natural.current = null;
+    else natural.current ??= measure(parts.current);
+    const target = m ? share?.target() : null;
+    paint(
+      parts.current,
+      model,
+      t,
+      target && natural.current ? { m, target, natural: natural.current } : null,
+    );
+  });
 
   // 첫 화면을 그리기 전에 지금 장면을 맞춘다.
   useLayoutEffect(() => {
@@ -108,6 +154,10 @@ export function MilestoneScene({
     window.addEventListener('resize', redraw);
     return () => window.removeEventListener('resize', redraw);
   }, []);
+
+  // 공유 시트로 줄어들거나 돌아오는 동안 다시 그린다.
+  const progress = share?.progress;
+  useEffect(() => progress?.on('change', () => draw()), [progress]);
 
   useEffect(() => {
     if (time.current >= line.end) return;
@@ -136,14 +186,16 @@ export function MilestoneScene({
     dialogRef.current?.focus();
   }, []);
 
+  const sharing = Boolean(share);
   const onEscape = useEffectEvent(() => skip() || onClose());
   useEffect(() => {
+    if (sharing) return; // 시트가 Escape 를 받는다.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onEscape();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [sharing]);
 
   return (
     // 재생 중에 화면 어디를 눌러도 마지막 장면으로 건너뛴다. (키보드는 Escape)
@@ -153,20 +205,40 @@ export function MilestoneScene({
       aria-modal
       aria-labelledby={titleId}
       tabIndex={-1}
-      onClick={skip}
+      onClick={sharing ? undefined : skip}
       className="fixed inset-0 z-[60] flex justify-center outline-none"
     >
+      {/* 뒤 홈 화면을 흐린 뒤 바탕색으로 덮는다. */}
+      <div ref={set('haze')} aria-hidden className="fixed inset-0 -z-4 backdrop-blur-[14px]" />
+      <div ref={set('dim')} aria-hidden className="fixed inset-0 -z-3 bg-background-image-base" />
+      {children && (
+        <div className="absolute inset-0 flex justify-center">
+          <div className="relative h-full w-full max-w-120">{children}</div>
+        </div>
+      )}
       {/* Figma 1650:34799 (402×874). 좌표는 safe-area 위쪽 끝을 Figma 상태바 아래(y 62)로 본다. */}
-      <div ref={set('screen')} className="relative isolate h-dvh w-full max-w-120 overflow-hidden">
+      <div
+        ref={set('screen')}
+        className="relative isolate h-dvh w-full max-w-120 overflow-hidden"
+        aria-hidden={share?.settled || undefined}
+        // 시트가 있는 동안에는 시트가 누르기를 받는다. (WebKit 은 clip-path 밖도 누르기를 받는다)
+        style={
+          share
+            ? { visibility: share.settled ? 'hidden' : undefined, pointerEvents: 'none' }
+            : undefined
+        }
+      >
         {/* safe-area 위쪽 높이를 px 로 잰다. */}
         <div
           ref={set('safeTop')}
           aria-hidden
           className="invisible absolute h-[env(safe-area-inset-top)] w-0"
         />
-        {/* 뒤 홈 화면을 흐린 뒤 바탕색으로 덮는다. */}
-        <div ref={set('haze')} aria-hidden className="fixed inset-0 -z-4 backdrop-blur-[14px]" />
-        <div ref={set('dim')} aria-hidden className="fixed inset-0 -z-3 bg-background-image-base" />
+        <div
+          ref={set('base')}
+          aria-hidden
+          className="absolute inset-0 -z-3 bg-background-image-base opacity-0"
+        />
         <StoneColor
           ref={set('tint')}
           stones={stones.toReversed()}
@@ -253,13 +325,52 @@ type SceneModel = {
   blurId: string;
 };
 
-/** t 시각 장면을 그린다. */
+type Rect = { x: number; y: number; width: number; height: number };
+/** 줄어들기 전 글자 자리 (화면 기준) */
+type Natural = { screen: DOMRect; day: Rect; height: Rect; wish: Rect };
+type ShareFrame = { m: number; target: DOMRect; natural: Natural };
+
+function measure(p: Parts): Natural | null {
+  if (!p.screen || !p.day || !p.height || !p.wish) return null;
+  const screen = p.screen.getBoundingClientRect();
+  const local = (element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x - screen.x, y: rect.y - screen.y, width: rect.width, height: rect.height };
+  };
+  return { screen, day: local(p.day), height: local(p.height), wish: local(p.wish) };
+}
+
+/**
+ * 공유 시트로 줄어드는 동안 글자를 카드 자리로 옮긴다. (기준점 왼쪽 위)
+ * @param to 카드(272×340) 안 자리, scale 은 카드 배율에 곱할 글자 크기 비
+ */
+function moveTo(
+  element: HTMLElement | null,
+  from: Rect,
+  to: { x: number; y: number; scale: number },
+  m: number,
+) {
+  if (!element) return;
+  element.style.transformOrigin = '0 0';
+  element.style.transform = `translate(${(to.x - from.x) * m}px, ${(to.y - from.y) * m}px) scale(${mix(1, to.scale, m)})`;
+}
+
+/** t 시각 장면을 그린다. share 가 있으면 시트의 카드 자리로 m 만큼 줄어든 모습이다. */
 function paint(
   p: Parts,
   { line, steps, sways, heights, milestone, blurId }: SceneModel,
   t: number,
+  share: ShareFrame | null,
 ) {
   if (!p.screen) return;
+  const m = share?.m ?? 0;
+  const shrink = clamp(m);
+  // 카드 자리 (화면 기준)와 카드 배율 (272 → 192)
+  const card = share && {
+    x: share.target.x - share.natural.screen.x,
+    y: share.target.y - share.natural.screen.y,
+    scale: share.target.width / CARD.width,
+  };
   const frame = sceneFrame(line, t, isLightTheme());
   const width = p.screen.clientWidth;
   const height = p.screen.clientHeight || window.innerHeight;
@@ -268,15 +379,32 @@ function paint(
   // 배경
   setOpacity(p.haze, frame.blur);
   setOpacity(p.dim, frame.dim);
-  setOpacity(p.tint, frame.tint);
+  setOpacity(p.tint, frame.tint * (1 - clamp(shrink * 1.3)));
   setOpacity(p.cover, frame.cover);
-  p.fade?.style.setProperty('--fade', String(frame.rise));
+  setOpacity(p.base, clamp(shrink * 2));
+  p.fade?.style.setProperty('--fade', String(frame.rise * (1 - clamp(shrink * 1.6))));
+  if (share && card) {
+    const { screen } = share.natural;
+    const inset = [
+      card.y,
+      screen.width - card.x - share.target.width,
+      screen.height - card.y - share.target.height,
+      card.x,
+    ].map((value) => `${value * m}px`);
+    p.screen.style.clipPath = `inset(${inset.join(' ')} round ${mix(0, CARD.radius * card.scale, shrink)}px)`;
+  } else p.screen.style.clipPath = '';
 
   // 돌탑: 새 돌 윗면이 STACK_TOP 에 오게 탑을 내리고, 다 쌓으면 REST_TOP 까지 올린다.
   const view = camera(line, steps, t);
-  const top = safeTop + mix(STACK_TOP, REST_TOP, frame.rise);
-  const centerX = width - TOWER_RIGHT;
-  const size = SCENE_STONE * view.scale;
+  let top = safeTop + mix(STACK_TOP, REST_TOP, frame.rise);
+  let centerX = width - TOWER_RIGHT;
+  let scale = view.scale;
+  if (card) {
+    top = mix(top, card.y + CARD_TOWER_TOP * card.scale, m);
+    centerX = mix(centerX, card.x + CARD_TOWER_X * card.scale, m);
+    scale = mix(scale, (CARD_STONE * card.scale) / SCENE_STONE, m);
+  }
+  const size = SCENE_STONE * scale;
   const nodes = p.stones?.children;
   let reach = 0;
   for (let n = 0; n < line.land.length; n++) {
@@ -284,7 +412,7 @@ function paint(
     const node = nodes?.[n] as HTMLElement | undefined;
     if (!node) continue;
     const f = stoneFrame(line, n, t);
-    const y = f && top + (view.offset - reach - f.lift) * view.scale;
+    const y = f && top + (view.offset - reach - f.lift) * scale;
     // 떨어지기 전이거나 화면 밖이면 그리지 않는다.
     if (!f || y === null || y > height || y + size < 0) {
       node.style.visibility = 'hidden';
@@ -294,7 +422,7 @@ function paint(
     node.style.opacity = String(f.opacity);
     node.style.transform = `translate(${centerX + sways[n]! * size - SCENE_STONE / 2}px, ${
       y + size - SCENE_STONE
-    }px) scale(${view.scale * f.scaleX}, ${view.scale * f.scaleY})`;
+    }px) scale(${scale * f.scaleX}, ${scale * f.scaleY})`;
   }
 
   // 탑을 타고 빠르게 지나갈 때만 세로로 흐리게 한다.
@@ -317,9 +445,35 @@ function paint(
   reveal(p.wish, frame.wish, 14);
   reveal(p.share, frame.actions, 20);
   setOpacity(p.close, frame.actions);
-  // 돌이 쌓이는 동안 닫기와 공유하기는 보이지도 눌리지도 않는다.
+  // 돌이 쌓이는 동안과 시트로 줄어든 뒤에는 닫기와 공유하기가 보이지도 눌리지도 않는다.
   for (const element of [p.close, p.share])
-    if (element) element.style.pointerEvents = frame.actions > 0.5 ? '' : 'none';
+    if (element) element.style.pointerEvents = frame.actions > 0.5 && !share ? '' : 'none';
+
+  // 공유 시트로 줄어들기: 설명과 버튼은 처음 25% 안에 사라지고, 글자는 카드 자리로 간다.
+  if (share && card) {
+    const { natural } = share;
+    if (p.copy) p.copy.style.opacity = String(frame.copy * (1 - clamp(shrink * 4)));
+    if (p.share) p.share.style.opacity = String(frame.actions * (1 - clamp(shrink * 4)));
+    if (p.close) p.close.style.opacity = String(frame.actions * (1 - clamp(shrink * 3)));
+    const at = (x: number, y: number, size: number) => ({
+      x: card.x + x * card.scale,
+      y: card.y + y * card.scale,
+      scale: size * card.scale,
+    });
+    moveTo(p.day, natural.day, at(CARD.padding, CARD.padding, 14 / 17), m);
+    moveTo(p.height, natural.height, at(CARD.padding, 46, 26 / 60), m);
+    const wishScale = (14 / 17) * card.scale;
+    moveTo(
+      p.wish,
+      natural.wish,
+      {
+        x: card.x + CARD.padding * card.scale,
+        y: card.y + CARD_WISH_BOTTOM * card.scale - natural.wish.height * wishScale,
+        scale: wishScale,
+      },
+      m,
+    );
+  } else if (p.day) p.day.style.transform = '';
 }
 
 function setOpacity(element: HTMLElement | null, value: number) {
