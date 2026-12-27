@@ -2,11 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 
+import { TermsLayout } from '@/features/onboarding/components/terms-layout';
 import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-form';
 import type { AgreementId } from '@/features/onboarding/types';
-import { BackButton } from '@/shared/components/back-button';
-import { BottomActions } from '@/shared/components/layout/bottom-actions';
-import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Button } from '@/shared/components/ui/button';
 import { canGoBack } from '@/shared/utils/history';
 
@@ -28,21 +26,12 @@ export function TermsDetail({ agreementId, title, children }: TermsDetailProps) 
   };
 
   return (
-    <div className="flex flex-1 flex-col">
-      <ScreenHeader
-        left={<BackButton fallback="/terms" />}
-        right={<span className="block size-11" />}
-      >
-        <h1 className="text-center text-title-md text-label-strong">{title}</h1>
-      </ScreenHeader>
-
-      <div className="flex flex-col gap-8 pt-5 pb-10 text-body-md wrap-break-word text-label-normal">
-        {children}
-      </div>
-
-      <BottomActions>
-        <Button onClick={handleAgree}>동의하기</Button>
-      </BottomActions>
-    </div>
+    <TermsLayout
+      title={title}
+      fallback="/terms"
+      action={<Button onClick={handleAgree}>동의하기</Button>}
+    >
+      {children}
+    </TermsLayout>
   );
 }
