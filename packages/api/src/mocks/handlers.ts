@@ -562,7 +562,6 @@ const myPageHandlers = [
   http.delete('/api/me', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
-    // 탈퇴하면 이 계정의 목 데이터도 지운다.
     memory = { ...initialState(), signedIn: false };
     save();
     return new HttpResponse(null, { status: 204 });

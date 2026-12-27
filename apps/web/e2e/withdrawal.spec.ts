@@ -27,12 +27,11 @@ test('비로그인 사용자가 이메일 요청 방법을 확인하고 카카�
   await expect(page).toHaveURL(login);
   await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
 
-  // 외부 인증 왕복은 대체한다. 실제 콜백의 상태 검증과 복귀 주소는 oauth.test.ts에서 확인한다.
   await page.context().route('**/auth/kakao/login?*', async (route) => {
     const url = new URL(route.request().url());
     expect(url.searchParams.get('returnTo')).toBe(confirmation);
     await signIn({ context: page.context() });
-    // WebKit은 route.fulfill로 3xx 응답을 대체할 수 없다.
+    // WebKit의 route.fulfill은 3xx를 지원하지 않는다.
     return route.fulfill({
       contentType: 'text/html',
       body: `<script>location.replace('${confirmation}')</script>`,

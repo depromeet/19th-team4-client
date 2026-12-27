@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { ACCOUNT_DIALOGS, MY_SECTIONS } from '@/shared/routes/my';
 
-// 외부 URL과 임의의 쿼리는 복원하지 않는다.
 export const returnPath = z.enum([
   '/my',
   ...MY_SECTIONS.map(({ section }) => `/my/${section}` as const),

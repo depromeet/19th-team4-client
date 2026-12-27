@@ -19,7 +19,7 @@ const LOGIN_ERROR = '로그인을 완료하지 못했어요. 다시 시도해 �
 function loginParams(props: LoginProps) {
   const params = new URLSearchParams(props);
   if ('entry' in props && props.entry === 'notify') {
-    // 리다이렉트 뒤 복원할 초안이 저장되지 않았다면 현재 화면을 유지한다.
+    // 메모리에만 있는 초안은 로그인 중 사라진다.
     if (!sessionStorage.getItem('flow-draft')) throw new Error();
     const reading = new URLSearchParams(window.location.search).get('reading');
     if (reading) params.set('reading', reading);
@@ -35,11 +35,11 @@ export function SocialLoginButtons(props: LoginProps) {
   const showLoginError = useEffectEvent(() => showToast(LOGIN_ERROR, 'error'));
 
   useEffect(() => {
-    // 알림 화면에서는 새로고침해도 같은 오류를 다시 띄우지 않는다.
     if (entry !== 'notify') return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has('loginError')) return;
     showLoginError();
+    // 새로고침 시 토스트가 반복되지 않게 한다.
     url.searchParams.delete('loginError');
     window.history.replaceState(window.history.state, '', url);
   }, [entry]);

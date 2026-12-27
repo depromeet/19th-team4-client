@@ -32,7 +32,6 @@ type OAuthConfig = OAuthCallback & {
   callbackParams: (request: NextRequest) => URLSearchParams | Promise<URLSearchParams>;
 };
 
-// 각 라우트가 제공자를 고정한다. 브라우저가 전달한 값으로 인증 수단을 선택하지 않는다.
 export function createOAuthHandlers(configure: () => OAuthConfig | null) {
   return {
     async startLogin(request: NextRequest) {

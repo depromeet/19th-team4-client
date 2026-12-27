@@ -4,11 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { BFF_ERRORS, apiError, backendFetch, isSameOrigin } from './backend';
 import { ACCESS, setSession } from './session';
 
-/**
- * Orval이 생성한 proxyRoutes로 /api/[...path] 요청의 HTTP 메서드와 경로를 검사한다.
- * 허용된 요청에만 HttpOnly 쿠키의 액세스 토큰을 Authorization 헤더에 담아 백엔드로 전달한다.
- * 백엔드의 응답 상태와 본문은 그대로 반환한다.
- */
+/** OpenAPI에서 허용한 경로와 메서드에만 액세스 토큰을 전달한다. */
 export async function proxyBackend(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
@@ -48,7 +44,7 @@ export async function proxyBackend(
     });
 
     if (method === 'DELETE' && resource === 'me' && upstream.ok) {
-      // 계약과 다른 2xx 응답을 삭제 완료로 표시하지 않는다.
+      // 202처럼 처리가 끝나지 않은 응답에서는 세션을 유지한다.
       if (upstream.status !== 204) return apiError(BFF_ERRORS.BACKEND_UNAVAILABLE);
       const response = new NextResponse(null, {
         status: 204,

@@ -23,7 +23,7 @@ function createQueryClient() {
 
     const returnTo = protectedPath(new URL(window.location.href));
     if (returnTo) {
-      // 보호된 화면에서 여러 요청의 인증이 동시에 만료돼도 한 번만 이동한다.
+      // 여러 요청이 동시에 401을 받아도 한 번만 이동한다.
       if (redirecting) return;
       redirecting = true;
       window.location.replace(loginPath(returnTo));

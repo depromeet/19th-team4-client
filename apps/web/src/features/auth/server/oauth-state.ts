@@ -16,7 +16,7 @@ function options(callback: OAuthCallback) {
   return {
     ...cookieOptions(),
     path: new URL(callback.redirectUri).pathname,
-    // 외부 사이트에서 POST로 복귀하는 경우에만 임시 키 쿠키를 함께 보낸다.
+    // 외부 POST 콜백에는 SameSite=Lax 쿠키가 전달되지 않는다.
     ...(callback.method === 'POST' && { sameSite: 'none' as const, secure: true }),
   };
 }
@@ -40,8 +40,7 @@ function importKey(bytes: Uint8Array<ArrayBuffer>) {
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-// 복귀 경로와 사주 식별자는 로그인 제공자에 평문으로 보내지 않는다.
-// 요청마다 다른 키를 콜백 전용 쿠키에 보관해 같은 브라우저에서 시작한 로그인만 받는다.
+// 여러 탭에서 동시에 로그인할 수 있도록 요청별로 키를 보관한다.
 export async function createLoginState(
   callback: OAuthCallback,
   data: Omit<LoginState, 'createdAt'>,
