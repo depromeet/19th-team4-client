@@ -20,18 +20,19 @@ const iconColors = {
 export type SocialProvider = keyof typeof providerLabels;
 type SocialLoginProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'> & {
   provider: SocialProvider;
+  label?: string;
   href?: Route;
   loading?: boolean;
 };
 
 export function SocialLoginButton({
   provider,
+  label = providerLabels[provider],
   href,
   loading = false,
   disabled = false,
   onClick,
 }: SocialLoginProps) {
-  const label = providerLabels[provider];
   const className = cn(
     'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
     'relative flex min-h-13 w-full items-center justify-center rounded-12 px-12 py-3.5 text-center text-title-sm active:opacity-80 aria-busy:opacity-60 motion-safe:transition-opacity',

@@ -28,7 +28,15 @@ export function TermsLayout({ title, fallback, action, children }: TermsLayoutPr
         {children}
       </div>
 
-      <BottomActions>{action}</BottomActions>
+      <BottomActions>
+        <div className="relative flex flex-col gap-2">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-6 -top-6 -bottom-[max(env(safe-area-inset-bottom),1rem)] -z-10 bg-linear-to-t from-background-normal from-80% to-transparent"
+          />
+          {action}
+        </div>
+      </BottomActions>
     </div>
   );
 }
