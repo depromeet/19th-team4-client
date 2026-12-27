@@ -231,15 +231,13 @@ it('다른 콜백으로 복사한 state는 쿠키가 일치해도 사용할 수 
 
 it('제공자가 인가 주소와 콜백 파라미터를 구성해도 같은 세션 발급과 복귀 처리를 사용한다', async () => {
   const redirectUri = app + '/auth/test/callback';
-  const handlers = createOAuthHandlers({
-    configure: () => ({
-      provider: 'KAKAO',
-      method: 'POST',
-      redirectUri,
-      authorize: (state) => new URL('https://provider.example/authorize?context=' + state),
-    }),
+  const handlers = createOAuthHandlers(() => ({
+    provider: 'KAKAO',
+    method: 'POST',
+    redirectUri,
+    authorize: (state) => new URL('https://provider.example/authorize?context=' + state),
     callbackParams: async (request) => new URLSearchParams(await request.text()),
-  });
+  }));
   const start = await handlers.startLogin(
     new NextRequest(app + '/auth/test/login?returnTo=' + encodeURIComponent(confirmation)),
   );

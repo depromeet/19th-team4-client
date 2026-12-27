@@ -1,7 +1,8 @@
 import { defineTransformer } from 'orval';
 
+import { proxyMethods } from './orval-proxy-routes';
+
 const operations: Partial<Record<string, [operationId: string, tag: string]>> = {
-  'delete /me': ['deleteMe', 'me'],
   'post /auth/login': ['login', 'auth'],
   'post /auth/logout': ['logout', 'auth'],
   'post /auth/refresh': ['refresh', 'auth'],
@@ -11,6 +12,7 @@ const operations: Partial<Record<string, [operationId: string, tag: string]>> = 
   'get /fortunes/today': ['getTodayFortune', 'fortunes'],
   'get /home': ['getHome', 'home'],
   'get /me': ['getMyPage', 'me'],
+  'delete /me': ['deleteMe', 'me'],
   'get /me/onboarding': ['getOnboardingStatus', 'me'],
   'get /me/saju/analysis': ['getMySajuAnalysis', 'me'],
   'post /me/saju': ['claimSajuAnalysis', 'me'],
@@ -26,7 +28,7 @@ const operations: Partial<Record<string, [operationId: string, tag: string]>> = 
 export default defineTransformer((spec) => {
   delete spec.paths?.['/error'];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
-    for (const method of ['get', 'post', 'put', 'delete'] as const) {
+    for (const method of proxyMethods) {
       const operation = item?.[method];
       if (!operation) continue;
       const entry = operations[`${method} ${path}`];

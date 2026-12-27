@@ -1,54 +1,48 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 
 import type { ReturnPath } from '@/shared/auth/return-path';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { SocialLoginButton } from '@/shared/components/ui/social-login-button';
 import { Toast } from '@/shared/components/ui/toast';
+import { useToast } from '@/shared/hooks/use-toast';
 
 import { loginProviders } from '../providers';
 
 type LoginProps = { entry: 'landing' | 'notify' } | { returnTo: ReturnPath };
 type Provider = (typeof loginProviders)[number];
+const LOGIN_ERROR = '로그인을 완료하지 못했어요. 다시 시도해 주세요.';
 
-function startLogin(provider: Provider, props: LoginProps) {
-  const params = new URLSearchParams();
-  if ('returnTo' in props) {
-    params.set('returnTo', props.returnTo);
-  } else {
-    params.set('entry', props.entry);
-    if (props.entry === 'notify') {
-      if (!sessionStorage.getItem('flow-draft')) throw new Error();
-      const reading = new URLSearchParams(window.location.search).get('reading');
-      if (reading) params.set('reading', reading);
-    }
+function loginParams(props: LoginProps) {
+  const params = new URLSearchParams(props);
+  if ('entry' in props && props.entry === 'notify') {
+    // 리다이렉트 뒤 복원할 초안이 저장되지 않았다면 현재 화면을 유지한다.
+    if (!sessionStorage.getItem('flow-draft')) throw new Error();
+    const reading = new URLSearchParams(window.location.search).get('reading');
+    if (reading) params.set('reading', reading);
   }
-  window.location.assign(provider.path + '?' + params.toString());
+  return params;
 }
 
-const loginError = '로그인을 완료하지 못했어요. 다시 시도해 주세요.';
-
 export function SocialLoginButtons(props: LoginProps) {
-  const notify = 'entry' in props && props.entry === 'notify';
-  const [pending, setPending] = useState<Provider['id'] | null>(null);
-  // 알림 화면은 브라우저 경계 안에서 렌더링한다. 실패할 때마다 토스트를 3초간 표시한다.
-  const [failures, setFailures] = useState(() =>
-    notify && new URLSearchParams(window.location.search).has('loginError') ? 1 : 0,
-  );
+  const entry = 'entry' in props ? props.entry : 'login';
+  const [pending, setPending] = useState<Provider | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { toast, showToast } = useToast();
+  const showLoginError = useEffectEvent(() => showToast(LOGIN_ERROR, 'error'));
 
   useEffect(() => {
-    if (!notify || !failures) return;
+    // 알림 화면에서는 새로고침해도 같은 오류를 다시 띄우지 않는다.
+    if (entry !== 'notify') return;
     const url = new URL(window.location.href);
-    if (url.searchParams.has('loginError')) {
-      url.searchParams.delete('loginError');
-      window.history.replaceState(window.history.state, '', url);
-    }
-    const timer = setTimeout(() => setFailures(0), 3000);
-    return () => clearTimeout(timer);
-  }, [notify, failures]);
+    if (!url.searchParams.has('loginError')) return;
+    showLoginError();
+    url.searchParams.delete('loginError');
+    window.history.replaceState(window.history.state, '', url);
+  }, [entry]);
 
   useEffect(() => {
     const reset = (event: PageTransitionEvent) => event.persisted && setPending(null);
@@ -57,45 +51,44 @@ export function SocialLoginButtons(props: LoginProps) {
   }, []);
 
   function start(provider: Provider) {
-    setPending(provider.id);
+    setPending(provider);
     try {
-      startLogin(provider, props);
+      window.location.assign(provider.path + '?' + loginParams(props));
     } catch {
       setPending(null);
-      setFailures((count) => count + 1);
+      if (entry === 'notify') showToast(LOGIN_ERROR, 'error');
+      else setFailed(true);
     }
   }
 
   const buttons = loginProviders.map((provider) => {
+    const { id, label } = provider;
     const actions = {
-      loading: pending === provider.id,
+      loading: pending === provider,
       disabled: pending !== null,
       onClick: () => start(provider),
     };
-    if ('entry' in props && props.entry === 'landing') {
-      return (
-        <Button key={provider.id} variant="sub" className="h-12" {...actions}>
-          {provider.label}
-        </Button>
-      );
-    }
-    return (
+    return entry === 'landing' ? (
+      <Button key={id} variant="sub" className="h-12" {...actions}>
+        {label}
+      </Button>
+    ) : (
       <SocialLoginButton
-        key={provider.id}
-        provider={provider.id}
-        label={notify ? undefined : provider.label}
+        key={id}
+        provider={id}
+        label={entry === 'notify' ? undefined : label}
         {...actions}
       />
     );
   });
 
-  if (notify) {
+  if (entry === 'notify') {
     return (
       <BottomActions
         overlay={
-          failures > 0 && (
+          toast && (
             <div className="translate-y-2">
-              <Toast variant="error">{loginError}</Toast>
+              <Toast variant={toast.variant}>{toast.message}</Toast>
             </div>
           )
         }
@@ -109,7 +102,7 @@ export function SocialLoginButtons(props: LoginProps) {
     <>
       {buttons}
       <Suspense fallback={null}>
-        <LoginError failed={failures > 0} />
+        <LoginError failed={failed} />
       </Suspense>
     </>
   );
@@ -119,7 +112,7 @@ function LoginError({ failed }: { failed: boolean }) {
   const params = useSearchParams();
   return failed || params?.has('loginError') ? (
     <p role="alert" className="text-center text-body-sm text-status-negative">
-      {loginError}
+      {LOGIN_ERROR}
     </p>
   ) : null;
 }

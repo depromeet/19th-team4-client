@@ -5,12 +5,13 @@ import { ShellBloom } from '@/shared/components/layout/mobile-shell';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { IconLink } from '@/shared/components/ui/icon-button';
 import { Stone } from '@/shared/components/ui/stone';
+import { WITHDRAWAL_PATH } from '@/shared/routes/my';
 
 import { SocialLoginButtons } from './social-login-buttons';
 
 export async function Login({ searchParams }: Pick<PageProps<'/login'>, 'searchParams'>) {
   const returnTo = returnPath.safeParse((await searchParams).returnTo).data ?? '/my';
-  const withdrawing = returnTo === '/my?dialog=withdraw';
+  const withdrawing = returnTo === WITHDRAWAL_PATH;
   return (
     <main className="flex flex-1 flex-col">
       <ShellBloom variant="calm-dark" />
@@ -26,16 +27,10 @@ export async function Login({ searchParams }: Pick<PageProps<'/login'>, 'searchP
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
         <Stone type="foundation" className="mb-4 w-36" />
         <h1 className="text-title-lg text-label-strong">로그인이 필요해요</h1>
-        <p className="text-body-md text-label-alternative">
-          {withdrawing ? (
-            <>
-              탈퇴하려는 모운 계정으로 로그인해 주세요.
-              <br />
-              로그인 후 탈퇴 여부를 다시 확인해요.
-            </>
-          ) : (
-            '로그인하면 마이페이지로 돌아가요.'
-          )}
+        <p className="text-body-md whitespace-pre-line text-label-alternative">
+          {withdrawing
+            ? '탈퇴하려는 모운 계정으로 로그인해 주세요.\n로그인 후 탈퇴 여부를 다시 확인해요.'
+            : '로그인하면 마이페이지로 돌아가요.'}
         </p>
       </div>
       <BottomActions>

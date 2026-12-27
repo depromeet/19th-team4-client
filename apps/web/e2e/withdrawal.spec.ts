@@ -4,8 +4,7 @@ import { signIn } from './session';
 
 const guide = '/terms/withdrawal';
 const confirmation = '/my?dialog=withdraw';
-
-const login = '/login?returnTo=%2Fmy%3Fdialog%3Dwithdraw';
+const login = '/login?returnTo=' + encodeURIComponent(confirmation);
 
 test('비로그인 사용자가 이메일 요청 방법을 확인하고 카카오 인증 후 확인 창으로 돌아온다', async ({
   page,
@@ -33,10 +32,7 @@ test('비로그인 사용자가 이메일 요청 방법을 확인하고 카카�
     const url = new URL(route.request().url());
     expect(url.searchParams.get('returnTo')).toBe(confirmation);
     await signIn({ context: page.context() });
-    return route.fulfill({
-      contentType: 'text/html',
-      body: `<script>location.replace('${confirmation}')</script>`,
-    });
+    return route.fulfill({ status: 303, headers: { location: confirmation } });
   });
   await page.getByRole('button', { name: '카카오 로그인' }).click();
   await expect(page.getByRole('alertdialog', { name: '정말 탈퇴할까요?' })).toBeVisible();
@@ -86,6 +82,8 @@ test.describe('로그인한 계정', () => {
       const fetch = window.fetch.bind(window);
       window.fetch = async (input, init) => {
         if (input === '/api/me') {
+          const count = Number(sessionStorage.getItem('profile-requests'));
+          sessionStorage.setItem('profile-requests', String(count + 1));
           await new Promise<void>((resolve) =>
             window.addEventListener('release-profile', () => resolve(), { once: true }),
           );
@@ -106,7 +104,7 @@ test.describe('로그인한 계정', () => {
     await withdraw.click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(profile).toBeVisible();
-    await expect(page.getByText('로그인 상태를 확인하고 있어요')).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('profile-requests'))).toBe('1');
   });
 
   test('프로필 인증이 만료되고 토큰 갱신도 거부되면 로그인 후 복귀할 주소를 보존한다', async ({
@@ -129,21 +127,19 @@ test.describe('로그인한 계정', () => {
   test('로그인 상태에서는 바로 확인 창을 열고 취소하면 삭제 요청을 보내지 않는다', async ({
     page,
   }) => {
-    const deletes: string[] = [];
-    page.on('request', (request) => {
-      if (request.method() === 'DELETE') deletes.push(request.url());
+    const methods: string[] = [];
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname === '/api/me') methods.push(req.method());
     });
-    const requests: string[] = [];
-    page.on('request', (req) => requests.push(new URL(req.url()).pathname));
     await page.goto(guide);
     const link = page.getByRole('link', { name: '회원 탈퇴하기' });
     await expect(link).toBeVisible();
-    expect(requests).not.toContain('/api/me');
+    expect(methods).toEqual([]);
     await link.click();
     await expect(page).toHaveURL(confirmation);
     await page.getByRole('button', { name: '취소' }).click();
     await expect(page).toHaveURL('/my');
-    expect(deletes).toEqual([]);
+    expect(methods).not.toContain('DELETE');
   });
 
   test('탈퇴 실패 시 확인 창에서 재시도할 수 있고 성공 후에는 다시 로그인해야 한다', async ({
@@ -176,17 +172,10 @@ test.describe('로그인한 계정', () => {
   test('최종 확인 중 세션이 만료되면 탈퇴 주소를 보존하고 다시 로그인한다', async ({ page }) => {
     await page.addInitScript(() => {
       const fetch = window.fetch.bind(window);
-      let expired = false;
-      window.fetch = (input, init) => {
-        if (input === '/api/me') {
-          if (init?.method === 'DELETE') expired = true;
-          if (expired)
-            return Promise.resolve(
-              Response.json({ code: 'MISSING_ACCESS_TOKEN' }, { status: 401 }),
-            );
-        }
-        return fetch(input, init);
-      };
+      window.fetch = (input, init) =>
+        input === '/api/me' && init?.method === 'DELETE'
+          ? Promise.resolve(Response.json({ code: 'MISSING_ACCESS_TOKEN' }, { status: 401 }))
+          : fetch(input, init);
     });
     await page.goto(confirmation);
     await page.getByRole('button', { name: '탈퇴하기' }).click();

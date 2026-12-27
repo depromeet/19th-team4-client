@@ -1,5 +1,11 @@
 import { ApiError } from '@moun/api';
-import { MutationCache, QueryCache, QueryClient, onlineManager } from '@tanstack/react-query';
+import {
+  MutationCache,
+  type Query,
+  QueryCache,
+  QueryClient,
+  onlineManager,
+} from '@tanstack/react-query';
 
 import { loginPath, protectedPath } from '@/shared/auth/return-path';
 
@@ -11,31 +17,25 @@ function shouldRetry(failureCount: number, error: unknown) {
 
 function createQueryClient() {
   let redirecting = false;
-  function requireLogin(error: unknown) {
-    if (!(error instanceof ApiError && error.status === 401) || typeof window === 'undefined')
-      return false;
+  function handleSessionError(error: unknown, query?: Query<unknown, unknown>) {
+    if (!(error instanceof ApiError) || error.status !== 401 || typeof window === 'undefined')
+      return;
+
     const returnTo = protectedPath(new URL(window.location.href));
-    if (!returnTo) return false;
-    // 토큰 갱신까지 실패한 경우다. 동시에 만료된 요청도 한 번만 이동한다.
-    if (!redirecting) {
+    if (returnTo) {
+      // 보호된 화면에서 여러 요청의 인증이 동시에 만료돼도 한 번만 이동한다.
+      if (redirecting) return;
       redirecting = true;
       window.location.replace(loginPath(returnTo));
+    } else if (query?.state.data !== undefined) {
+      // Suspense 쿼리는 캐시가 있으면 백그라운드 오류를 던지지 않는다.
+      void client.resetQueries({ queryKey: query.queryKey, exact: true });
     }
-    return true;
   }
 
   const client: QueryClient = new QueryClient({
-    mutationCache: new MutationCache({ onError: requireLogin }),
-    queryCache: new QueryCache({
-      // 세션이 끝났으면(401) 화면에 남은 이전 계정의 데이터를 지워, 로그인 안내가 보이게 한다.
-      // (Suspense 쿼리는 캐시가 있으면 백그라운드 실패를 오류로 던지지 않는다.)
-      onError: (error, query) => {
-        if (requireLogin(error)) return;
-        if (error instanceof ApiError && error.status === 401 && query.state.data !== undefined) {
-          void client.resetQueries({ queryKey: query.queryKey, exact: true });
-        }
-      },
-    }),
+    mutationCache: new MutationCache({ onError: (error) => handleSessionError(error) }),
+    queryCache: new QueryCache({ onError: handleSessionError }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

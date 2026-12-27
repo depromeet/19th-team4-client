@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { returnPath } from '@/shared/auth/return-path';
 import { cookieOptions } from '@/shared/server/session';
 
-const lifetime = 600;
+const LIFETIME_SECONDS = 600;
 export type OAuthCallback = {
   provider: LoginRequest['provider'];
   redirectUri: string;
@@ -34,6 +34,8 @@ const loginState = z.object({
   createdAt: z.number(),
 });
 
+export type LoginState = z.infer<typeof loginState>;
+
 function importKey(bytes: Uint8Array<ArrayBuffer>) {
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
@@ -42,7 +44,7 @@ function importKey(bytes: Uint8Array<ArrayBuffer>) {
 // 요청마다 다른 키를 콜백 전용 쿠키에 보관해 같은 브라우저에서 시작한 로그인만 받는다.
 export async function createLoginState(
   callback: OAuthCallback,
-  data: Omit<z.infer<typeof loginState>, 'createdAt'>,
+  data: Omit<LoginState, 'createdAt'>,
 ) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const secret = crypto.getRandomValues(new Uint8Array(32));
@@ -58,7 +60,7 @@ export async function createLoginState(
     bind(response: NextResponse) {
       response.cookies.set('moun-oauth-' + id, Buffer.from(secret).toString('base64url'), {
         ...options(callback),
-        maxAge: lifetime,
+        maxAge: LIFETIME_SECONDS,
       });
     },
   };
@@ -87,7 +89,7 @@ export async function readLoginState(
     );
     const saved = loginState.parse(JSON.parse(new TextDecoder().decode(plaintext)));
     const age = Date.now() - saved.createdAt;
-    if (age < 0 || age > lifetime * 1000) return null;
+    if (age < 0 || age > LIFETIME_SECONDS * 1000) return null;
     return {
       ...saved,
       state,

@@ -36,16 +36,6 @@ export function SocialLoginButton({
     provider === 'kakao' && 'bg-brand-kakao text-static-black',
     provider === 'apple' && 'bg-background-card-strong text-label-strong',
   );
-  const content = (
-    <>
-      <span
-        aria-hidden
-        className={cn('absolute left-[22px] size-6', iconColors[provider])}
-        style={{ mask: `url(/images/social/${provider}.svg) center / contain no-repeat` }}
-      />
-      {loading ? '연결 중…' : label}
-    </>
-  );
   return (
     <button
       type="button"
@@ -55,7 +45,12 @@ export function SocialLoginButton({
       disabled={loading || disabled}
       onClick={onClick}
     >
-      {content}
+      <span
+        aria-hidden
+        className={cn('absolute left-[22px] size-6', iconColors[provider])}
+        style={{ mask: `url(/images/social/${provider}.svg) center / contain no-repeat` }}
+      />
+      {loading ? '연결 중…' : label}
     </button>
   );
 }
