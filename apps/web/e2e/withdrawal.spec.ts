@@ -32,7 +32,11 @@ test('비로그인 사용자가 이메일 요청 방법을 확인하고 카카�
     const url = new URL(route.request().url());
     expect(url.searchParams.get('returnTo')).toBe(confirmation);
     await signIn({ context: page.context() });
-    return route.fulfill({ status: 303, headers: { location: confirmation } });
+    // WebKit은 route.fulfill로 3xx 응답을 대체할 수 없다.
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<script>location.replace('${confirmation}')</script>`,
+    });
   });
   await page.getByRole('button', { name: '카카오 로그인' }).click();
   await expect(page.getByRole('alertdialog', { name: '정말 탈퇴할까요?' })).toBeVisible();
