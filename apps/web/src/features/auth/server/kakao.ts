@@ -9,7 +9,7 @@ const STATE = 'moun-kakao';
 const expiresIn = 600;
 const stateCookie = z.object({
   state: z.string().uuid(),
-  entry: z.enum(['landing', 'notify']),
+  entry: z.enum(['landing', 'notify', 'withdraw']),
   reading: z.string().max(128),
   createdAt: z.number(),
 });
@@ -33,7 +33,8 @@ export function startLogin(request: NextRequest) {
   if (!key || !redirectUri) return apiError(BFF_ERRORS.KAKAO_NOT_CONFIGURED);
 
   const params = request.nextUrl.searchParams;
-  const entry = params.get('entry') === 'notify' ? 'notify' : 'landing';
+  const requested = params.get('entry');
+  const entry = requested === 'notify' || requested === 'withdraw' ? requested : 'landing';
   const reading = entry === 'notify' ? (params.get('reading') ?? '') : '';
   if (reading.length > 128) return apiError(BFF_ERRORS.INVALID_READING);
 
@@ -69,7 +70,8 @@ export async function finishLogin(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const code = params.get('code');
   const saved = readState(request);
-  const retry = new URL(saved?.entry === 'notify' ? '/towers/new/notify' : '/', redirectUri);
+  const retryPaths = { landing: '/', notify: '/towers/new/notify', withdraw: '/terms/withdrawal' };
+  const retry = new URL(retryPaths[saved?.entry ?? 'landing'], redirectUri);
   if (saved?.reading) retry.searchParams.set('reading', saved.reading);
   function finish(url: URL) {
     const response = redirect(url);
@@ -93,13 +95,24 @@ export async function finishLogin(request: NextRequest) {
 
   try {
     const body: LoginRequest = { provider: 'KAKAO', code, redirectUri, state: saved.state };
-    const login = await backendFetch('/auth/login', {
+    // 일반 로그인은 가입까지 처리하므로 탈퇴 시에는 기존 회원만 인증한다.
+    const withdrawing = saved.entry === 'withdraw';
+    const login = await backendFetch(withdrawing ? '/auth/login/existing' : '/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!login.ok) return finish(retry);
+    if (!login.ok) {
+      if (withdrawing && login.status === 404 && (await login.json()).code === 'MEMBER_NOT_FOUND')
+        retry.searchParams.set('loginError', 'unregistered');
+      return finish(retry);
+    }
     const { data: tokens } = tokenResponse.parse(await login.json());
+    if (withdrawing) {
+      const response = finish(new URL('/my?dialog=withdraw', redirectUri));
+      setSession(response, tokens);
+      return response;
+    }
     const status = await backendFetch('/me/onboarding', {
       headers: { Authorization: 'Bearer ' + tokens.accessToken },
     });

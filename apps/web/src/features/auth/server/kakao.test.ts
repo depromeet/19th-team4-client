@@ -103,3 +103,37 @@ it('온보딩 조회가 실패하면 불완전한 세션을 저장하지 않는�
   expect(response.headers.get('location')).toBe(app + '/?loginError=1');
   expect(response.headers.get('set-cookie')).not.toContain('moun-access');
 });
+
+it('탈퇴 진입은 기존 회원만 인증하고 온보딩 조회 없이 확인 창으로 보낸다', async () => {
+  const { url, headers } = begin('withdraw');
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ data: { accessToken: 'access', refreshToken: 'refresh' } }),
+  );
+  const response = await finishLogin(new NextRequest(url, { headers }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledWith(
+    'https://api.example/auth/login/existing',
+    expect.objectContaining({ method: 'POST' }),
+  );
+  expect(response.headers.get('location')).toBe(app + '/my?dialog=withdraw');
+  expect(response.headers.get('set-cookie')).toContain('moun-access=access');
+});
+
+it.each(['cancelled', 'unregistered', 'failed'])(
+  '탈퇴 로그인 실패(%s) 시 공개 안내로 돌아간다',
+  async (reason) => {
+    const { url, headers } = begin('withdraw');
+    if (reason === 'cancelled') url.searchParams.set('error', 'access_denied');
+    fetchMock.mockResolvedValueOnce(
+      reason === 'unregistered'
+        ? Response.json({ code: 'MEMBER_NOT_FOUND' }, { status: 404 })
+        : new Response(null, { status: 500 }),
+    );
+    const response = await finishLogin(new NextRequest(url, { headers }));
+    expect(fetchMock).toHaveBeenCalledTimes(reason === 'cancelled' ? 0 : 1);
+    expect(response.headers.get('location')).toBe(
+      app + '/terms/withdrawal?loginError=' + (reason === 'unregistered' ? 'unregistered' : '1'),
+    );
+    expect(response.headers.get('set-cookie')).not.toContain('moun-access');
+  },
+);
