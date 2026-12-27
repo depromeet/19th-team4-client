@@ -1,20 +1,28 @@
 'use client';
 
 import { useLogout } from '@moun/api';
-import { useDeleteMe, useGetMyPage } from '@moun/api/server';
+import { useDeleteMe } from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { parseAsStringLiteral, useQueryState } from 'nuqs';
-import { Fragment, useEffect } from 'react';
+import { Fragment } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
-export function AccountActionsContainer() {
-  const router = useRouter();
+type AccountDialog = 'logout' | 'withdraw' | null;
+
+type AccountActionsProps = {
+  dialog: AccountDialog;
+  onDialogChange: (dialog: AccountDialog) => void;
+  onSessionExpired: () => void;
+};
+
+export function AccountActionsContainer({
+  dialog,
+  onDialogChange,
+  onSessionExpired,
+}: AccountActionsProps) {
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useQueryState('dialog', parseAsStringLiteral(['logout', 'withdraw']));
 
   // 전체를 다시 불러와 Activity가 보존한 이전 계정 화면도 버린다.
   const leave = () => {
@@ -23,31 +31,19 @@ export function AccountActionsContainer() {
     window.location.replace('/');
   };
   const logout = useLogout({ mutation: { onSuccess: leave } });
-  const profile = useGetMyPage({ query: { enabled: dialog === 'withdraw', staleTime: 0 } });
   const withdraw = useDeleteMe({
     mutation: {
       onSuccess: leave,
       onError: (error) => {
         if (error.status === 401) {
           queryClient.clear();
-          router.replace('/terms/withdrawal');
+          onSessionExpired();
         }
       },
     },
   });
 
-  useEffect(() => {
-    if (dialog === 'withdraw' && profile.error?.status === 401) router.replace('/terms/withdrawal');
-  }, [dialog, profile.error, router]);
-  const checking = dialog === 'withdraw' && (profile.isPending || profile.isFetching);
-  const busy = logout.isPending || withdraw.isPending || checking;
-
-  if (dialog === 'withdraw' && profile.isError && profile.error.status !== 401)
-    return (
-      <button type="button" onClick={() => void profile.refetch()}>
-        로그인 상태 다시 확인하기
-      </button>
-    );
+  const busy = logout.isPending || withdraw.isPending;
 
   const actions = [
     {
@@ -82,16 +78,16 @@ export function AccountActionsContainer() {
             disabled={busy}
             onClick={() => {
               mutation.reset();
-              void setDialog(kind, { history: 'push' });
+              onDialogChange(kind);
             }}
           >
             {label}
           </button>
           <ConfirmDialog
             {...copy}
-            open={dialog === kind && (kind !== 'withdraw' || (profile.isSuccess && !checking))}
+            open={dialog === kind}
             // WebKit에서 닫기 이벤트가 두 번 와도 뒤로 가기를 두 번 하지 않는다.
-            onClose={() => void setDialog(null, { history: 'replace' })}
+            onClose={() => onDialogChange(null)}
             destructive={kind === 'withdraw'}
             pending={busy}
             error={mutation.error ? errorMessage(mutation.error) : null}

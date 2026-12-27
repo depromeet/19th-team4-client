@@ -28,34 +28,49 @@ test('비로그인 사용자가 이메일 요청 방법을 확인하고 카카�
   expect(mail.searchParams.get('subject')).toBe('[모운] 계정 삭제 요청');
   expect(mail.searchParams.get('body')).toContain('본인 확인');
 
+  const link = page.getByRole('link', { name: '회원 탈퇴하기' });
+  await expect(link).toHaveAttribute('href', confirmation);
+
+  await link.click();
+  await expect(page).toHaveURL(confirmation);
+  await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
+
   // 외부 인증 왕복은 대체한다. 실제 콜백의 상태 검증과 복귀 주소는 kakao.test.ts에서 확인한다.
-  await page.context().route('**/auth/kakao/login?entry=withdraw', (route) =>
-    route.fulfill({
+  await page.context().route('**/auth/kakao/login?*', (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get('returnTo')).toBe(confirmation);
+    return route.fulfill({
       contentType: 'text/html',
       body: `<script>sessionStorage.setItem('test-signed-in', '1'); location.replace('${confirmation}')</script>`,
-    }),
-  );
-  await page.getByRole('button', { name: '카카오 로그인 후 탈퇴하기' }).click();
-  await expect(page).toHaveURL(confirmation);
+    });
+  });
+  await page.getByRole('button', { name: '카카오 로그인' }).click();
   await expect(page.getByRole('alertdialog', { name: '정말 탈퇴할까요?' })).toBeVisible();
+  await expect(page).toHaveURL(confirmation);
 });
 
-test('비로그인 상태로 확인 창에 직접 접근하면 공개 안내로 이동한다', async ({ page }) => {
+test('비로그인 상태로 확인 창에 직접 접근하면 같은 주소에서 로그인을 안내한다', async ({
+  page,
+}) => {
   await signedOut(page);
   await page.goto(confirmation);
-  await expect(page).toHaveURL(guide);
+  await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeVisible();
+  await expect(page).toHaveURL(confirmation);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '카카오 로그인 후 탈퇴하기' })).toBeVisible();
+  await expect(page.getByText(/새 계정이 만들어져요/)).toBeVisible();
+  await page.getByRole('link', { name: '계정 삭제 안내로 돌아가기' }).click();
+  await expect(page).toHaveURL(guide);
+  await expect(page.getByRole('link', { name: '이메일로 삭제 요청하기' })).toBeVisible();
 });
 
-test('미가입 안내 후에도 이메일 요청과 로그인 재시도가 가능하다', async ({ page }) => {
+test('로그인 실패 시 같은 마이페이지에서 다시 시도할 수 있다', async ({ page }) => {
   await signedOut(page);
-  await page.goto(guide + '?loginError=unregistered');
+  await page.goto(confirmation + '&loginError=1');
   await expect(
-    page.getByRole('alert').filter({ hasText: '가입된 계정을 찾을 수 없어요' }),
+    page.getByRole('alert').filter({ hasText: '카카오 로그인을 완료하지 못했어요' }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: '이메일로 삭제 요청하기' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '카카오 로그인 후 탈퇴하기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeEnabled();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
 test('로그인 상태에서는 바로 확인 창을 열고 취소하면 삭제 요청을 보내지 않는다', async ({
@@ -65,8 +80,13 @@ test('로그인 상태에서는 바로 확인 창을 열고 취소하면 삭제 
   page.on('request', (request) => {
     if (request.method() === 'DELETE') deletes.push(request.url());
   });
+  const requests: string[] = [];
+  page.on('request', (req) => requests.push(new URL(req.url()).pathname));
   await page.goto(guide);
-  await page.getByRole('button', { name: '회원 탈퇴하기' }).click();
+  const link = page.getByRole('link', { name: '회원 탈퇴하기' });
+  await expect(link).toBeVisible();
+  expect(requests).not.toContain('/api/me');
+  await link.click();
   await expect(page).toHaveURL(confirmation);
   await page.getByRole('button', { name: '취소' }).click();
   await expect(page).toHaveURL('/my');
@@ -95,11 +115,12 @@ test('탈퇴 실패 시 확인 창에서 재시도할 수 있고 성공 후에�
   await expect(confirm).toBeDisabled();
   await expect(page).toHaveURL('/');
   await page.goto(confirmation);
-  await expect(page).toHaveURL(guide);
-  await expect(page.getByRole('button', { name: '카카오 로그인 후 탈퇴하기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeVisible();
+  await expect(page).toHaveURL(confirmation);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
-test('최종 확인 중 세션이 만료되면 공개 안내에서 다시 로그인한다', async ({ page }) => {
+test('최종 확인 중 세션이 만료되면 같은 주소에서 다시 로그인한다', async ({ page }) => {
   await page.addInitScript(() => {
     const fetch = window.fetch.bind(window);
     let expired = false;
@@ -114,6 +135,7 @@ test('최종 확인 중 세션이 만료되면 공개 안내에서 다시 로그
   });
   await page.goto(confirmation);
   await page.getByRole('button', { name: '탈퇴하기' }).click();
-  await expect(page).toHaveURL(guide);
-  await expect(page.getByRole('button', { name: '카카오 로그인 후 탈퇴하기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeEnabled();
+  await expect(page).toHaveURL(confirmation);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
