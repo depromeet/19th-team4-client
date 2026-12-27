@@ -2,10 +2,11 @@ import type { LoginRequest } from '@moun/api/server';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { loginPath, returnPath } from '@/shared/auth/return-path';
 import { BFF_ERRORS, apiError, backendFetch } from '@/shared/server/backend';
 import { setSession, tokenResponse } from '@/shared/server/session';
 
-import { createLoginState, readLoginState, returnPath, type OAuthCallback } from './oauth-state';
+import { createLoginState, readLoginState, type OAuthCallback } from './oauth-state';
 
 const onboarding = z.object({
   data: z.object({ hasSajuProfile: z.boolean(), hasActiveWish: z.boolean() }),
@@ -71,7 +72,11 @@ async function completeLogin(
   const code = params.get('code');
   const saved = await readLoginState(request, callback, params.getAll('state'));
   const retry = new URL(
-    saved?.returnTo ?? (saved?.entry === 'notify' ? '/towers/new/notify' : '/'),
+    saved?.returnTo
+      ? loginPath(saved.returnTo)
+      : saved?.entry === 'notify'
+        ? '/towers/new/notify'
+        : '/',
     redirectUri,
   );
   if (saved?.reading) retry.searchParams.set('reading', saved.reading);

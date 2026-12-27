@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+import { signIn } from './session';
+
 test.describe('마이페이지', () => {
+  test.beforeEach(signIn);
+
   test('프로필·기록 요약을 보여주고, 내 사주 풀이로 이동한다', async ({ page }) => {
     await page.goto('/my');
     await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible();
@@ -140,7 +144,8 @@ test.describe('마이페이지', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('auth-tokens'))).toBeNull();
     expect(await page.evaluate(() => sessionStorage.getItem('onboarding-status'))).toBeNull();
     await page.goto('/my');
-    await expect(page.getByText('로그인이 필요해요').first()).toBeVisible();
+    await expect(page).toHaveURL('/login?returnTo=%2Fmy');
+    await expect(page.getByText('로그인이 필요해요')).toBeVisible();
   });
 
   test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {

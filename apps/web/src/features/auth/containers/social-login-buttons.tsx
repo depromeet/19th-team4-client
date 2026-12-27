@@ -1,9 +1,9 @@
 'use client';
 
-import type { Route } from 'next';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
+import type { ReturnPath } from '@/shared/auth/return-path';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { Button } from '@/shared/components/ui/button';
 import { SocialLoginButton } from '@/shared/components/ui/social-login-button';
@@ -11,7 +11,7 @@ import { Toast } from '@/shared/components/ui/toast';
 
 import { loginProviders } from '../providers';
 
-type LoginProps = { entry: 'landing' | 'notify' } | { returnTo: Route };
+type LoginProps = { entry: 'landing' | 'notify' } | { returnTo: ReturnPath };
 type Provider = (typeof loginProviders)[number];
 
 function startLogin(provider: Provider, props: LoginProps) {

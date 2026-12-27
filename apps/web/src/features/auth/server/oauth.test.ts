@@ -126,15 +126,25 @@ it('검증한 복귀 주소가 있으면 일반 로그인 후 온보딩 조회 �
   expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
 });
 
+it.each(['/my', '/my/profile', '/my/notices'])('로그인 후 %s로 복귀한다', async (path) => {
+  const { url, headers } = await begin('landing', path);
+  fetchMock.mockResolvedValueOnce(tokens());
+  const response = await finishLogin(new NextRequest(url, { headers }));
+  expect(response.headers.get('location')).toBe(app + path);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 it.each(['cancelled', 'failed'])(
-  '로그인 실패(%s) 시 원래 마이페이지에서 재시도한다',
+  '로그인 실패(%s) 시 로그인 화면에서 복귀 주소를 유지하고 재시도한다',
   async (reason) => {
     const { url, headers } = await begin('landing', confirmation);
     if (reason === 'cancelled') url.searchParams.set('error', 'access_denied');
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
     const response = await finishLogin(new NextRequest(url, { headers }));
     expect(fetchMock).toHaveBeenCalledTimes(reason === 'cancelled' ? 0 : 1);
-    expect(response.headers.get('location')).toBe(app + confirmation + '&loginError=1');
+    expect(response.headers.get('location')).toBe(
+      app + '/login?returnTo=%2Fmy%3Fdialog%3Dwithdraw&loginError=1',
+    );
     expect(response.headers.get('set-cookie')).not.toContain('moun-access');
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
   },
@@ -187,7 +197,9 @@ it('두 탭에서 동시에 로그인해도 각 요청의 복귀 경로와 쿠�
   expect(first.url.searchParams.get('state')).not.toBe(second.url.searchParams.get('state'));
   second.url.searchParams.set('error', 'access_denied');
   const cancelled = await finishLogin(new NextRequest(second.url, { headers }));
-  expect(cancelled.headers.get('location')).toBe(app + confirmation + '&loginError=1');
+  expect(cancelled.headers.get('location')).toBe(
+    app + '/login?returnTo=%2Fmy%3Fdialog%3Dwithdraw&loginError=1',
+  );
   expect(cancelled.headers.get('set-cookie')?.split('=')[0]).toBe(
     second.headers.cookie.split('=')[0],
   );

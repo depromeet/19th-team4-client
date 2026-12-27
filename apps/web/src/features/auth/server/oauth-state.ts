@@ -2,6 +2,7 @@ import type { LoginRequest } from '@moun/api/server';
 import type { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { returnPath } from '@/shared/auth/return-path';
 import { cookieOptions } from '@/shared/server/session';
 
 const lifetime = 600;
@@ -26,7 +27,6 @@ function algorithm(iv: Uint8Array<ArrayBuffer>, callback: OAuthCallback) {
   return { name: 'AES-GCM', iv, additionalData };
 }
 
-export const returnPath = z.literal('/my?dialog=withdraw');
 const loginState = z.object({
   entry: z.enum(['landing', 'notify']),
   reading: z.string().max(128),
