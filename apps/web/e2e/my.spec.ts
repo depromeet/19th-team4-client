@@ -145,7 +145,7 @@ test.describe('마이페이지', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('onboarding-status'))).toBeNull();
     await page.goto('/my');
     await expect(page).toHaveURL('/login?returnTo=%2Fmy');
-    await expect(page.getByText('로그인이 필요해요')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
   });
 
   test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {
