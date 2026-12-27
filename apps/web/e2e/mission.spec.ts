@@ -1,5 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { formatHeight, towerHeightMm } from '../src/shared/utils/tower-height';
+
+/** mockMission 의 돌 id 로 계산한 홈 높이 */
+const heightOf = (ids: number[]) => formatHeight(towerHeightMm(ids.map((id) => ({ id }))));
+
 const recordRequest = (page: Page) =>
   page.waitForRequest((req) => req.method() === 'POST' && req.url().endsWith('/complete'));
 
@@ -281,7 +286,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await resumeHome();
   await handle.press('Enter');
   await expect(page).toHaveURL(/\/home\?stacked=1$/);
-  await expect(page.getByText('6cm')).toBeVisible();
+  await expect(page.getByText(heightOf([1, 2]))).toBeVisible();
   await expect(page.getByText('내일의 개운법')).toBeVisible();
   await page.getByRole('button', { name: '2번째 돌 기록' }).click();
   const detail = page.getByRole('region', { name: '돌 기록' });
@@ -369,7 +374,7 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/home\?stacked=1$/);
     const placed = page.getByRole('img', { name: '2번째 돌' });
     await expect(placed).toHaveAttribute('src', src);
-    await expect(page.getByText('6cm')).toBeVisible();
+    await expect(page.getByText(heightOf([1, 2]))).toBeVisible();
     const positions = await samples;
     const landingY = targetY - stone.height / 2;
     expect(positions.length).toBeGreaterThan(2);
@@ -417,7 +422,7 @@ test('긴 돌탑은 완료 후 맨 위로 복귀하고 새 돌 한 칸만 내려
   await expect(placed).toBeVisible();
   expect((await visibleBox(placed)).y).toBeCloseTo(landed.y, 0);
   await pause.evaluate((style) => style.parentNode?.removeChild(style));
-  await expect(page.getByText('30cm')).toBeVisible();
+  await expect(page.getByText(heightOf([1, 3, 4, 5, 6, 7, 8, 9, 10, 2]))).toBeVisible();
   await expect.poll(async () => (await visibleBox(placed)).y).toBeCloseTo(start.y, 0);
 });
 

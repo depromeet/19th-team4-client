@@ -2,7 +2,7 @@ import type { StoneResponse } from '@moun/api/server';
 import { animate, m, useDragControls, useMotionValue, type Transition } from 'motion/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-import { TowerStone } from '@/features/stone/components/tower-stone';
+import { TowerStone } from '@/shared/components/ui/tower-stone';
 import { isWithinLandingRange, LANDING_RADIUS, STONE_STEP } from '@/features/stone/utils/landing';
 import { Toast } from '@/shared/components/ui/toast';
 
