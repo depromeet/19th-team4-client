@@ -1,7 +1,7 @@
 import * as m from 'motion/react-m';
 
 import { BackButton } from '@/shared/components/back-button';
-import { BrowserBoundary, ClientBoundary } from '@/shared/components/client-boundary';
+import { ClientBoundary } from '@/shared/components/client-boundary';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { riseIn } from '@/shared/utils/motion';
@@ -44,11 +44,11 @@ export function MyPageScreen() {
         <m.div {...riseIn(2)}>
           <AccountMenuContainer />
         </m.div>
-        <BrowserBoundary fallback={null}>
+        <ClientBoundary fallback={null}>
           <m.div {...riseIn(3)}>
             <AccountActionsContainer />
           </m.div>
-        </BrowserBoundary>
+        </ClientBoundary>
       </div>
     </main>
   );

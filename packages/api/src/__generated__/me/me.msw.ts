@@ -56,24 +56,6 @@ export const getGetMeMockHandler = (
   );
 };
 
-export const getDeleteMeMockHandler = (
-  overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void),
-  options?: RequestHandlerOptions,
-) => {
-  return http.delete(
-    '*/api/v1/me',
-    async (info: Parameters<HttpResponseResolver>[0]) => {
-      await delay((() => 400 + Math.round(Math.random() * 200))());
-      if (typeof overrideResponse === 'function') {
-        await overrideResponse(info);
-      }
-
-      return new HttpResponse(null, { status: 204 });
-    },
-    options,
-  );
-};
-
 export const getGetNotificationSettingsMockHandler = (
   overrideResponse?:
     | NotificationSettings
@@ -129,7 +111,6 @@ export const getUpdateNotificationSettingsMockHandler = (
 };
 export const getMeMock = () => [
   getGetMeMockHandler(),
-  getDeleteMeMockHandler(),
   getGetNotificationSettingsMockHandler(),
   getUpdateNotificationSettingsMockHandler(),
 ];

@@ -1,15 +1,18 @@
 'use client';
 
-import { useDeleteMe, useLogout } from '@moun/api';
+import { useLogout } from '@moun/api';
+import { useDeleteMe, useGetMyPage } from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 export function AccountActionsContainer() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useQueryState('dialog', parseAsStringLiteral(['logout', 'withdraw']));
 
@@ -20,8 +23,31 @@ export function AccountActionsContainer() {
     window.location.replace('/');
   };
   const logout = useLogout({ mutation: { onSuccess: leave } });
-  const withdraw = useDeleteMe({ mutation: { onSuccess: leave } });
-  const busy = logout.isPending || withdraw.isPending;
+  const profile = useGetMyPage({ query: { enabled: dialog === 'withdraw', staleTime: 0 } });
+  const withdraw = useDeleteMe({
+    mutation: {
+      onSuccess: leave,
+      onError: (error) => {
+        if (error.status === 401) {
+          queryClient.clear();
+          router.replace('/terms/withdrawal');
+        }
+      },
+    },
+  });
+
+  useEffect(() => {
+    if (dialog === 'withdraw' && profile.error?.status === 401) router.replace('/terms/withdrawal');
+  }, [dialog, profile.error, router]);
+  const checking = dialog === 'withdraw' && (profile.isPending || profile.isFetching);
+  const busy = logout.isPending || withdraw.isPending || checking;
+
+  if (dialog === 'withdraw' && profile.isError && profile.error.status !== 401)
+    return (
+      <button type="button" onClick={() => void profile.refetch()}>
+        로그인 상태 다시 확인하기
+      </button>
+    );
 
   const actions = [
     {
@@ -63,7 +89,7 @@ export function AccountActionsContainer() {
           </button>
           <ConfirmDialog
             {...copy}
-            open={dialog === kind}
+            open={dialog === kind && (kind !== 'withdraw' || (profile.isSuccess && !checking))}
             // WebKit에서 닫기 이벤트가 두 번 와도 뒤로 가기를 두 번 하지 않는다.
             onClose={() => void setDialog(null, { history: 'replace' })}
             destructive={kind === 'withdraw'}

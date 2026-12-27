@@ -1,6 +1,8 @@
 import { defineTransformer } from 'orval';
 
 const operations: Partial<Record<string, [operationId: string, tag: string]>> = {
+  'post /auth/login/existing': ['loginExisting', 'auth'],
+  'delete /me': ['deleteMe', 'me'],
   'post /auth/login': ['login', 'auth'],
   'post /auth/logout': ['logout', 'auth'],
   'post /auth/refresh': ['refresh', 'auth'],
@@ -25,7 +27,7 @@ const operations: Partial<Record<string, [operationId: string, tag: string]>> = 
 export default defineTransformer((spec) => {
   delete spec.paths?.['/error'];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
-    for (const method of ['get', 'post', 'put'] as const) {
+    for (const method of ['get', 'post', 'put', 'delete'] as const) {
       const operation = item?.[method];
       if (!operation) continue;
       const entry = operations[`${method} ${path}`];

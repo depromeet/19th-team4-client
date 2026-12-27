@@ -148,7 +148,7 @@ test.describe('마이페이지', () => {
     await page.getByRole('button', { name: '회원 탈퇴' }).click();
     const request = page.waitForRequest((req) => req.method() === 'DELETE');
     await page.getByRole('button', { name: '탈퇴하기' }).click();
-    expect((await request).url()).toMatch(/\/api\/v1\/me$/);
+    expect((await request).url()).toMatch(/\/api\/me$/);
     // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
     await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();

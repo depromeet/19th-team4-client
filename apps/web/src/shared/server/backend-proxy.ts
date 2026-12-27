@@ -1,8 +1,8 @@
 import { proxyRoutes } from '@moun/api/proxy-routes';
-import type { NextRequest } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 import { BFF_ERRORS, apiError, backendFetch, isSameOrigin } from './backend';
-import { ACCESS } from './session';
+import { ACCESS, setSession } from './session';
 
 /**
  * Orval이 생성한 proxyRoutes로 /api/[...path] 요청의 HTTP 메서드와 경로를 검사한다.
@@ -16,7 +16,7 @@ export async function proxyBackend(
   const { path } = await context.params;
   const method = request.method;
 
-  if (method !== 'GET' && method !== 'POST' && method !== 'PUT')
+  if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'DELETE')
     return apiError(BFF_ERRORS.METHOD_NOT_ALLOWED);
 
   const resource = path.join('/');
@@ -46,6 +46,17 @@ export async function proxyBackend(
       body: body?.byteLength ? body : undefined,
       signal: request.signal,
     });
+
+    if (method === 'DELETE' && resource === 'me' && upstream.ok) {
+      // 계약과 다른 2xx 응답을 삭제 완료로 표시하지 않는다.
+      if (upstream.status !== 204) return apiError(BFF_ERRORS.BACKEND_UNAVAILABLE);
+      const response = new NextResponse(null, {
+        status: 204,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+      setSession(response, null);
+      return response;
+    }
 
     return new Response(upstream.body, {
       status: upstream.status,

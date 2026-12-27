@@ -2,8 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 import type { OpenApiDocument, OpenApiOperationObject } from 'orval';
 
-export const proxyMethods = ['get', 'post', 'put'] as const;
-const operationMethods = [...proxyMethods, 'patch', 'delete', 'head', 'options', 'trace'] as const;
+export const proxyMethods = ['get', 'post', 'put', 'delete'] as const;
+const operationMethods = [...proxyMethods, 'patch', 'head', 'options', 'trace'] as const;
 
 function accessFor(spec: OpenApiDocument, operation: OpenApiOperationObject) {
   if (operation.tags?.includes('auth')) return 'auth';
