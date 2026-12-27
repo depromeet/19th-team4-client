@@ -3,9 +3,10 @@
 import { useGetHome } from '@moun/api/server';
 import { domMax, LazyMotion, useReducedMotion } from 'motion/react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import { MilestoneScene } from '@/features/milestone/components/milestone-scene';
+import type { ShareChannel } from '@/features/milestone/components/share-channels';
 import { ShareSheet } from '@/features/milestone/components/share-sheet';
 import { useShareImage } from '@/features/milestone/hooks/use-share-image';
 import { useShareTransition } from '@/features/milestone/hooks/use-share-transition';
@@ -59,6 +60,19 @@ export function MilestoneContainer() {
   };
   const image = useShareImage(content);
   const kind = SHARE_KINDS[share.index]!;
+  const [pending, setPending] = useState<ShareChannel | null>(null);
+  const prepare = useEffectEvent(() => image.prepare(kind));
+  const opened = share.state === 'open';
+  useEffect(() => {
+    if (opened) prepare();
+  }, [opened, kind]);
+
+  // 웹에서는 채널 앱을 바로 열 수 없어, 저장 말고는 모두 기기 공유 시트로 보낸다.
+  const onChannel = async (channel: ShareChannel) => {
+    setPending(channel);
+    await (channel === 'save' ? image.save(kind) : image.share(kind));
+    setPending(null);
+  };
 
   if (!home || !milestone) return null;
   return (
@@ -83,9 +97,8 @@ export function MilestoneContainer() {
             carouselRef={share.carouselRef}
             cardHidden={share.state !== 'open'}
             onClose={share.close}
-            onChannel={(channel) => channel === 'save' && image.save(kind)}
-            channels={['save']}
-            busy={image.busy ? 'save' : null}
+            onChannel={onChannel}
+            busy={pending}
             toast={
               image.toast && <Toast variant={image.toast.variant}>{image.toast.message}</Toast>
             }
