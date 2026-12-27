@@ -42,10 +42,10 @@ export function MilestoneContainer() {
   return (
     <MilestoneScene
       dayCount={home.wish.dayCount}
-      height={milestone.label}
-      copy={milestone.copy}
+      milestone={milestone}
       wish={home.wish.content}
-      stones={home.stackedStones.toReversed()}
+      stones={home.stackedStones}
+      play={!reducedMotion}
       onClose={() => setShownCm(null)}
     />
   );
