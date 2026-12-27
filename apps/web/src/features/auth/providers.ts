@@ -3,8 +3,12 @@ import type { Route } from 'next';
 
 import type { SocialProvider } from '@/shared/components/ui/social-login-button';
 
-type ProviderId = SocialProvider & Lowercase<LoginRequest['provider']>;
+export type LoginProvider = {
+  id: SocialProvider & Lowercase<LoginRequest['provider']>;
+  label: string;
+  path: Route;
+};
 
-export const loginProviders = [
-  { id: 'kakao', label: '카카오 로그인', path: '/auth/kakao/login' },
-] as const satisfies readonly { id: ProviderId; label: string; path: Route }[];
+export function getLoginProviders(): LoginProvider[] {
+  return [{ id: 'kakao', label: '카카오 로그인', path: '/auth/kakao/login' }];
+}

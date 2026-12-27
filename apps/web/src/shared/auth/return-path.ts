@@ -1,21 +1,25 @@
-import { z } from 'zod';
+export function parseReturnPath(value: unknown) {
+  const paths = [
+    '/my',
+    '/my/profile',
+    '/my/account',
+    '/my/notices',
+    '/my/inquiry',
+    '/my/policy',
+    '/my?dialog=logout',
+    '/my?dialog=withdraw',
+  ] as const;
+  return paths.find((path) => path === value);
+}
 
-import { ACCOUNT_DIALOGS, MY_SECTIONS } from '@/shared/routes/my';
-
-export const returnPath = z.enum([
-  '/my',
-  ...MY_SECTIONS.map(({ section }) => `/my/${section}` as const),
-  ...ACCOUNT_DIALOGS.map((dialog) => `/my?dialog=${dialog}` as const),
-]);
-
-export type ReturnPath = z.infer<typeof returnPath>;
+export type ReturnPath = NonNullable<ReturnType<typeof parseReturnPath>>;
 
 export function protectedPath({ pathname, searchParams }: Pick<URL, 'pathname' | 'searchParams'>) {
   const dialog = searchParams.get('dialog');
   if (pathname === '/my' && dialog) {
-    return returnPath.safeParse(`/my?dialog=${dialog}`).data ?? '/my';
+    return parseReturnPath(`/my?dialog=${dialog}`) ?? '/my';
   }
-  return returnPath.safeParse(pathname).data;
+  return parseReturnPath(pathname);
 }
 
 export function loginPath(returnTo: ReturnPath) {

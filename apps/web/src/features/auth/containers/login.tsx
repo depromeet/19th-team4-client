@@ -1,17 +1,16 @@
-import { returnPath } from '@/shared/auth/return-path';
+import { parseReturnPath } from '@/shared/auth/return-path';
 import { BackButton } from '@/shared/components/back-button';
 import { BottomActions } from '@/shared/components/layout/bottom-actions';
 import { ShellBloom } from '@/shared/components/layout/mobile-shell';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { IconLink } from '@/shared/components/ui/icon-button';
 import { Stone } from '@/shared/components/ui/stone';
-import { WITHDRAWAL_PATH } from '@/shared/routes/my';
 
 import { SocialLoginButtons } from './social-login-buttons';
 
 export async function Login({ searchParams }: Pick<PageProps<'/login'>, 'searchParams'>) {
-  const returnTo = returnPath.safeParse((await searchParams).returnTo).data ?? '/my';
-  const withdrawing = returnTo === WITHDRAWAL_PATH;
+  const returnTo = parseReturnPath((await searchParams).returnTo) ?? '/my';
+  const withdrawing = returnTo === '/my?dialog=withdraw';
   return (
     <main className="flex flex-1 flex-col">
       <ShellBloom variant="calm-dark" />

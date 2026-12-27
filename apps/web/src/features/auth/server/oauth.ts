@@ -2,7 +2,7 @@ import type { LoginRequest } from '@moun/api/server';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { loginPath, returnPath } from '@/shared/auth/return-path';
+import { loginPath, parseReturnPath } from '@/shared/auth/return-path';
 import { BFF_ERRORS, apiError, backendFetch } from '@/shared/server/backend';
 import { setSession, tokenResponse } from '@/shared/server/session';
 
@@ -12,10 +12,6 @@ import {
   type OAuthCallback,
   type LoginState,
 } from './oauth-state';
-
-const onboarding = z.object({
-  data: z.object({ hasSajuProfile: z.boolean(), hasActiveWish: z.boolean() }),
-});
 
 function redirect(url: URL) {
   return NextResponse.redirect(url, {
@@ -38,7 +34,7 @@ export function createOAuthHandlers(configure: () => OAuthConfig | null) {
       const config = configure();
       if (!config) return apiError(BFF_ERRORS.OAUTH_NOT_CONFIGURED);
       const params = request.nextUrl.searchParams;
-      const returnTo = returnPath.safeParse(params.get('returnTo')).data;
+      const returnTo = parseReturnPath(params.get('returnTo'));
       const entry = !returnTo && params.get('entry') === 'notify' ? 'notify' : 'landing';
       const reading = entry === 'notify' ? (params.get('reading') ?? '') : '';
       if (reading.length > 128) return apiError(BFF_ERRORS.INVALID_READING);
@@ -64,6 +60,10 @@ async function onboardingPath(accessToken: string, entry: LoginState['entry']) {
     headers: { Authorization: 'Bearer ' + accessToken },
   });
   if (!response.ok) return null;
+  const onboarding = z.object({
+    data: z.object({ hasSajuProfile: z.boolean(), hasActiveWish: z.boolean() }),
+  });
+
   const { data } = onboarding.parse(await response.json());
   if (data.hasActiveWish) return '/home';
   return entry === 'landing' ? '/terms' : '/towers/new/complete';

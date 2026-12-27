@@ -10,11 +10,9 @@ import { SocialLoginButton } from '@/shared/components/ui/social-login-button';
 import { Toast } from '@/shared/components/ui/toast';
 import { useToast } from '@/shared/hooks/use-toast';
 
-import { loginProviders } from '../providers';
+import { getLoginProviders, type LoginProvider } from '../providers';
 
 type LoginProps = { entry: 'landing' | 'notify' } | { returnTo: ReturnPath };
-type Provider = (typeof loginProviders)[number];
-const LOGIN_ERROR = '로그인을 완료하지 못했어요. 다시 시도해 주세요.';
 
 function loginParams(props: LoginProps) {
   const params = new URLSearchParams(props);
@@ -28,11 +26,12 @@ function loginParams(props: LoginProps) {
 }
 
 export function SocialLoginButtons(props: LoginProps) {
+  const errorMessage = '로그인을 완료하지 못했어요. 다시 시도해 주세요.';
   const entry = 'entry' in props ? props.entry : 'login';
-  const [pending, setPending] = useState<Provider | null>(null);
+  const [pending, setPending] = useState<LoginProvider['id'] | null>(null);
   const [failed, setFailed] = useState(false);
   const { toast, showToast } = useToast();
-  const showLoginError = useEffectEvent(() => showToast(LOGIN_ERROR, 'error'));
+  const showLoginError = useEffectEvent(() => showToast(errorMessage, 'error'));
 
   useEffect(() => {
     if (entry !== 'notify') return;
@@ -50,21 +49,21 @@ export function SocialLoginButtons(props: LoginProps) {
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  function start(provider: Provider) {
-    setPending(provider);
+  function start(provider: LoginProvider) {
+    setPending(provider.id);
     try {
       window.location.assign(provider.path + '?' + loginParams(props));
     } catch {
       setPending(null);
-      if (entry === 'notify') showToast(LOGIN_ERROR, 'error');
+      if (entry === 'notify') showToast(errorMessage, 'error');
       else setFailed(true);
     }
   }
 
-  const buttons = loginProviders.map((provider) => {
+  const buttons = getLoginProviders().map((provider) => {
     const { id, label } = provider;
     const actions = {
-      loading: pending === provider,
+      loading: pending === id,
       disabled: pending !== null,
       onClick: () => start(provider),
     };
@@ -102,17 +101,17 @@ export function SocialLoginButtons(props: LoginProps) {
     <>
       {buttons}
       <Suspense fallback={null}>
-        <LoginError failed={failed} />
+        <LoginError failed={failed} message={errorMessage} />
       </Suspense>
     </>
   );
 }
 
-function LoginError({ failed }: { failed: boolean }) {
+function LoginError({ failed, message }: { failed: boolean; message: string }) {
   const params = useSearchParams();
   return failed || params?.has('loginError') ? (
     <p role="alert" className="text-center text-body-sm text-status-negative">
-      {LOGIN_ERROR}
+      {message}
     </p>
   ) : null;
 }

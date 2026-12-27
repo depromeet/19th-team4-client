@@ -2,13 +2,13 @@ import type { OpenApiDocument } from 'orval';
 import { expect, it } from 'vitest';
 
 import serverSpec from './openapi.server.json';
-import { buildProxyPattern, proxyMethods, publicOperations } from './orval-proxy-routes';
+import { buildProxyPattern, getProxyMethods, publicOperations } from './orval-proxy-routes';
 import transformServer from './orval-server-transformer';
 import { proxyRoutes } from './src/proxy/__generated__/routes';
 
 it('체크인한 프록시 경로가 현재 서버 명세와 일치한다', async () => {
   const spec = await transformServer(structuredClone(serverSpec) as OpenApiDocument);
-  for (const method of proxyMethods) {
+  for (const method of getProxyMethods()) {
     expect(proxyRoutes).toHaveProperty(method.toUpperCase(), buildProxyPattern(spec, method));
   }
 });

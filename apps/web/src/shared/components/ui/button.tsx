@@ -4,10 +4,6 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
-const BASE =
-  'flex cursor-pointer items-center justify-center text-title-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus';
-const MAIN = 'h-14 rounded-16 bg-button-normal text-label-inverse active:bg-button-pressed';
-
 export function ButtonLink<T extends string>({
   href,
   children,
@@ -16,7 +12,10 @@ export function ButtonLink<T extends string>({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={cn(BASE, MAIN)}>
+    <Link
+      href={href}
+      className="flex h-14 cursor-pointer items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-button-pressed"
+    >
       {children}
     </Link>
   );
@@ -44,11 +43,10 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        BASE,
-        'disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-        'w-full overflow-hidden whitespace-nowrap motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-[0.98]',
+        'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
+        'flex w-full items-center justify-center overflow-hidden text-title-sm whitespace-nowrap motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-[0.98]',
         variant === 'main'
-          ? [MAIN, 'px-7 disabled:bg-button-disabled disabled:text-label-disabled']
+          ? 'h-14 rounded-16 bg-button-normal px-7 text-label-inverse active:bg-button-pressed disabled:bg-button-disabled disabled:text-label-disabled'
           : 'h-10 text-label-alternative disabled:text-label-disabled',
         // Loading 은 Enabled 색을 유지한다.
         loading && 'disabled:bg-button-normal',

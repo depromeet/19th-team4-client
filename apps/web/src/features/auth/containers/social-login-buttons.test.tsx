@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { SocialLoginButtons } from './social-login-buttons';
 
 vi.mock('../providers', () => ({
-  loginProviders: [
+  getLoginProviders: () => [
     { id: 'kakao', label: '카카오 로그인', path: '/auth/kakao/login' },
     { id: 'naver', label: '네이버 로그인', path: '/auth/naver/login' },
   ],

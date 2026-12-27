@@ -2,10 +2,9 @@ import type { LoginRequest } from '@moun/api/server';
 import type { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { returnPath } from '@/shared/auth/return-path';
+import { parseReturnPath, type ReturnPath } from '@/shared/auth/return-path';
 import { cookieOptions } from '@/shared/server/session';
 
-const LIFETIME_SECONDS = 600;
 export type OAuthCallback = {
   provider: LoginRequest['provider'];
   redirectUri: string;
@@ -15,6 +14,7 @@ export type OAuthCallback = {
 function options(callback: OAuthCallback) {
   return {
     ...cookieOptions(),
+    maxAge: 600,
     path: new URL(callback.redirectUri).pathname,
     // 외부 POST 콜백에는 SameSite=Lax 쿠키가 전달되지 않는다.
     ...(callback.method === 'POST' && { sameSite: 'none' as const, secure: true }),
@@ -27,14 +27,18 @@ function algorithm(iv: Uint8Array<ArrayBuffer>, callback: OAuthCallback) {
   return { name: 'AES-GCM', iv, additionalData };
 }
 
-const loginState = z.object({
-  entry: z.enum(['landing', 'notify']),
-  reading: z.string().max(128),
-  returnTo: returnPath.optional(),
-  createdAt: z.number(),
-});
+function parseLoginState(value: unknown) {
+  return z
+    .object({
+      entry: z.enum(['landing', 'notify']),
+      reading: z.string().max(128),
+      returnTo: z.custom<ReturnPath>((path) => parseReturnPath(path) !== undefined).optional(),
+      createdAt: z.number(),
+    })
+    .parse(value);
+}
 
-export type LoginState = z.infer<typeof loginState>;
+export type LoginState = ReturnType<typeof parseLoginState>;
 
 function importKey(bytes: Uint8Array<ArrayBuffer>) {
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -57,10 +61,11 @@ export async function createLoginState(
   return {
     state: id + '.' + Buffer.from(encrypted).toString('base64url'),
     bind(response: NextResponse) {
-      response.cookies.set('moun-oauth-' + id, Buffer.from(secret).toString('base64url'), {
-        ...options(callback),
-        maxAge: LIFETIME_SECONDS,
-      });
+      response.cookies.set(
+        'moun-oauth-' + id,
+        Buffer.from(secret).toString('base64url'),
+        options(callback),
+      );
     },
   };
 }
@@ -86,14 +91,15 @@ export async function readLoginState(
       await importKey(Buffer.from(secret, 'base64url')),
       encrypted,
     );
-    const saved = loginState.parse(JSON.parse(new TextDecoder().decode(plaintext)));
+    const saved = parseLoginState(JSON.parse(new TextDecoder().decode(plaintext)));
     const age = Date.now() - saved.createdAt;
-    if (age < 0 || age > LIFETIME_SECONDS * 1000) return null;
+    const cookie = options(callback);
+    if (age < 0 || age > cookie.maxAge * 1000) return null;
     return {
       ...saved,
       state,
       clear(response: NextResponse) {
-        response.cookies.set(name, '', { ...options(callback), maxAge: 0 });
+        response.cookies.set(name, '', { ...cookie, maxAge: 0 });
       },
     };
   } catch {

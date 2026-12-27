@@ -1,34 +1,34 @@
 import { defineTransformer } from 'orval';
 
-import { proxyMethods } from './orval-proxy-routes';
-
-const operations: Partial<Record<string, [operationId: string, tag: string]>> = {
-  'post /auth/login': ['login', 'auth'],
-  'post /auth/logout': ['logout', 'auth'],
-  'post /auth/refresh': ['refresh', 'auth'],
-  'get /daily-missions/today': ['getTodayMission', 'missions'],
-  'post /daily-missions/{id}/redraw': ['redrawMission', 'missions'],
-  'post /daily-missions/{id}/complete': ['completeMission', 'missions'],
-  'get /fortunes/today': ['getTodayFortune', 'fortunes'],
-  'get /home': ['getHome', 'home'],
-  'get /me': ['getMyPage', 'me'],
-  'delete /me': ['deleteMe', 'me'],
-  'get /me/onboarding': ['getOnboardingStatus', 'me'],
-  'get /me/saju/analysis': ['getMySajuAnalysis', 'me'],
-  'post /me/saju': ['claimSajuAnalysis', 'me'],
-  'put /me/saju': ['editMySajuAnalysis', 'me'],
-  'post /saju/analyses': ['requestSajuAnalysis', 'saju'],
-  'get /saju/analyses/{requestKey}': ['getSajuAnalysis', 'saju'],
-  'get /saju/analyses/{requestKey}/wish-suggestions': ['getSajuWishSuggestions', 'saju'],
-  'get /stones/{id}': ['getStone', 'stones'],
-  'post /stones/{id}/stack': ['stackStone', 'stones'],
-  'post /wishes': ['createWish', 'wishes'],
-};
+import { getProxyMethods } from './orval-proxy-routes';
 
 export default defineTransformer((spec) => {
+  const operations: Partial<Record<string, [operationId: string, tag: string]>> = {
+    'post /auth/login': ['login', 'auth'],
+    'post /auth/logout': ['logout', 'auth'],
+    'post /auth/refresh': ['refresh', 'auth'],
+    'get /daily-missions/today': ['getTodayMission', 'missions'],
+    'post /daily-missions/{id}/redraw': ['redrawMission', 'missions'],
+    'post /daily-missions/{id}/complete': ['completeMission', 'missions'],
+    'get /fortunes/today': ['getTodayFortune', 'fortunes'],
+    'get /home': ['getHome', 'home'],
+    'get /me': ['getMyPage', 'me'],
+    'delete /me': ['deleteMe', 'me'],
+    'get /me/onboarding': ['getOnboardingStatus', 'me'],
+    'get /me/saju/analysis': ['getMySajuAnalysis', 'me'],
+    'post /me/saju': ['claimSajuAnalysis', 'me'],
+    'put /me/saju': ['editMySajuAnalysis', 'me'],
+    'post /saju/analyses': ['requestSajuAnalysis', 'saju'],
+    'get /saju/analyses/{requestKey}': ['getSajuAnalysis', 'saju'],
+    'get /saju/analyses/{requestKey}/wish-suggestions': ['getSajuWishSuggestions', 'saju'],
+    'get /stones/{id}': ['getStone', 'stones'],
+    'post /stones/{id}/stack': ['stackStone', 'stones'],
+    'post /wishes': ['createWish', 'wishes'],
+  };
+
   delete spec.paths?.['/error'];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
-    for (const method of proxyMethods) {
+    for (const method of getProxyMethods()) {
       const operation = item?.[method];
       if (!operation) continue;
       const entry = operations[`${method} ${path}`];

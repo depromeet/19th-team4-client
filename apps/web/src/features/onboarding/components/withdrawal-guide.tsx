@@ -1,12 +1,12 @@
 import { TermsList, TermsSection } from './terms-blocks';
 
-const email = 'depromeet-19th-team-4@googlegroups.com';
-const subject = encodeURIComponent('[모운] 계정 삭제 요청');
-const body = encodeURIComponent(
-  '모운 계정과 기록의 삭제를 요청합니다.\r\n본인 확인 절차를 안내해 주세요.',
-);
-
 export function WithdrawalGuide() {
+  const email = 'depromeet-19th-team-4@googlegroups.com';
+  const subject = encodeURIComponent('[모운] 계정 삭제 요청');
+  const body = encodeURIComponent(
+    '모운 계정과 기록의 삭제를 요청합니다.\r\n본인 확인 절차를 안내해 주세요.',
+  );
+
   return (
     <>
       <p>사사십육이 운영하는 모운에서 계정과 기록을 삭제하는 방법을 안내합니다.</p>
