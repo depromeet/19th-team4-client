@@ -30,11 +30,15 @@ import {
   CARD_TOWER_TOP,
   CARD_TOWER_X,
   CARD_WISH_BOTTOM,
+  type ShareEdits,
+  shareTone,
+  STONE_BACKDROP,
 } from '@/features/milestone/utils/share-layout';
 import { StoneColor } from '@/features/milestone/components/stone-color';
 import { isLightTheme } from '@/features/milestone/utils/theme';
 import { SCENE_STONE, STONE_STEP_RATIO, stoneSway } from '@/features/milestone/utils/tower-layout';
 import { balanceLines } from '@/features/milestone/utils/wish-lines';
+import { StoneBackdrop } from '@/features/milestone/components/share-images';
 import { Button } from '@/shared/components/ui/button';
 import { IconButton } from '@/shared/components/ui/icon-button';
 import { TowerStone } from '@/shared/components/ui/tower-stone';
@@ -61,13 +65,15 @@ type MilestoneSceneProps = {
   children?: ReactNode;
 };
 
-type SceneShare = {
+export type SceneShare = {
   /** 0 이면 전체 화면, 1 이면 시트의 카드 자리 (스프링이라 1 을 조금 넘기도 한다) */
   progress: MotionValue<number>;
   /** 다 올라온 시트에서 카드 자리 (화면 좌표) */
   target: () => DOMRect | null;
   /** 시트의 진짜 카드로 바꿔 보여주는 중 (이 화면은 숨긴다) */
   settled: boolean;
+  /** 편집한 카드 모습. 줄어들며 이 배경과 글자색으로 바뀌어 시트의 카드와 이어진다. */
+  edits?: ShareEdits;
 };
 
 type Parts = {
@@ -76,6 +82,7 @@ type Parts = {
   haze: HTMLDivElement | null;
   dim: HTMLDivElement | null;
   base: HTMLDivElement | null;
+  backdrop: HTMLDivElement | null;
   tint: HTMLDivElement | null;
   cover: HTMLDivElement | null;
   fade: HTMLDivElement | null;
@@ -128,6 +135,7 @@ export function MilestoneScene({
     milestone,
     blurId,
   };
+  const edits = share?.edits;
   const time = useRef(play ? 0 : line.end);
   // 줄어들기 시작할 때 글자들의 원래 자리를 재 둔다.
   const natural = useRef<Natural | null>(null);
@@ -140,7 +148,7 @@ export function MilestoneScene({
       parts.current,
       model,
       t,
-      target && natural.current ? { m, target, natural: natural.current } : null,
+      target && natural.current ? { m, target, natural: natural.current, edits } : null,
     );
   });
 
@@ -238,7 +246,18 @@ export function MilestoneScene({
           ref={set('base')}
           aria-hidden
           className="absolute inset-0 -z-3 bg-background-image-base opacity-0"
-        />
+          style={{ background: edits && shareTone(edits.background)?.base }}
+        >
+          {edits?.background === 'stone' && (
+            <div
+              ref={set('backdrop')}
+              className="absolute top-0 left-0 origin-top-left"
+              style={{ width: CARD.width, height: CARD.height }}
+            >
+              <StoneBackdrop stones={stones} blur={STONE_BACKDROP.blur.card} />
+            </div>
+          )}
+        </div>
         <StoneColor
           ref={set('tint')}
           stones={stones.toReversed()}
@@ -328,7 +347,7 @@ type SceneModel = {
 type Rect = { x: number; y: number; width: number; height: number };
 /** 줄어들기 전 글자 자리 (화면 기준) */
 type Natural = { screen: DOMRect; day: Rect; height: Rect; wish: Rect };
-type ShareFrame = { m: number; target: DOMRect; natural: Natural };
+type ShareFrame = { m: number; target: DOMRect; natural: Natural; edits?: ShareEdits };
 
 function measure(p: Parts): Natural | null {
   if (!p.screen || !p.day || !p.height || !p.wish) return null;
@@ -380,7 +399,9 @@ function paint(
   setOpacity(p.haze, frame.blur);
   setOpacity(p.dim, frame.dim);
   setOpacity(p.tint, frame.tint * (1 - clamp(shrink * 1.3)));
-  setOpacity(p.cover, frame.cover);
+  // 고른 바탕은 덮개(테마 색)도 같이 걷어야 카드 색이 그대로 보인다.
+  const tone = share?.edits && shareTone(share.edits.background);
+  setOpacity(p.cover, frame.cover * (tone ? 1 - shrink : 1));
   setOpacity(p.base, clamp(shrink * 2));
   p.fade?.style.setProperty('--fade', String(frame.rise * (1 - clamp(shrink * 1.6))));
   if (share && card) {
@@ -393,6 +414,10 @@ function paint(
     ].map((value) => `${value * m}px`);
     p.screen.style.clipPath = `inset(${inset.join(' ')} round ${mix(0, CARD.radius * card.scale, shrink)}px)`;
   } else p.screen.style.clipPath = '';
+  if (p.backdrop)
+    p.backdrop.style.transform = card
+      ? `translate(${card.x}px, ${card.y}px) scale(${card.scale})`
+      : '';
 
   // 돌탑: 새 돌 윗면이 STACK_TOP 에 오게 탑을 내리고, 다 쌓으면 REST_TOP 까지 올린다.
   const view = camera(line, steps, t);
@@ -460,6 +485,11 @@ function paint(
       y: card.y + y * card.scale,
       scale: size * card.scale,
     });
+    tintText(p.day, tone?.ink, '--color-label-strong', shrink);
+    tintText(p.height, tone?.ink, '--color-label-strong', shrink);
+    tintText(p.wish, tone?.ink, '--color-label-normal', shrink);
+    if (p.wish && share.edits?.showWish === false)
+      p.wish.style.opacity = String(frame.wish * (1 - shrink));
     moveTo(p.day, natural.day, at(CARD.padding, CARD.padding, 14 / 17), m);
     moveTo(p.height, natural.height, at(CARD.padding, 46, 26 / 60), m);
     const wishScale = (14 / 17) * card.scale;
@@ -473,7 +503,18 @@ function paint(
       },
       m,
     );
-  } else if (p.day) p.day.style.transform = '';
+  } else {
+    if (p.day) p.day.style.transform = '';
+    for (const element of [p.day, p.height, p.wish]) if (element) element.style.color = '';
+  }
+}
+
+/** 화면 글자색에서 카드 글자색으로 바꾼다. */
+function tintText(element: HTMLElement | null, ink: string | undefined, base: string, p: number) {
+  if (!element) return;
+  element.style.color = ink
+    ? `color-mix(in srgb, ${ink} ${Math.round(p * 100)}%, var(${base}))`
+    : '';
 }
 
 function setOpacity(element: HTMLElement | null, value: number) {

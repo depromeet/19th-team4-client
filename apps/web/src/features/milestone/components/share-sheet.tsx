@@ -25,6 +25,7 @@ import {
   type ShareContent,
   type ShareKind,
 } from '@/features/milestone/utils/share-layout';
+import { Icon } from '@/shared/components/ui/icon';
 import { cn } from '@/shared/utils/cn';
 
 const PREVIEW_SCALE = PREVIEW.width / CARD.width;
@@ -56,10 +57,13 @@ type ShareSheetProps = ShareContent & {
   /** 화면이 카드로 다 줄어들기 전에는 진짜 카드를 숨긴다. */
   cardHidden?: boolean;
   onClose: () => void;
+  onEdit: () => void;
   onChannel?: (channel: ShareChannel) => void;
   /** 이미지를 만드는 중인 채널 */
   busy?: ShareChannel | null;
   toast?: ReactNode;
+  /** 편집 화면이 위에 떠 있어 Escape 와 누르기를 받지 않는다. */
+  paused?: boolean;
 };
 
 export function ShareSheet({
@@ -74,9 +78,11 @@ export function ShareSheet({
   carouselRef,
   cardHidden,
   onClose,
+  onEdit,
   onChannel,
   busy,
   toast,
+  paused = false,
 }: ShareSheetProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -86,16 +92,14 @@ export function ShareSheet({
   const dragControls = useDragControls();
 
   useEffect(() => {
+    if (paused) return;
     sheetRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, paused]);
 
   return (
     <>
@@ -112,6 +116,7 @@ export function ShareSheet({
         aria-modal
         aria-labelledby={titleId}
         tabIndex={-1}
+        inert={paused}
         style={{ y }}
         className="absolute inset-x-0 bottom-0 outline-none"
       >
@@ -195,8 +200,14 @@ export function ShareSheet({
                 </button>
               ))}
             </div>
-            {/* 편집 버튼 자리 */}
-            <div className="h-8" />
+            <button
+              type="button"
+              onClick={onEdit}
+              className="flex h-8 items-center gap-1.5 rounded-full bg-background-card-strong px-3.5 text-body-sm text-label-strong"
+            >
+              <Icon name="edit" size={18} />
+              편집
+            </button>
           </div>
 
           <ShareChannels onChannel={onChannel} busy={busy} />

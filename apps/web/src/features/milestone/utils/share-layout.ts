@@ -119,3 +119,29 @@ export function cardRect(carousel: DOMRect) {
     PREVIEW.height,
   );
 }
+
+export type ShareEdits = { background: ShareBackground; showWish: boolean };
+export const DEFAULT_EDITS: ShareEdits = { background: 'default', showWish: true };
+
+/** 편집에서 고르는 배경: 테마 기본색, 테마 반대색, 내 돌 색 */
+export const editBackgrounds = (light: boolean): ShareBackground[] => [
+  'default',
+  light ? 'black' : 'white',
+  'stone',
+];
+
+/** 내 돌 색 배경: 흰 바탕에 돌을 깔고 흐린 뒤(Figma 값) 흰색 90% 를 덮는다. */
+export const STONE_BACKDROP = { overlay: 0.9, blur: { card: 60, long: 130 } } as const;
+
+/** StoneColor 배치를 canvas 용 px 로 옮긴다. 맨 위 돌부터 줄마다 하나, 높이는 줄의 2배다. */
+export function stoneBackdrop<T>(stones: readonly T[], width: number, height: number) {
+  const top = stones.slice(-5).toReversed();
+  const row = height / top.length;
+  return top.map((stone, i) => ({
+    stone,
+    x: (i % 2 ? -0.21 : -0.49) * width,
+    y: row * (i - 0.5),
+    width: width * 1.7,
+    height: row * 2,
+  }));
+}
