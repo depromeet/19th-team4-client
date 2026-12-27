@@ -587,36 +587,6 @@
         "security": []
       }
     },
-    "/auth/login/existing": {
-      "post": {
-        "tags": ["인증"],
-        "summary": "신규 가입 없이 기존 회원만 소셜 로그인",
-        "operationId": "loginExisting",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "로그인 성공",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ApiResultTokenResponse" }
-              }
-            }
-          },
-          "404": {
-            "description": "MEMBER_NOT_FOUND: 가입하지 않은 소셜 계정",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
-            }
-          }
-        },
-        "security": []
-      }
-    },
     "/auth/login": {
       "post": {
         "tags": ["인증"],

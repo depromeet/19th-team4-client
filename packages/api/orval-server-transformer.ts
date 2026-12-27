@@ -1,7 +1,6 @@
 import { defineTransformer } from 'orval';
 
 const operations: Partial<Record<string, [operationId: string, tag: string]>> = {
-  'post /auth/login/existing': ['loginExisting', 'auth'],
   'delete /me': ['deleteMe', 'me'],
   'post /auth/login': ['login', 'auth'],
   'post /auth/logout': ['logout', 'auth'],
