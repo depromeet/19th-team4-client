@@ -7,9 +7,12 @@ import { useEffect, useState } from 'react';
 
 import { MilestoneScene } from '@/features/milestone/components/milestone-scene';
 import { ShareSheet } from '@/features/milestone/components/share-sheet';
+import { useShareImage } from '@/features/milestone/hooks/use-share-image';
 import { useShareTransition } from '@/features/milestone/hooks/use-share-transition';
 import { isMilestoneSeen, markMilestoneSeen } from '@/features/milestone/utils/milestone-storage';
 import { crossedMilestone, findMilestone } from '@/features/milestone/utils/milestones';
+import { SHARE_KINDS } from '@/features/milestone/utils/share-layout';
+import { Toast } from '@/shared/components/ui/toast';
 import { stoneHeightMm, towerHeightMm } from '@/shared/utils/tower-height';
 
 /** 홈 돌탑에 돌이 안착하는 움직임(약 0.8초) 뒤에 띄운다. */
@@ -46,6 +49,17 @@ export function MilestoneContainer() {
     : undefined;
 
   const milestone = shownCm === null ? undefined : findMilestone(shownCm);
+  // 이 화면에서 연 공유 카드는 실제 합이 아니라 단계 기준값을 보여준다.
+  const content = {
+    dayCount: home?.wish.dayCount ?? 0,
+    height: milestone?.label ?? '',
+    wish: home?.wish.content ?? null,
+    stones: home?.stackedStones ?? [],
+    background: 'default' as const,
+  };
+  const image = useShareImage(content);
+  const kind = SHARE_KINDS[share.index]!;
+
   if (!home || !milestone) return null;
   return (
     <MilestoneScene
@@ -62,17 +76,19 @@ export function MilestoneContainer() {
         // 시트를 끌어내리는 drag 기능을 같이 불러온다.
         <LazyMotion features={domMax}>
           <ShareSheet
-            dayCount={home.wish.dayCount}
-            // 이 화면에서 연 공유 카드는 실제 합이 아니라 단계 기준값을 보여준다.
-            height={milestone.label}
-            wish={home.wish.content}
-            stones={home.stackedStones}
+            {...content}
             progress={share.progress}
             index={share.index}
             onIndexChange={share.setIndex}
             carouselRef={share.carouselRef}
             cardHidden={share.state !== 'open'}
             onClose={share.close}
+            onChannel={(channel) => channel === 'save' && image.save(kind)}
+            channels={['save']}
+            busy={image.busy ? 'save' : null}
+            toast={
+              image.toast && <Toast variant={image.toast.variant}>{image.toast.message}</Toast>
+            }
           />
         </LazyMotion>
       )}

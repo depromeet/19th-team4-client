@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type * as MotionReact from 'motion/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import type * as ShareImage from '@/features/milestone/utils/share-image';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { towerHeightMm } from '@/shared/utils/tower-height';
 
@@ -12,6 +14,15 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => search.value }));
 const home = vi.hoisted(() => ({ value: undefined as unknown }));
 vi.mock('@moun/api/server', () => ({
   useGetHome: () => ({ data: home.value && { data: home.value } }),
+}));
+
+const imageResult = vi.hoisted(() => ({ fail: false }));
+vi.mock('@/features/milestone/utils/share-image', async (importOriginal) => ({
+  ...(await importOriginal<typeof ShareImage>()),
+  renderShareImage: vi.fn(async () => {
+    if (imageResult.fail) throw new Error('canvas');
+    return new Blob(['png'], { type: 'image/png' });
+  }),
 }));
 
 const motion = vi.hoisted(() => ({ reduced: true }));
@@ -53,6 +64,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  imageResult.fail = false;
   motion.reduced = true;
   localStorage.clear();
   search.value = new URLSearchParams();
@@ -149,4 +161,76 @@ it('공유하기를 누르면 공유 시트가 열리고, 시트를 닫으면 �
   await act(() => vi.advanceTimersByTimeAsync(100));
   expect(screen.queryByRole('dialog', { name: '간절함을 공유해볼까요?' })).toBeNull();
   expect(scene()).toHaveTextContent('20cm');
+});
+
+describe('공유 이미지 저장', () => {
+  async function openSheet() {
+    search.value = new URLSearchParams('stacked=1');
+    setHome(CROSS_20CM);
+    render(<MilestoneContainer />);
+    act(() => vi.advanceTimersByTime(0));
+    fireEvent.click(screen.getByRole('button', { name: '공유하기' }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+  }
+
+  it('저장하면 고른 이미지를 내려받고 토스트로 알린 뒤 3초 뒤 사라진다', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }),
+    );
+    await openSheet();
+
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(click).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toHaveTextContent('카드를 사진첩에 저장했어요');
+
+    fireEvent.click(screen.getByRole('button', { name: '전체 돌탑' }));
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('status')).toHaveTextContent('긴 이미지를 사진첩에 저장했어요');
+
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByRole('status')).toBeNull();
+    // 시트는 그대로다.
+    expect(screen.getByRole('dialog', { name: '간절함을 공유해볼까요?' })).toBeInTheDocument();
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('이미지를 만들지 못하면 시트를 두고 알리며, 같은 버튼으로 다시 시도한다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await openSheet();
+    imageResult.fail = true;
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '이미지를 만들지 못했어요. 다시 시도해주세요',
+    );
+    expect(click).not.toHaveBeenCalled();
+
+    imageResult.fail = false;
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('status')).toHaveTextContent('카드를 사진첩에 저장했어요');
+    click.mockRestore();
+  });
+
+  it('공유 이미지는 단계 기준값으로 만든다', async () => {
+    const { renderShareImage } = await import('@/features/milestone/utils/share-image');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(renderShareImage).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        kind: 'card',
+        height: '20cm',
+        dayCount: 8,
+        wish: '올해 안에 취뽀하기',
+      }),
+    );
+  });
 });
