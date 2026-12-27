@@ -1,5 +1,3 @@
-import type { Route } from 'next';
-import Link from 'next/link';
 import type { ButtonHTMLAttributes } from 'react';
 
 import { cn } from '@/shared/utils/cn';
@@ -21,14 +19,12 @@ export type SocialProvider = keyof typeof providerLabels;
 type SocialLoginProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'> & {
   provider: SocialProvider;
   label?: string;
-  href?: Route;
   loading?: boolean;
 };
 
 export function SocialLoginButton({
   provider,
   label = providerLabels[provider],
-  href,
   loading = false,
   disabled = false,
   onClick,
@@ -50,11 +46,7 @@ export function SocialLoginButton({
       {loading ? '연결 중…' : label}
     </>
   );
-  return href && !loading && !disabled ? (
-    <Link href={href} className={className}>
-      {content}
-    </Link>
-  ) : (
+  return (
     <button
       type="button"
       className={className}

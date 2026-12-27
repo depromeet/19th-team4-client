@@ -35,7 +35,7 @@ test('비로그인 사용자가 이메일 요청 방법을 확인하고 카카�
   await expect(page).toHaveURL(confirmation);
   await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
 
-  // 외부 인증 왕복은 대체한다. 실제 콜백의 상태 검증과 복귀 주소는 kakao.test.ts에서 확인한다.
+  // 외부 인증 왕복은 대체한다. 실제 콜백의 상태 검증과 복귀 주소는 oauth.test.ts에서 확인한다.
   await page.context().route('**/auth/kakao/login?*', (route) => {
     const url = new URL(route.request().url());
     expect(url.searchParams.get('returnTo')).toBe(confirmation);
@@ -67,7 +67,7 @@ test('로그인 실패 시 같은 마이페이지에서 다시 시도할 수 있
   await signedOut(page);
   await page.goto(confirmation + '&loginError=1');
   await expect(
-    page.getByRole('alert').filter({ hasText: '카카오 로그인을 완료하지 못했어요' }),
+    page.getByRole('alert').filter({ hasText: '로그인을 완료하지 못했어요' }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeEnabled();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);

@@ -16,6 +16,7 @@ const headers = {
 };
 
 beforeEach(() => {
+  vi.stubEnv('APP_ORIGIN', undefined);
   vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', app + '/auth/kakao/callback');
   vi.stubEnv('BACKEND_API_BASE_URL', 'https://api.example');
   vi.stubGlobal('fetch', fetchMock);
@@ -163,4 +164,16 @@ it('본인 계정 탈퇴에 성공했을 때만 두 세션 쿠키를 지운다',
   );
   expect(success.status).toBe(204);
   expectExpiredSession(success);
+});
+
+it('웹 origin이 설정되면 카카오 콜백 주소와 독립적으로 쓰기 요청의 출처를 확인한다', async () => {
+  vi.stubEnv('APP_ORIGIN', app);
+  vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', undefined);
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const response = await proxy('me', { method: 'DELETE' });
+  expect(response.status).toBe(204);
+  expectExpiredSession(response);
+  vi.stubEnv('APP_ORIGIN', 'https://other.example');
+  expect((await proxy('me', { method: 'DELETE' })).status).toBe(403);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

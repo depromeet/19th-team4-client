@@ -1,10 +1,30 @@
+import type { LoginRequest } from '@moun/api/server';
 import type { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { cookieOptions } from '@/shared/server/session';
 
 const lifetime = 600;
-const options = () => ({ ...cookieOptions(), path: '/auth/kakao/callback' });
+export type OAuthCallback = {
+  provider: LoginRequest['provider'];
+  redirectUri: string;
+  method: 'GET' | 'POST';
+};
+
+function options(callback: OAuthCallback) {
+  return {
+    ...cookieOptions(),
+    path: new URL(callback.redirectUri).pathname,
+    // 외부 사이트에서 POST로 복귀하는 경우에만 임시 키 쿠키를 함께 보낸다.
+    ...(callback.method === 'POST' && { sameSite: 'none' as const, secure: true }),
+  };
+}
+
+function algorithm(iv: Uint8Array<ArrayBuffer>, callback: OAuthCallback) {
+  const { provider, redirectUri, method } = callback;
+  const additionalData = new TextEncoder().encode(JSON.stringify([provider, method, redirectUri]));
+  return { name: 'AES-GCM', iv, additionalData };
+}
 
 export const returnPath = z.literal('/my?dialog=withdraw');
 const loginState = z.object({
@@ -18,14 +38,17 @@ function importKey(bytes: Uint8Array<ArrayBuffer>) {
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-// 복귀 경로와 사주 식별자는 카카오에 평문으로 보내지 않는다.
+// 복귀 경로와 사주 식별자는 로그인 제공자에 평문으로 보내지 않는다.
 // 요청마다 다른 키를 콜백 전용 쿠키에 보관해 같은 브라우저에서 시작한 로그인만 받는다.
-export async function createLoginState(data: Omit<z.infer<typeof loginState>, 'createdAt'>) {
+export async function createLoginState(
+  callback: OAuthCallback,
+  data: Omit<z.infer<typeof loginState>, 'createdAt'>,
+) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const secret = crypto.getRandomValues(new Uint8Array(32));
   const payload = JSON.stringify({ ...data, createdAt: Date.now() });
   const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
+    algorithm(iv, callback),
     await importKey(secret),
     new TextEncoder().encode(payload),
   );
@@ -33,29 +56,32 @@ export async function createLoginState(data: Omit<z.infer<typeof loginState>, 'c
   return {
     state: id + '.' + Buffer.from(encrypted).toString('base64url'),
     bind(response: NextResponse) {
-      response.cookies.set('moun-kakao-' + id, Buffer.from(secret).toString('base64url'), {
-        ...options(),
+      response.cookies.set('moun-oauth-' + id, Buffer.from(secret).toString('base64url'), {
+        ...options(callback),
         maxAge: lifetime,
       });
     },
   };
 }
 
-export async function readLoginState(request: NextRequest) {
-  const values = request.nextUrl.searchParams.getAll('state');
+export async function readLoginState(
+  request: NextRequest,
+  callback: OAuthCallback,
+  values: string[],
+) {
   const state = values[0];
   if (values.length !== 1 || !state || state.length > 2048) return null;
   const match = /^([\w-]{16})\.([\w-]+)$/.exec(state);
   if (!match) return null;
   const id = match[1]!;
-  const name = 'moun-kakao-' + id;
+  const name = 'moun-oauth-' + id;
   const secret = request.cookies.get(name)?.value;
   if (!secret) return null;
   try {
     const encrypted = Buffer.from(match[2]!, 'base64url');
     if (encrypted.toString('base64url') !== match[2]) return null;
     const plaintext = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: Buffer.from(id, 'base64url') },
+      algorithm(Buffer.from(id, 'base64url'), callback),
       await importKey(Buffer.from(secret, 'base64url')),
       encrypted,
     );
@@ -66,7 +92,7 @@ export async function readLoginState(request: NextRequest) {
       ...saved,
       state,
       clear(response: NextResponse) {
-        response.cookies.set(name, '', { ...options(), maxAge: 0 });
+        response.cookies.set(name, '', { ...options(callback), maxAge: 0 });
       },
     };
   } catch {

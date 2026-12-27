@@ -89,7 +89,15 @@ sequenceDiagram
 
 - 쿠키는 WebView 가 보관합니다. 갱신(`/api/auth/refresh`)과 로그아웃(`/api/v1/auth/logout`)도 웹 서버가 처리합니다.
 - 로그인 상태로 `/` 를 열면 웹 서버가 `/home` 으로 보냅니다.
-- 앱이 여는 웹 주소와 `NEXT_PUBLIC_KAKAO_REDIRECT_URI` 의 origin 이 같아야 합니다. 다르면 콜백이 외부 브라우저로 넘어가 WebView 에 로그인되지 않습니다.
+- 앱이 여는 웹 주소와 각 제공자 콜백의 origin 이 같아야 합니다. 다르면 콜백이 외부 브라우저로 넘어가 WebView 에 로그인되지 않습니다.
+- 웹 서버는 API 쓰기 요청의 출처와 세션 쿠키 설정에 `APP_ORIGIN`을 사용합니다. 생략하면 기존 배포와 같이 `NEXT_PUBLIC_KAKAO_REDIRECT_URI`의 origin을 사용합니다.
+
+### 소셜 로그인 제공자 추가
+
+1. 백엔드 로그인 명세에 추가된 제공자 타입을 `@moun/api`에서 생성합니다.
+2. `apps/web/src/features/auth/server/providers/`에서 `createOAuthHandlers`에 인가 주소, 콜백 주소, 응답 파싱을 연결합니다. `app/auth/<provider>/`에서 해당 로그인과 콜백 핸들러를 필요한 HTTP 메서드로 내보냅니다.
+3. 앱의 `decide-navigation.ts`에서 제공자 도메인과 외부 앱 이동을 확인합니다. 실제 WebView에서 인증 후 같은 세션으로 돌아오는지 확인합니다.
+4. `features/auth/providers.ts`의 `loginProviders`에 버튼과 경로를 등록하면 랜딩, 알림 안내, 마이페이지에 함께 표시됩니다.
 
 ### 페이지 이동
 

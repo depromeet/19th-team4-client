@@ -24,7 +24,7 @@ export function WithdrawalLogin({ loginAction }: { loginAction: ReactNode }) {
       </div>
       <BottomActions>
         <p className="text-center text-body-sm text-label-alternative">
-          가입하지 않은 카카오 계정으로 로그인하면 새 계정이 만들어져요.
+          가입한 적 없는 계정으로 로그인하면 새 계정이 만들어져요.
         </p>
         {loginAction}
       </BottomActions>

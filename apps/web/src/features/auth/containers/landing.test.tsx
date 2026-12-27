@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { KakaoLoginButton } from '../components/kakao-login-button';
+import { SocialLoginButtons } from './social-login-buttons';
 import { Landing } from './landing';
 
 const assign = vi.fn<(url: string) => void>();
@@ -10,7 +10,13 @@ beforeEach(() => {
   vi.stubGlobal(
     'window',
     Object.create(window, {
-      location: { value: { assign, search: '?reading=reading-1' } },
+      location: {
+        value: {
+          assign,
+          href: 'https://app.example/?reading=reading-1',
+          search: '?reading=reading-1',
+        },
+      },
     }),
   );
 });
@@ -32,7 +38,8 @@ it('사주 확인은 약관으로 연결하고, 카카오 로그인은 초안 �
 });
 
 it('알림 화면에서는 초안이 있어야 인증을 시작하고 기존 사주 주소를 보존한다', () => {
-  render(<KakaoLoginButton />);
+  render(<SocialLoginButtons entry="notify" />);
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
   const button = screen.getByRole('button', { name: '카카오로 시작하기' });
   fireEvent.click(button);
   expect(screen.getByRole('alert')).toBeInTheDocument();

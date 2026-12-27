@@ -2,13 +2,15 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { finishLogin, startLogin } from './kakao';
+import { createOAuthHandlers } from './oauth';
+import { finishLogin, startLogin } from './providers/kakao';
 
 const app = 'https://app.example';
 const callback = app + '/auth/kakao/callback';
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
+  vi.stubEnv('APP_ORIGIN', undefined);
   vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', callback);
   vi.stubEnv('NEXT_PUBLIC_KAKAO_REST_API_KEY', 'client-key');
   vi.stubEnv('BACKEND_API_BASE_URL', 'https://api.example');
@@ -29,6 +31,7 @@ async function begin(entry: string, returnTo?: string) {
   expect(location.origin).toBe('https://kauth.kakao.com');
   expect(location.searchParams.get('redirect_uri')).toBe(callback);
   expect(login.headers.get('set-cookie')).toMatch(/HttpOnly/i);
+  expect(login.headers.get('set-cookie')).toMatch(/SameSite=Lax/i);
   const url = new URL(callback);
   url.searchParams.set('code', 'code');
   url.searchParams.set('state', location.searchParams.get('state')!);
@@ -112,7 +115,12 @@ it('검증한 복귀 주소가 있으면 일반 로그인 후 온보딩 조회 �
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const [endpoint, options] = fetchMock.mock.calls[0]!;
   expect(endpoint).toBe('https://api.example/auth/login');
-  expect(JSON.parse(String(options?.body)).state).toBe(url.searchParams.get('state'));
+  expect(JSON.parse(String(options?.body))).toEqual({
+    provider: 'KAKAO',
+    code: 'code',
+    state: url.searchParams.get('state'),
+    redirectUri: callback,
+  });
   expect(response.headers.get('location')).toBe(app + confirmation);
   expect(response.headers.get('set-cookie')).toContain('moun-access=access');
   expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
@@ -188,4 +196,60 @@ it('두 탭에서 동시에 로그인해도 각 요청의 복귀 경로와 쿠�
   expect(retry.headers.get('location')).toBe(
     app + '/towers/new/notify?reading=reading-1&loginError=1',
   );
+});
+
+it('제공자 설정이 없으면 외부 인증 요청을 시작하지 않는다', async () => {
+  vi.stubEnv('NEXT_PUBLIC_KAKAO_REST_API_KEY', undefined);
+  const response = await startLogin(new NextRequest(app + '/auth/kakao/login'));
+  expect(response.status).toBe(500);
+  expect(response.headers.has('set-cookie')).toBe(false);
+  expect(response.headers.has('location')).toBe(false);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('다른 콜백으로 복사한 state는 쿠키가 일치해도 사용할 수 없다', async () => {
+  const { url, headers } = await begin('landing', confirmation);
+  vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', app + '/auth/other/callback');
+  const response = await finishLogin(
+    new NextRequest(app + '/auth/other/callback' + url.search, { headers }),
+  );
+  expect(response.headers.get('location')).toBe(app + '/?loginError=1');
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('제공자가 인가 주소와 콜백 파라미터를 구성해도 같은 세션 발급과 복귀 처리를 사용한다', async () => {
+  const redirectUri = app + '/auth/test/callback';
+  const handlers = createOAuthHandlers({
+    configure: () => ({
+      provider: 'KAKAO',
+      method: 'POST',
+      redirectUri,
+      authorize: (state) => new URL('https://provider.example/authorize?context=' + state),
+    }),
+    callbackParams: async (request) => new URLSearchParams(await request.text()),
+  });
+  const start = await handlers.startLogin(
+    new NextRequest(app + '/auth/test/login?returnTo=' + encodeURIComponent(confirmation)),
+  );
+  const state = new URL(start.headers.get('location')!).searchParams.get('context')!;
+  expect(start.headers.get('set-cookie')).toContain('Path=/auth/test/callback;');
+  expect(start.headers.get('set-cookie')).toMatch(/SameSite=None/i);
+  expect(start.headers.get('set-cookie')).toContain('Secure');
+  expect((await handlers.finishLogin(new NextRequest(redirectUri))).status).toBe(405);
+  const cookie = start.headers.get('set-cookie')!.split(';')[0]!;
+  fetchMock.mockResolvedValueOnce(tokens());
+  const response = await handlers.finishLogin(
+    new NextRequest(redirectUri, {
+      method: 'POST',
+      headers: { cookie },
+      body: new URLSearchParams({ code: 'test-code', state }),
+    }),
+  );
+  expect(response.headers.get('location')).toBe(app + confirmation);
+  expect(response.headers.get('set-cookie')).toContain('moun-access=access');
+  expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({
+    redirectUri,
+    code: 'test-code',
+    state,
+  });
 });

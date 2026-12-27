@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { appOrigin } from './app-origin';
+
 export function backendFetch(path: string, init: RequestInit = {}) {
   const base = process.env.BACKEND_API_BASE_URL;
   if (!base) throw new Error('BACKEND_API_BASE_URL을 설정해 주세요.');
@@ -13,8 +15,7 @@ export function backendFetch(path: string, init: RequestInit = {}) {
 
 export function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin');
-  const app = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
-  return origin === (app ? new URL(app).origin : request.nextUrl.origin);
+  return origin === (appOrigin() ?? request.nextUrl.origin);
 }
 
 type BffError = { code: string; status: number };
@@ -29,7 +30,7 @@ export const BFF_ERRORS = {
   BACKEND_UNAVAILABLE: { code: 'BACKEND_UNAVAILABLE', status: 502 },
   REFRESH_FAILED: { code: 'REFRESH_FAILED', status: 502 },
   INVALID_READING: { code: 'INVALID_READING', status: 400 },
-  KAKAO_NOT_CONFIGURED: { code: 'KAKAO_NOT_CONFIGURED', status: 500 },
+  OAUTH_NOT_CONFIGURED: { code: 'OAUTH_NOT_CONFIGURED', status: 500 },
 } as const satisfies Record<string, BffError>;
 
 export function apiError({ code, status }: BffError) {

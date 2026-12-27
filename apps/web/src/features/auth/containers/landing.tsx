@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { KakaoLoginButton } from '@/features/auth/components/kakao-login-button';
+import { SocialLoginButtons } from '@/features/auth/containers/social-login-buttons';
 import { Stone } from '@/shared/components/ui/stone';
 
 export function Landing() {
@@ -44,7 +44,7 @@ export function Landing() {
         >
           사주 확인하기
         </Link>
-        <KakaoLoginButton entry="landing" />
+        <SocialLoginButtons entry="landing" />
       </div>
     </main>
   );

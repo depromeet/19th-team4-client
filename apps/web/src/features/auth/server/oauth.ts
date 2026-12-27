@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { BFF_ERRORS, apiError, backendFetch } from '@/shared/server/backend';
 import { setSession, tokenResponse } from '@/shared/server/session';
 
-import { createLoginState, readLoginState, returnPath } from './login-state';
+import { createLoginState, readLoginState, returnPath, type OAuthCallback } from './oauth-state';
 
 const onboarding = z.object({
   data: z.object({ hasSajuProfile: z.boolean(), hasActiveWish: z.boolean() }),
@@ -21,37 +21,55 @@ function redirect(url: URL) {
   });
 }
 
-export async function startLogin(request: NextRequest) {
-  const key = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY;
-  const redirectUri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
-  if (!key || !redirectUri) return apiError(BFF_ERRORS.KAKAO_NOT_CONFIGURED);
+type OAuthConfig = OAuthCallback & {
+  authorize: (state: string) => URL;
+};
 
-  const params = request.nextUrl.searchParams;
-  const returnTo = returnPath.safeParse(params.get('returnTo')).data;
-  const entry = !returnTo && params.get('entry') === 'notify' ? 'notify' : 'landing';
-  const reading = entry === 'notify' ? (params.get('reading') ?? '') : '';
-  if (reading.length > 128) return apiError(BFF_ERRORS.INVALID_READING);
+type OAuthProvider = {
+  configure: () => OAuthConfig | null;
+  callbackParams: (request: NextRequest) => URLSearchParams | Promise<URLSearchParams>;
+};
 
-  const { state, bind } = await createLoginState({ entry, reading, returnTo });
-  const url = new URL('https://kauth.kakao.com/oauth/authorize');
-  url.search = new URLSearchParams({
-    client_id: key,
-    redirect_uri: redirectUri,
-    response_type: 'code',
-    state,
-  }).toString();
-  const response = redirect(url);
-  bind(response);
-  return response;
+// 각 라우트가 제공자를 고정한다. 브라우저가 전달한 값으로 인증 수단을 선택하지 않는다.
+export function createOAuthHandlers(adapter: OAuthProvider) {
+  return {
+    async startLogin(request: NextRequest) {
+      const config = adapter.configure();
+      if (!config) return apiError(BFF_ERRORS.OAUTH_NOT_CONFIGURED);
+      const params = request.nextUrl.searchParams;
+      const returnTo = returnPath.safeParse(params.get('returnTo')).data;
+      const entry = !returnTo && params.get('entry') === 'notify' ? 'notify' : 'landing';
+      const reading = entry === 'notify' ? (params.get('reading') ?? '') : '';
+      if (reading.length > 128) return apiError(BFF_ERRORS.INVALID_READING);
+
+      const { state, bind } = await createLoginState(config, {
+        entry,
+        reading,
+        returnTo,
+      });
+      const response = redirect(config.authorize(state));
+      bind(response);
+      return response;
+    },
+
+    async finishLogin(request: NextRequest) {
+      const config = adapter.configure();
+      if (!config) return apiError(BFF_ERRORS.OAUTH_NOT_CONFIGURED);
+      if (request.method !== config.method) return apiError(BFF_ERRORS.METHOD_NOT_ALLOWED);
+      const params = await adapter.callbackParams(request);
+      return completeLogin(request, config, params);
+    },
+  };
 }
 
-export async function finishLogin(request: NextRequest) {
-  const redirectUri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
-  if (!redirectUri) return apiError(BFF_ERRORS.KAKAO_NOT_CONFIGURED);
-
-  const params = request.nextUrl.searchParams;
+async function completeLogin(
+  request: NextRequest,
+  callback: OAuthCallback,
+  params: URLSearchParams,
+) {
+  const { provider, redirectUri } = callback;
   const code = params.get('code');
-  const saved = await readLoginState(request);
+  const saved = await readLoginState(request, callback, params.getAll('state'));
   const retry = new URL(
     saved?.returnTo ?? (saved?.entry === 'notify' ? '/towers/new/notify' : '/'),
     redirectUri,
@@ -67,7 +85,7 @@ export async function finishLogin(request: NextRequest) {
   if (!saved || !code || params.has('error')) return finish(retry);
 
   try {
-    const body: LoginRequest = { provider: 'KAKAO', code, redirectUri, state: saved.state };
+    const body: LoginRequest = { provider, code, redirectUri, state: saved.state };
     const login = await backendFetch('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
