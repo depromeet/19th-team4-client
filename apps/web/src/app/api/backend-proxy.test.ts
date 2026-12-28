@@ -213,3 +213,10 @@ it('웹 주소가 여러 개면 요청이 들어온 주소와 같은 출처의 �
   expect((await stack(app, old)).status).toBe(403);
   expect((await stack(old, app)).status).toBe(403);
 });
+
+it('웹 주소 설정이 비어 있으면 요청 주소와 같은 출처의 쓰기를 허용한다', async () => {
+  vi.stubEnv('APP_ORIGIN', '');
+  vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', '');
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  expect((await proxy('stones/2/stack', { method: 'POST' })).status).toBe(204);
+});
