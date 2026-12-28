@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  isLivePublicSaju,
   useGetMyPage,
   useGetMySajuAnalysisSuspense,
   useGetSajuAnalysisSuspense,
@@ -10,6 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect } from 'react';
 
+import { isApiMockingEnabled } from '@/shared/apis/mocking';
 import { ServerErrorState } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
@@ -21,7 +21,7 @@ export function SajuResultContainer({ params }: { params: Promise<{ id: string }
   const { id } = use(params);
   const activeRequestKey = useFlowDraft((draft) => draft.requestKey);
   const profile = useFlowDraft((draft) => draft.profile);
-  const demoId = !isLivePublicSaju && id.startsWith('reading-') ? id : undefined;
+  const demoId = isApiMockingEnabled && id.startsWith('reading-') ? id : undefined;
   const requestKey = id === 'result' ? activeRequestKey : demoId;
 
   if (id === 'me') return <MyResult />;

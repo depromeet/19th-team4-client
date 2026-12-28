@@ -215,6 +215,36 @@ describe('OAuth 로그인', () => {
     );
   });
 
+  it.each([app, 'https://old.example'])(
+    '웹 주소가 여러 개면 로그인을 시작한 주소(%s)의 콜백으로 돌아온다',
+    async (origin) => {
+      vi.stubEnv('APP_ORIGIN', app + ',https://old.example');
+      const { host } = new URL(origin);
+      const login = await startLogin(
+        new NextRequest(origin + '/auth/kakao/login', { headers: { host } }),
+      );
+      const authorize = new URL(login.headers.get('location')!);
+      const redirectUri = origin + '/auth/kakao/callback';
+      expect(authorize.searchParams.get('redirect_uri')).toBe(redirectUri);
+
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(tokens())
+        .mockResolvedValueOnce(
+          Response.json({ data: { hasActiveWish: true, hasSajuProfile: true } }),
+        );
+      const state = authorize.searchParams.get('state')!;
+      const response = await finishLogin(
+        new NextRequest(`${redirectUri}?${new URLSearchParams({ code: 'code', state })}`, {
+          headers: { host, cookie: login.headers.get('set-cookie')!.split(';')[0]! },
+        }),
+      );
+      expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]![1]?.body))).toMatchObject({
+        redirectUri,
+      });
+      expect(response.headers.get('location')).toBe(origin + '/home');
+    },
+  );
+
   it('제공자 설정이 없으면 외부 인증 요청을 시작하지 않는다', async () => {
     vi.stubEnv('NEXT_PUBLIC_KAKAO_REST_API_KEY', undefined);
     const response = await startLogin(new NextRequest(app + '/auth/kakao/login'));

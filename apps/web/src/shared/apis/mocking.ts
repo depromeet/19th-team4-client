@@ -4,7 +4,7 @@
  * - 개발: 기본으로 켠다. NEXT_PUBLIC_API_MOCKING=disabled 로 끌 수 있다.
  */
 const flag = process.env.NEXT_PUBLIC_API_MOCKING;
-const isApiMockingEnabled =
+export const isApiMockingEnabled =
   flag === 'enabled' || (process.env.NODE_ENV !== 'production' && flag !== 'disabled');
 
 let ready: Promise<void> | undefined;

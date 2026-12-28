@@ -63,7 +63,7 @@ it('세션 없는 요청, 인증 API 우회, 허용되지 않은 경로와 외�
   expect(missingToken.headers.get('cache-control')).toBe('private, no-store');
 
   expect((await proxy('auth/login', { method: 'POST' })).status).toBe(404);
-  expect((await proxy('saju/analyses', { method: 'POST' })).status).toBe(404);
+  expect((await proxy('saju/analyses/reading-1')).status).toBe(404);
   expect((await proxy('home', { method: 'POST' })).status).toBe(404);
   expect((await proxy('error')).status).toBe(404);
   expect((await proxy('stones/abc')).status).toBe(404);
@@ -78,13 +78,31 @@ it('세션 없는 요청, 인증 API 우회, 허용되지 않은 경로와 외�
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('서버 주소가 없으면 공개 API 주소로 인증 요청을 보내지 않는다', async () => {
+it('서버 주소가 없으면 요청을 보내지 않는다', async () => {
   vi.stubEnv('BACKEND_API_BASE_URL', undefined);
-  vi.stubEnv('NEXT_PUBLIC_BACKEND_API_BASE_URL', 'https://public.example');
 
   const response = await proxy('home');
   expect(response.status).toBe(502);
   expect(await response.json()).toEqual({ code: 'BACKEND_UNAVAILABLE', status: 502 });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('공개 사주 요청은 로그인 없이 전달하고 토큰과 브라우저 출처를 싣지 않는다', async () => {
+  fetchMock.mockImplementation(async () => Response.json({ data: null }, { status: 202 }));
+  const post = { method: 'POST', body: '{"name":"하늘"}' };
+  const json = { 'content-type': 'application/json' };
+
+  const anonymous = await proxy('saju/analyses', { ...post, headers: { origin: app, ...json } });
+  expect(anonymous.status).toBe(202);
+  await proxy('saju/analyses', { ...post, headers: { ...headers, ...json } });
+  for (const [url, options] of fetchMock.mock.calls) {
+    expect(url).toBe('https://api.example/saju/analyses?page=2');
+    expect([...new Headers(options?.headers)]).toEqual([['content-type', 'application/json']]);
+  }
+
+  fetchMock.mockClear();
+  const foreign = { origin: 'https://other.example', ...json };
+  expect((await proxy('saju/analyses', { ...post, headers: foreign })).status).toBe(403);
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
@@ -176,4 +194,29 @@ it('웹 origin이 설정되면 카카오 콜백 주소와 독립적으로 쓰기
   vi.stubEnv('APP_ORIGIN', 'https://other.example');
   expect((await proxy('me', { method: 'DELETE' })).status).toBe(403);
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it('웹 주소가 여러 개면 요청이 들어온 주소와 같은 출처의 쓰기만 허용한다', async () => {
+  const old = 'https://old.example';
+  vi.stubEnv('APP_ORIGIN', `${app}, ${old}`);
+  fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+  const stack = (host: string, origin: string) =>
+    proxyBackend(
+      new NextRequest(host + '/api/stones/2/stack', {
+        method: 'POST',
+        headers: { ...headers, origin, host: new URL(host).host },
+      }),
+      { params: Promise.resolve({ path: ['stones', '2', 'stack'] }) },
+    );
+  expect((await stack(app, app)).status).toBe(204);
+  expect((await stack(old, old)).status).toBe(204);
+  expect((await stack(app, old)).status).toBe(403);
+  expect((await stack(old, app)).status).toBe(403);
+});
+
+it('웹 주소 설정이 비어 있으면 요청 주소와 같은 출처의 쓰기를 허용한다', async () => {
+  vi.stubEnv('APP_ORIGIN', '');
+  vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', '');
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  expect((await proxy('stones/2/stack', { method: 'POST' })).status).toBe(204);
 });

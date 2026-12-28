@@ -249,7 +249,7 @@ function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
 }
 
 const publicSajuHandlers = [
-  http.post<never, SajuAnalysisRequest>('/saju/analyses', async ({ request }) => {
+  http.post<never, SajuAnalysisRequest>('/api/saju/analyses', async ({ request }) => {
     await latency();
     const body = await request.json();
     if (
@@ -267,7 +267,7 @@ const publicSajuHandlers = [
     save();
     return apiResponse({ requestKey: body.requestKey, status: 'PENDING', result: null }, 202);
   }),
-  http.get<{ requestKey: string }>('/saju/analyses/:requestKey', async ({ params }) => {
+  http.get<{ requestKey: string }>('/api/saju/analyses/:requestKey', async ({ params }) => {
     await latency();
     const analysis = analysisOf(params.requestKey);
     return analysis
@@ -275,7 +275,7 @@ const publicSajuHandlers = [
       : apiProblem(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
   }),
   http.get<{ requestKey: string }>(
-    '/saju/analyses/:requestKey/wish-suggestions',
+    '/api/saju/analyses/:requestKey/wish-suggestions',
     async ({ params }) => {
       await latency();
       const analysis = analysisOf(params.requestKey);

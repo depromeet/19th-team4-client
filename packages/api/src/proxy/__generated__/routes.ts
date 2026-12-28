@@ -5,3 +5,10 @@ export const proxyRoutes = {
   PUT: /^(?:me\/saju)$/,
   DELETE: /^(?:me)$/,
 };
+
+export const publicRoutes = {
+  GET: /^(?:saju\/analyses\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|saju\/analyses\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/wish-suggestions)$/,
+  POST: /^(?:saju\/analyses)$/,
+  PUT: /(?!)/,
+  DELETE: /(?!)/,
+};

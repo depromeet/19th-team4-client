@@ -1,10 +1,6 @@
 import type { FieldErrorResponse } from './server/__generated__/model/field-error-response';
 
 const BASE_URL = typeof window === 'undefined' ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? '') : '';
-const BACKEND_API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/$/, '') ?? '';
-const SAJU_API_BASE_URL = process.env.NEXT_PUBLIC_SAJU_API_BASE_URL?.replace(/\/$/, '') ?? '';
-
-export const isLivePublicSaju = Boolean(SAJU_API_BASE_URL);
 
 export class ApiError extends Error {
   constructor(
@@ -37,20 +33,6 @@ async function readJson(response: Response): Promise<unknown> {
 
 export async function http<T>(url: string, init: RequestInit = {}): Promise<T> {
   return request(`${BASE_URL}${url}`, { ...init, credentials: 'include' });
-}
-
-function publicRequest<T>(url: string, init: RequestInit) {
-  const headers = new Headers(init.headers);
-  headers.delete('Authorization');
-  return request<T>(url, { ...init, headers, credentials: 'omit' });
-}
-
-export function publicHttp<T>(url: string, init: RequestInit = {}): Promise<T> {
-  return publicRequest(BACKEND_API_BASE_URL + url, init);
-}
-
-export function publicSajuHttp<T>(url: string, init: RequestInit = {}): Promise<T> {
-  return publicRequest(SAJU_API_BASE_URL + url, init);
 }
 
 // 같은 탭에서 홈·운세 요청이 동시에 만료되면 재발급을 한 번만 요청한다.

@@ -31,7 +31,7 @@ test.describe('사주 분석 → 결과', () => {
       const fetch = window.fetch.bind(window);
       window.fetch = async (input, init) => {
         if (
-          input === '/saju/analyses' &&
+          input === '/api/saju/analyses' &&
           init?.method === 'POST' &&
           !sessionStorage.getItem('paused-analysis')
         ) {
@@ -120,7 +120,7 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page.getByRole('alert').filter({ hasText: '잠시 문제가 생겼어요' })).toBeVisible();
     await expect(page.getByRole('link', { name: '결과 닫기' })).toBeVisible();
     const refetched = page.waitForRequest(
-      (req) => new URL(req.url()).pathname === '/saju/analyses/reading-failed',
+      (req) => new URL(req.url()).pathname === '/api/saju/analyses/reading-failed',
     );
     await page.getByRole('button', { name: '다시 시도' }).click();
     await refetched;

@@ -28,10 +28,10 @@ type OAuthConfig = OAuthCallback & {
   callbackParams: (request: NextRequest) => URLSearchParams | Promise<URLSearchParams>;
 };
 
-export function createOAuthHandlers(configure: () => OAuthConfig | null) {
+export function createOAuthHandlers(configure: (request: NextRequest) => OAuthConfig | null) {
   return {
     async startLogin(request: NextRequest) {
-      const config = configure();
+      const config = configure(request);
       if (!config) return apiError(BFF_ERRORS.OAUTH_NOT_CONFIGURED);
       const params = request.nextUrl.searchParams;
       const returnTo = parseReturnPath(params.get('returnTo'));
@@ -46,7 +46,7 @@ export function createOAuthHandlers(configure: () => OAuthConfig | null) {
     },
 
     async finishLogin(request: NextRequest) {
-      const config = configure();
+      const config = configure(request);
       if (!config) return apiError(BFF_ERRORS.OAUTH_NOT_CONFIGURED);
       if (request.method !== config.method) return apiError(BFF_ERRORS.METHOD_NOT_ALLOWED);
       const params = await config.callbackParams(request);
