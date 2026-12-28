@@ -1,6 +1,25 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { Route } from 'next';
+import Link from 'next/link';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 import { cn } from '@/shared/utils/cn';
+
+export function ButtonLink<T extends string>({
+  href,
+  children,
+}: {
+  href: Route<T>;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex h-14 cursor-pointer items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-button-pressed"
+    >
+      {children}
+    </Link>
+  );
+}
 
 type ButtonVariant = 'main' | 'sub';
 

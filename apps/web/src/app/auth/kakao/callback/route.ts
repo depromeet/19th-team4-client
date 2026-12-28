@@ -1,1 +1,1 @@
-export { finishLogin as GET } from '@/features/auth/server/kakao';
+export { finishLogin as GET } from '@/features/auth/server/providers/kakao';

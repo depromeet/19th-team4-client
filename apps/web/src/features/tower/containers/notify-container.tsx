@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { StateMessage } from '@/shared/components/state-message';
+import { ButtonLink } from '@/shared/components/ui/button';
 import { riseIn } from '@/shared/utils/motion';
 import {
   resolveNotifications,
@@ -55,12 +56,7 @@ export function NotifyContainer({
       </m.div>
       {onboarding.isPending ? null : onboarding.data?.data ? (
         <m.div {...riseIn(1)} className="mt-auto pt-8 pb-2">
-          <Link
-            href="/towers/new/complete"
-            className="flex h-14 items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse active:bg-button-pressed"
-          >
-            계속하기
-          </Link>
+          <ButtonLink href="/towers/new/complete">계속하기</ButtonLink>
         </m.div>
       ) : (
         loginActions

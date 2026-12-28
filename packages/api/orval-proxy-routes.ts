@@ -2,8 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 import type { OpenApiDocument, OpenApiOperationObject } from 'orval';
 
-export const proxyMethods = ['get', 'post', 'put'] as const;
-const operationMethods = [...proxyMethods, 'patch', 'delete', 'head', 'options', 'trace'] as const;
+export function getProxyMethods() {
+  return ['get', 'post', 'put', 'delete'] as const;
+}
 
 function accessFor(spec: OpenApiDocument, operation: OpenApiOperationObject) {
   if (operation.tags?.includes('auth')) return 'auth';
@@ -18,6 +19,7 @@ function accessFor(spec: OpenApiDocument, operation: OpenApiOperationObject) {
 }
 
 export function publicOperations(spec: OpenApiDocument) {
+  const operationMethods = [...getProxyMethods(), 'patch', 'head', 'options', 'trace'] as const;
   const operations: Record<string, { mutator: { path: string; name: string } }> = {};
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const method of operationMethods) {
@@ -32,7 +34,10 @@ export function publicOperations(spec: OpenApiDocument) {
   return operations;
 }
 
-export function buildProxyPattern(spec: OpenApiDocument, method: (typeof proxyMethods)[number]) {
+export function buildProxyPattern(
+  spec: OpenApiDocument,
+  method: ReturnType<typeof getProxyMethods>[number],
+) {
   const paths: string[] = [];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     const operation = item?.[method];
@@ -58,7 +63,7 @@ export function buildProxyPattern(spec: OpenApiDocument, method: (typeof proxyMe
 }
 
 export async function writeProxyRoutes(spec: OpenApiDocument) {
-  const entries = proxyMethods.map(
+  const entries = getProxyMethods().map(
     (method) => `  ${method.toUpperCase()}: ${buildProxyPattern(spec, method)},`,
   );
   const directory = new URL('./src/proxy/__generated__/', import.meta.url);

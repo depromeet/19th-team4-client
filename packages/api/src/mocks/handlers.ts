@@ -534,15 +534,6 @@ const meHandlers = [
     await latency();
     return load().signedIn ? HttpResponse.json(getGetMeResponseMock()) : unauthorized();
   }),
-  http.delete('*/api/v1/me', async () => {
-    await latency();
-    const state = load();
-    if (!state.signedIn) return unauthorized();
-    // 탈퇴하면 이 계정의 목 데이터도 지운다.
-    memory = { ...initialState(), signedIn: false };
-    save();
-    return new HttpResponse(null, { status: 204 });
-  }),
   http.get('*/api/v1/me/notification-settings', async () => {
     await latency();
     const state = load();
@@ -570,6 +561,13 @@ const meHandlers = [
 ];
 
 const myPageHandlers = [
+  http.delete('/api/me', async () => {
+    await latency();
+    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    memory = { ...initialState(), signedIn: false };
+    save();
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.get('/api/me', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');

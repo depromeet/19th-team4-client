@@ -16,6 +16,7 @@ const headers = {
 };
 
 beforeEach(() => {
+  vi.stubEnv('APP_ORIGIN', undefined);
   vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', app + '/auth/kakao/callback');
   vi.stubEnv('BACKEND_API_BASE_URL', 'https://api.example');
   vi.stubGlobal('fetch', fetchMock);
@@ -135,3 +136,44 @@ function expectExpiredSession(response: Response) {
   expect(cookies).toContainEqual(expect.stringContaining('moun-refresh=; Path=/api;'));
   expect(cookies.every((value) => value.includes('Max-Age=0'))).toBe(true);
 }
+
+it('본인 계정 탈퇴에 성공했을 때만 두 세션 쿠키를 지운다', async () => {
+  const method = 'DELETE';
+  expect((await proxy('home', { method })).status).toBe(404);
+  expect((await proxy('me', { method, headers: { origin: app } })).status).toBe(401);
+  expect(
+    (await proxy('me', { method, headers: { ...headers, origin: 'https://other.example' } }))
+      .status,
+  ).toBe(403);
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  fetchMock
+    .mockResolvedValueOnce(Response.json({ pending: true }, { status: 202 }))
+    .mockResolvedValueOnce(Response.json({ code: 'FAILED' }, { status: 500 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const unexpected = await proxy('me', { method });
+  expect(unexpected.status).toBe(502);
+  expect(unexpected.headers.has('set-cookie')).toBe(false);
+  const failed = await proxy('me', { method });
+  expect(failed.status).toBe(500);
+  expect(failed.headers.has('set-cookie')).toBe(false);
+  const success = await proxy('me', { method });
+  expect(fetchMock).toHaveBeenCalledWith(
+    'https://api.example/me?page=2',
+    expect.objectContaining({ method }),
+  );
+  expect(success.status).toBe(204);
+  expectExpiredSession(success);
+});
+
+it('웹 origin이 설정되면 카카오 콜백 주소와 독립적으로 쓰기 요청의 출처를 확인한다', async () => {
+  vi.stubEnv('APP_ORIGIN', app);
+  vi.stubEnv('NEXT_PUBLIC_KAKAO_REDIRECT_URI', undefined);
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const response = await proxy('me', { method: 'DELETE' });
+  expect(response.status).toBe(204);
+  expectExpiredSession(response);
+  vi.stubEnv('APP_ORIGIN', 'https://other.example');
+  expect((await proxy('me', { method: 'DELETE' })).status).toBe(403);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

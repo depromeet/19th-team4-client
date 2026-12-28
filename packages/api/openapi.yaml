@@ -171,14 +171,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Problem' }
-    delete:
-      tags: [me]
-      operationId: deleteMe
-      summary: 회원 탈퇴합니다.
-      security: [{ session: [] }]
-      responses:
-        '204': { description: 탈퇴했습니다. }
-        '401': { $ref: '#/components/responses/Problem' }
 
   /api/v1/me/notification-settings:
     get:

@@ -2,6 +2,8 @@ import type { TokenResponse } from '@moun/api/server';
 import type { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { appOrigin } from './app-origin';
+
 export const ACCESS = 'moun-access';
 export const REFRESH = 'moun-refresh';
 
@@ -10,7 +12,7 @@ export const tokenResponse = z.object({
 });
 
 export function cookieOptions() {
-  const uri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
+  const uri = appOrigin();
   const local =
     uri && ['localhost', '127.0.0.1'].includes(new URL(uri).hostname) && uri.startsWith('http:');
   return { httpOnly: true, sameSite: 'lax', secure: !local } as const;

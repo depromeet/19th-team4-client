@@ -1,6 +1,7 @@
 'use client';
 
-import { useDeleteMe, useLogout } from '@moun/api';
+import { useLogout } from '@moun/api';
+import { useDeleteMe } from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { Fragment } from 'react';

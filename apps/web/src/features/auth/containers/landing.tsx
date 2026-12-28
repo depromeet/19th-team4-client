@@ -1,7 +1,7 @@
-import Link from 'next/link';
-
-import { KakaoLoginButton } from '@/features/auth/components/kakao-login-button';
+import { ButtonLink } from '@/shared/components/ui/button';
 import { Stone } from '@/shared/components/ui/stone';
+
+import { SocialLoginButtons } from './social-login-buttons';
 
 export function Landing() {
   return (
@@ -38,13 +38,8 @@ export function Landing() {
         </div>
       </div>
       <div className="flex w-full flex-col gap-2 pb-6">
-        <Link
-          href="/terms"
-          className="flex h-14 items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse active:bg-button-pressed"
-        >
-          사주 확인하기
-        </Link>
-        <KakaoLoginButton entry="landing" />
+        <ButtonLink href="/terms">사주 확인하기</ButtonLink>
+        <SocialLoginButtons entry="landing" />
       </div>
     </main>
   );

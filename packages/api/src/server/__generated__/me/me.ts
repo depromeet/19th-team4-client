@@ -268,6 +268,57 @@ export const useClaimSajuAnalysis = <TError = ErrorType<ApiErrorResponse>, TCont
 > => {
   return useMutation(getClaimSajuAnalysisMutationOptions(options), queryClient);
 };
+export const getDeleteMeUrl = () => {
+  return `/me`;
+};
+
+/**
+ * @summary 회원 탈퇴
+ */
+export const deleteMe = async (options?: Parameters<typeof serverHttp>[1]): Promise<void> => {
+  return serverHttp<void>(getDeleteMeUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getDeleteMeMutationKey = () => ['deleteMe'] as const;
+
+export const getDeleteMeMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext>;
+  request?: SecondParameter<typeof serverHttp>;
+}): UseMutationOptions<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext> => {
+  const mutationKey = getDeleteMeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMe>>, void> = () => {
+    return deleteMe(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteMeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMe>>>;
+
+export type DeleteMeMutationError = ErrorType<ApiErrorResponse>;
+
+/** @summary 회원 탈퇴 */
+export const useDeleteMe = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext>;
+    request?: SecondParameter<typeof serverHttp>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext> => {
+  return useMutation(getDeleteMeMutationOptions(options), queryClient);
+};
 export const getGetMyPageUrl = () => {
   return `/me`;
 };

@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+import { signIn } from './session';
+
 test.describe('마이페이지', () => {
+  test.beforeEach(signIn);
+
   test('프로필·기록 요약을 보여주고, 내 사주 풀이로 이동한다', async ({ page }) => {
     await page.goto('/my');
     await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible();
@@ -140,7 +144,8 @@ test.describe('마이페이지', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('auth-tokens'))).toBeNull();
     expect(await page.evaluate(() => sessionStorage.getItem('onboarding-status'))).toBeNull();
     await page.goto('/my');
-    await expect(page.getByText('로그인이 필요해요').first()).toBeVisible();
+    await expect(page).toHaveURL('/login?returnTo=%2Fmy');
+    await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
   });
 
   test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {
@@ -148,7 +153,7 @@ test.describe('마이페이지', () => {
     await page.getByRole('button', { name: '회원 탈퇴' }).click();
     const request = page.waitForRequest((req) => req.method() === 'DELETE');
     await page.getByRole('button', { name: '탈퇴하기' }).click();
-    expect((await request).url()).toMatch(/\/api\/v1\/me$/);
+    expect((await request).url()).toMatch(/\/api\/me$/);
     // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
     await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();

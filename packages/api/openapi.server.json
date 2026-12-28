@@ -824,6 +824,20 @@
       }
     },
     "/me": {
+      "delete": {
+        "tags": ["마이페이지"],
+        "summary": "회원 탈퇴",
+        "operationId": "deleteMe",
+        "responses": {
+          "204": { "description": "탈퇴 완료" },
+          "401": {
+            "description": "인증이 필요합니다.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      },
       "get": {
         "tags": ["마이페이지"],
         "summary": "마이페이지 조회",
