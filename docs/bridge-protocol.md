@@ -91,7 +91,7 @@ sequenceDiagram
 - 로그인 상태로 `/` 를 열면 웹 서버가 `/home` 으로 보냅니다.
 - 마이페이지에 진입할 때 액세스 쿠키가 없으면 Proxy가 `/login`으로 보냅니다. `shared/auth/return-path.ts`에 등록된 주소만 로그인 후 복원합니다. 세션 갱신 후에도 401이면 같은 로그인 화면에서 다시 인증합니다.
 - 앱이 여는 웹 주소와 각 제공자 콜백의 origin 이 같아야 합니다. 다르면 콜백이 외부 브라우저로 넘어가 WebView 에 로그인되지 않습니다.
-- 웹 서버는 API 쓰기 요청의 출처와 세션 쿠키 설정에 `APP_ORIGIN`을 사용합니다. 생략하면 기존 배포와 같이 `NEXT_PUBLIC_KAKAO_REDIRECT_URI`의 origin을 사용합니다.
+- 웹 서버는 API 쓰기 요청의 출처와 세션 쿠키 설정에 `APP_ORIGIN`을 사용합니다. 생략하면 기존 배포와 같이 `NEXT_PUBLIC_KAKAO_REDIRECT_URI`의 origin을 사용합니다. 여러 주소로 서비스할 때는 대표 주소부터 쉼표로 적고, 주소마다 카카오 Redirect URI를 등록합니다. 로그인은 시작한 주소로 돌아옵니다.
 
 ### 소셜 로그인 제공자 추가
 

@@ -1,10 +1,10 @@
-import { proxyRoutes } from '@moun/api/proxy-routes';
+import { proxyRoutes, publicRoutes } from '@moun/api/proxy-routes';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { BFF_ERRORS, apiError, backendFetch, isSameOrigin } from './backend';
 import { ACCESS, setSession } from './session';
 
-/** OpenAPI에서 허용한 경로와 메서드에만 액세스 토큰을 전달한다. */
+/** OpenAPI에 있는 경로와 메서드만 전달한다. 액세스 토큰은 인증이 필요한 요청에만 싣는다. */
 export async function proxyBackend(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
@@ -16,15 +16,21 @@ export async function proxyBackend(
     return apiError(BFF_ERRORS.METHOD_NOT_ALLOWED);
 
   const resource = path.join('/');
-  if (path.some((segment) => segment.includes('/')) || !proxyRoutes[method].test(resource))
+  const isPublic = publicRoutes[method].test(resource);
+  if (
+    path.some((segment) => segment.includes('/')) ||
+    !(isPublic || proxyRoutes[method].test(resource))
+  )
     return apiError(BFF_ERRORS.NOT_FOUND);
 
   if (method !== 'GET' && !isSameOrigin(request)) return apiError(BFF_ERRORS.INVALID_ORIGIN);
 
-  const token = request.cookies.get(ACCESS)?.value;
-  if (!token) return apiError(BFF_ERRORS.MISSING_ACCESS_TOKEN);
-
-  const headers = new Headers({ Authorization: 'Bearer ' + token });
+  const headers = new Headers();
+  if (!isPublic) {
+    const token = request.cookies.get(ACCESS)?.value;
+    if (!token) return apiError(BFF_ERRORS.MISSING_ACCESS_TOKEN);
+    headers.set('Authorization', 'Bearer ' + token);
+  }
 
   // 런타임에 따라 본문 없는 돌 쌓기 POST도 빈 스트림으로 들어온다.
   const body = request.body ? await request.arrayBuffer() : undefined;

@@ -31,7 +31,6 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_API_MOCKING: 'enabled',
       NEXT_PUBLIC_API_BASE_URL: '',
-      NEXT_PUBLIC_SAJU_API_BASE_URL: '',
     },
     timeout: 120_000,
   },

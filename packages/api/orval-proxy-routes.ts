@@ -18,30 +18,15 @@ function accessFor(spec: OpenApiDocument, operation: OpenApiOperationObject) {
   throw new Error(`Unsupported API security: ${operation.operationId}`);
 }
 
-export function publicOperations(spec: OpenApiDocument) {
-  const operationMethods = [...getProxyMethods(), 'patch', 'head', 'options', 'trace'] as const;
-  const operations: Record<string, { mutator: { path: string; name: string } }> = {};
-  for (const [path, item] of Object.entries(spec.paths ?? {})) {
-    for (const method of operationMethods) {
-      const operation = item?.[method];
-      if (!operation || accessFor(spec, operation) !== 'public') continue;
-      if (!operation.operationId) throw new Error(`Missing operationId: ${method} ${path}`);
-
-      const name = operation.tags?.includes('saju') ? 'publicSajuHttp' : 'publicHttp';
-      operations[operation.operationId] = { mutator: { path: './src/http.ts', name } };
-    }
-  }
-  return operations;
-}
-
 export function buildProxyPattern(
   spec: OpenApiDocument,
   method: ReturnType<typeof getProxyMethods>[number],
+  access: 'bearer' | 'public',
 ) {
   const paths: string[] = [];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     const operation = item?.[method];
-    if (!operation || accessFor(spec, operation) !== 'bearer') continue;
+    if (!operation || accessFor(spec, operation) !== access) continue;
 
     const parameters = [...(operation.parameters ?? []), ...(item.parameters ?? [])];
     const segments = path
@@ -53,9 +38,13 @@ export function buildProxyPattern(
         if (!name) throw new Error(`Unsupported proxy path: ${method} ${path}`);
         const parameter = parameters.find((p) => 'in' in p && p.in === 'path' && p.name === name);
         const schema = parameter && 'schema' in parameter && parameter.schema;
-        if (schema && typeof schema === 'object' && 'type' in schema && schema.type === 'integer')
-          return '\\d+';
-        throw new Error(`Expected an integer path parameter: ${method} ${path}`);
+        if (schema && typeof schema === 'object' && 'type' in schema) {
+          if (schema.type === 'integer') return '\\d+';
+          // 경로 구분자까지 맞을 수 있는 패턴은 받지 않는다. (UUID처럼 문자 집합과 반복만 허용)
+          const pattern = /^\^([\w{}[\]-]+)\$$/.exec(String(schema.pattern))?.[1];
+          if (schema.type === 'string' && pattern) return pattern;
+        }
+        throw new Error(`Unsupported path parameter: ${method} ${path}`);
       });
     paths.push(segments.join('/'));
   }
@@ -63,13 +52,14 @@ export function buildProxyPattern(
 }
 
 export async function writeProxyRoutes(spec: OpenApiDocument) {
-  const entries = getProxyMethods().map(
-    (method) => `  ${method.toUpperCase()}: ${buildProxyPattern(spec, method)},`,
-  );
+  const routes = (access: 'bearer' | 'public') =>
+    getProxyMethods()
+      .map((method) => `  ${method.toUpperCase()}: ${buildProxyPattern(spec, method, access)},\n`)
+      .join('');
   const directory = new URL('./src/proxy/__generated__/', import.meta.url);
   await mkdir(directory, { recursive: true });
   await writeFile(
     new URL('routes.ts', directory),
-    `// Generated from openapi.server.json by Orval. Do not edit.\nexport const proxyRoutes = {\n${entries.join('\n')}\n};\n`,
+    `// Generated from openapi.server.json by Orval. Do not edit.\nexport const proxyRoutes = {\n${routes('bearer')}};\n\nexport const publicRoutes = {\n${routes('public')}};\n`,
   );
 }

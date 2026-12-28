@@ -2,14 +2,16 @@ import type { OpenApiDocument } from 'orval';
 import { expect, it } from 'vitest';
 
 import serverSpec from './openapi.server.json';
-import { buildProxyPattern, getProxyMethods, publicOperations } from './orval-proxy-routes';
+import { buildProxyPattern, getProxyMethods } from './orval-proxy-routes';
 import transformServer from './orval-server-transformer';
-import { proxyRoutes } from './src/proxy/__generated__/routes';
+import { proxyRoutes, publicRoutes } from './src/proxy/__generated__/routes';
 
 it('체크인한 프록시 경로가 현재 서버 명세와 일치한다', async () => {
   const spec = await transformServer(structuredClone(serverSpec) as OpenApiDocument);
   for (const method of getProxyMethods()) {
-    expect(proxyRoutes).toHaveProperty(method.toUpperCase(), buildProxyPattern(spec, method));
+    const key = method.toUpperCase();
+    expect(proxyRoutes).toHaveProperty(key, buildProxyPattern(spec, method, 'bearer'));
+    expect(publicRoutes).toHaveProperty(key, buildProxyPattern(spec, method, 'public'));
   }
 });
 
@@ -30,58 +32,45 @@ const spec: OpenApiDocument = {
 };
 
 it('필수 인증과 요청 메서드를 확인하고 정수 경로만 허용한다', () => {
-  const get = buildProxyPattern(spec, 'get');
+  const get = buildProxyPattern(spec, 'get', 'bearer');
   expect('items/42').toMatch(get);
   expect('items/abc').not.toMatch(get);
   expect('items/42/extra').not.toMatch(get);
   expect('optional').not.toMatch(get);
-  expect('items/42').not.toMatch(buildProxyPattern(spec, 'put'));
-  const post = buildProxyPattern(spec, 'post');
+  expect('items/42').not.toMatch(buildProxyPattern(spec, 'put', 'bearer'));
+  const post = buildProxyPattern(spec, 'post', 'bearer');
   expect('auth/login').not.toMatch(post);
   expect('saju/analyses').not.toMatch(post);
 });
 
-it('같은 태그에서도 메서드별 인증 설정으로 직접 호출과 프록시를 나눈다', () => {
+it('같은 태그에서도 메서드별 인증 설정으로 공개 경로와 보호 경로를 나누고 인증 API는 모두 제외한다', () => {
   const api: OpenApiDocument = {
     ...spec,
     paths: {
       '/notices': {
-        get: { operationId: 'notices', tags: ['news'], security: [], responses: {} },
-        post: { operationId: 'createNotice', tags: ['news'], responses: {} },
+        get: { tags: ['news'], security: [], responses: {} },
+        post: { tags: ['news'], responses: {} },
       },
-      '/saju': {
-        get: { operationId: 'analysis', tags: ['saju'], security: [], responses: {} },
-        put: { operationId: 'editAnalysis', tags: ['saju'], responses: {} },
-      },
-      '/auth/login': {
-        post: { operationId: 'login', tags: ['auth'], security: [], responses: {} },
-      },
+      '/optional': { get: { security: [{ bearerAuth: [] }, {}], responses: {} } },
+      '/auth/login': { post: { tags: ['auth'], security: [], responses: {} } },
     },
   };
-  expect(publicOperations(api)).toEqual({
-    notices: { mutator: { path: './src/http.ts', name: 'publicHttp' } },
-    analysis: { mutator: { path: './src/http.ts', name: 'publicSajuHttp' } },
-  });
-  expect('notices').not.toMatch(buildProxyPattern(api, 'get'));
-  expect('notices').toMatch(buildProxyPattern(api, 'post'));
-  expect('saju').toMatch(buildProxyPattern(api, 'put'));
-  expect('auth/login').not.toMatch(buildProxyPattern(api, 'post'));
+  expect(buildProxyPattern(api, 'get', 'public')).toEqual(/^(?:notices|optional)$/);
+  expect(buildProxyPattern(api, 'post', 'bearer')).toEqual(/^(?:notices)$/);
+  expect('auth/login').not.toMatch(buildProxyPattern(api, 'post', 'public'));
+  // 전역 인증이 없으면 공개 요청이다.
+  const open = { ...api, security: undefined };
+  expect('notices').toMatch(buildProxyPattern(open, 'post', 'public'));
 });
 
-it('전역 인증이 없거나 익명 접근이 가능하면 공개 요청으로 생성한다', () => {
-  const api: OpenApiDocument = {
-    ...spec,
-    security: undefined,
-    paths: {
-      '/news': { get: { operationId: 'news', responses: {} } },
-      '/preview': { patch: { operationId: 'preview', responses: {} } },
-      '/optional': {
-        get: { operationId: 'optional', security: [{ bearerAuth: [] }, {}], responses: {} },
-      },
-    },
-  };
-  expect(Object.keys(publicOperations(api)).sort()).toEqual(['news', 'optional', 'preview']);
-  expect('news').not.toMatch(buildProxyPattern(api, 'get'));
+it('문자열 경로는 명세의 형식과 맞을 때만 허용한다', () => {
+  const get = publicRoutes.GET;
+  const key = '3f2b6a1e-8c4d-4b7a-9e2f-1a2b3c4d5e6f';
+  expect(`saju/analyses/${key}`).toMatch(get);
+  expect(`saju/analyses/${key}/wish-suggestions`).toMatch(get);
+  expect(`saju/analyses/${key}/other`).not.toMatch(get);
+  expect('saju/analyses/reading-1').not.toMatch(get);
+  expect('saju/analyses').toMatch(publicRoutes.POST);
 });
 
 it('다른 인증 방식이 필요한 요청은 공개로 분류하지 않는다', () => {
@@ -91,10 +80,18 @@ it('다른 인증 방식이 필요한 요청은 공개로 분류하지 않는다
       '/private': { get: { operationId: 'privateApi', security: [{ apiKey: [] }], responses: {} } },
     },
   };
-  expect(() => publicOperations(api)).toThrow('privateApi');
+  expect(() => buildProxyPattern(api, 'get', 'public')).toThrow('privateApi');
 });
 
-it('파라미터 형식을 알 수 없으면 허용 목록을 생성하지 않는다', () => {
-  const paths = { '/items/{key}': { get: { responses: {} } } };
-  expect(() => buildProxyPattern({ ...spec, paths }, 'get')).toThrow('/items/{key}');
-});
+it.each([undefined, '^.+$', '^[^x]+$', '[a-z]+'])(
+  '파라미터 형식(%s)이 경로를 벗어날 수 있으면 허용 목록을 생성하지 않는다',
+  (pattern) => {
+    const parameters = [
+      { name: 'key', in: 'path', required: true, schema: { type: 'string', pattern } },
+    ];
+    const paths = {
+      '/items/{key}': { get: { parameters, responses: {} } },
+    } as OpenApiDocument['paths'];
+    expect(() => buildProxyPattern({ ...spec, paths }, 'get', 'bearer')).toThrow('/items/{key}');
+  },
+);

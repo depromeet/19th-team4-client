@@ -15,7 +15,7 @@ export function backendFetch(path: string, init: RequestInit = {}) {
 
 export function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin');
-  return origin === (appOrigin() ?? request.nextUrl.origin);
+  return origin === (appOrigin(request) ?? request.nextUrl.origin);
 }
 
 type BffError = { code: string; status: number };

@@ -41,8 +41,8 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     page.on('request', (request) => requestedPaths.add(new URL(request.url()).pathname));
     await page.goto('/towers/new/wish?reading=reading-1');
     await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-    expect([...requestedPaths].filter((path) => path.startsWith('/saju/analyses/'))).toEqual([
-      '/saju/analyses/reading-1/wish-suggestions',
+    expect([...requestedPaths].filter((path) => path.startsWith('/api/saju/analyses/'))).toEqual([
+      '/api/saju/analyses/reading-1/wish-suggestions',
     ]);
     await page.getByRole('radio', { name: '상반기 안에 최종 합격하기' }).focus();
     await page.keyboard.press('ArrowRight');

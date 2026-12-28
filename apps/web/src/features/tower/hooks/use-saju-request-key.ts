@@ -1,8 +1,8 @@
 'use client';
 
-import { isLivePublicSaju } from '@moun/api/server';
 import { use } from 'react';
 
+import { isApiMockingEnabled } from '@/shared/apis/mocking';
 import { useFlowDraft } from '@/shared/stores/flow-draft';
 import { isResourceId } from '@/shared/utils/text';
 
@@ -11,13 +11,13 @@ export type TowerSearchParams = Promise<Record<string, string | string[] | undef
 export function useSajuRequestKey(searchParams: TowerSearchParams) {
   const { reading } = use(searchParams);
   const requestKey = useFlowDraft(
-    (draft) => (isLivePublicSaju ? undefined : reading) ?? draft.requestKey,
+    (draft) => (isApiMockingEnabled ? reading : undefined) ?? draft.requestKey,
   );
   return isResourceId(requestKey) ? requestKey : null;
 }
 
 export const demoReadingQuery = (requestKey: string | null): '' | `?reading=${string}` =>
-  !isLivePublicSaju && requestKey?.startsWith('reading-')
+  isApiMockingEnabled && requestKey?.startsWith('reading-')
     ? `?reading=${encodeURIComponent(requestKey)}`
     : '';
 

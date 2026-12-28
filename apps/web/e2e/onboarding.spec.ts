@@ -75,7 +75,7 @@ test('온보딩에서 작성한 정보와 고민 분야로 사주 분석을 요�
   await expect(page.getByRole('radio', { name: /직장·취업/ })).toBeChecked();
 
   const request = page.waitForRequest(
-    (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/saju/analyses',
+    (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/api/saju/analyses',
   );
   await next.click();
   expect((await request).postDataJSON()).toEqual({
