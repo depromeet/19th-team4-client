@@ -8,6 +8,7 @@ import type { CalculationResultDayMaster } from './calculation-result-day-master
 import type { CalculationResultEngines } from './calculation-result-engines';
 import type { CalculationResultFiveElements } from './calculation-result-five-elements';
 import type { CalculationResultLackingElement } from './calculation-result-lacking-element';
+import type { CalculationResultLackingElementsItem } from './calculation-result-lacking-elements-item';
 import type { PillarsResult } from './pillars-result';
 import type { YearFlowResult } from './year-flow-result';
 
@@ -19,4 +20,10 @@ export interface CalculationResult {
   lackingElement: CalculationResultLackingElement;
   pastYear: YearFlowResult;
   targetYear: YearFlowResult;
+  /**
+   * [제안] 부족한 기운 1–2개. 첫 값은 lackingElement와 같다
+   * @minItems 1
+   * @maxItems 2
+   */
+  lackingElements?: CalculationResultLackingElementsItem[];
 }

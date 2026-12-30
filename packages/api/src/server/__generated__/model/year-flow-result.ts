@@ -9,7 +9,10 @@ import type { PillarResult } from './pillar-result';
 
 export interface YearFlowResult {
   year: number;
-  /** @nullable */
+  /**
+   * [제안] pastYear에도 값을 채운다. 0–100
+   * @nullable
+   */
   flowScore?: number | null;
   monthlyScores: number[];
   bestMonth: number;
@@ -18,4 +21,16 @@ export interface YearFlowResult {
   quarterScores: number[];
   bestPeriod: MonthPeriod;
   lowestPeriod: MonthPeriod;
+  /**
+   * [제안] 점수가 가장 높은 달 1–2개. targetYear에만 있다
+   * @maxItems 2
+   */
+  bestMonths?: number[];
+  /** [제안] 쉬어 갈 달. targetYear에만 있다 */
+  restPeriod?: MonthPeriod | null;
+  /**
+   * [제안] 점수가 가장 낮은 달 1–2개. pastYear에만 있다
+   * @maxItems 2
+   */
+  lowMonths?: number[];
 }
