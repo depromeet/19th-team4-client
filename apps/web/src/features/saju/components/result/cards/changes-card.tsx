@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import { cn } from '@/shared/utils/cn';
 
 import type { ResultView } from '../../../utils/result-view';
@@ -11,24 +9,22 @@ export function ChangesCard({ view }: { view: ResultView['changes'] }) {
   return (
     <>
       <CardTitle eyebrow={view.eyebrow}>{view.title}</CardTitle>
-      <dl className="mt-[calc(var(--block-gap)+4px)] mb-[calc(var(--block-gap)+8px)] flex flex-col gap-[calc(var(--block-gap)-2px)]">
+      <dl className={styles.rows}>
         {view.items.map(({ label, from, to }, i) => (
           <div
             key={i}
             className="grid grid-cols-[52px_1fr]"
-            style={{ '--delay': `${0.45 + i * 0.75}s` } as CSSProperties}
+            style={{ '--delay': `${0.45 + i * 0.75}s` }}
           >
             <dt className="pt-[3px] text-body-sm text-label-alternative">{label}</dt>
             <dd>
-              <s className={cn(styles.body, styles.strike, 'no-underline')}>{from}</s>
-              <span className="block pt-1">
-                <strong
-                  className={cn(styles.rise, 'block text-title-lg')}
-                  style={{ '--delay': `${0.8 + i * 0.75}s`, '--rise': '8px' } as CSSProperties}
-                >
-                  {to}
-                </strong>
-              </span>
+              <s className={cn(styles.strike, 'text-title-sm font-medium no-underline')}>{from}</s>
+              <strong
+                className={cn(styles.rise, 'block pt-1 text-title-lg')}
+                style={{ '--delay': `${0.8 + i * 0.75}s`, '--rise': '8px' }}
+              >
+                {to}
+              </strong>
             </dd>
           </div>
         ))}

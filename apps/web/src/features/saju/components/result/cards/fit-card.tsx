@@ -1,12 +1,10 @@
-import type { CSSProperties } from 'react';
-
 import { cn } from '@/shared/utils/cn';
 
 import type { ResultView } from '../../../utils/result-view';
 import { CardTitle } from '../result-text';
 import styles from '../result.module.css';
 
-const delay = (seconds: number) => ({ '--delay': `${seconds.toFixed(2)}s` }) as CSSProperties;
+const delay = (seconds: number) => ({ '--delay': `${seconds.toFixed(2)}s` });
 
 function MarkedList({
   items,
@@ -22,7 +20,7 @@ function MarkedList({
       {items.map((item, i) => (
         <li
           key={i}
-          className={cn(styles.body, styles.rise, 'flex gap-2.5')}
+          className={cn(styles.rise, 'flex gap-2.5 text-title-sm font-medium')}
           style={delay(startAt + i * 0.4)}
         >
           <svg

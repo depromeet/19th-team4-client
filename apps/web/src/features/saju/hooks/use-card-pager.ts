@@ -1,7 +1,7 @@
 import { animate, type MotionValue, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { clamp, easeInOutCubic, easeOutCubic } from '../utils/easing';
+import { clamp, easeInOutCubic, easeOutCubic } from '@/shared/utils/easing';
 
 /** 버튼, 휠, 키보드로 넘길 때 */
 const GLIDE_S = 0.95;
@@ -33,7 +33,7 @@ type Drag = {
 
 /** 이 거리에서 손을 놓았을 때 갈 방향 (-1, 0, 1) */
 export function settleDirection(distance: number, speed: number) {
-  if (Math.abs(speed) > NEXT_SPEED && speed * distance >= 0) return Math.sign(speed);
+  if (Math.abs(speed) > NEXT_SPEED) return speed * distance < 0 ? 0 : Math.sign(speed);
   return Math.abs(distance) > NEXT_DISTANCE ? Math.sign(distance) : 0;
 }
 
@@ -93,21 +93,23 @@ export function useCardPager(
     element.addEventListener(
       'touchstart',
       (event) => {
+        if (event.touches.length > 1) {
+          // 넘기는 중에 다른 손가락이 닿으면 무시하고, 아니면 확대로 본다.
+          if (!drag?.vertical) drag = null;
+          return;
+        }
         const touch = event.touches[0]!;
-        drag =
-          event.touches.length > 1
-            ? null
-            : {
-                id: touch.identifier,
-                x: touch.clientX,
-                y: touch.clientY,
-                from: Math.round(position.get()),
-                start: 0,
-                vertical: null,
-                lastY: touch.clientY,
-                lastAt: event.timeStamp,
-                speed: 0,
-              };
+        drag = {
+          id: touch.identifier,
+          x: touch.clientX,
+          y: touch.clientY,
+          from: Math.round(position.get()),
+          start: 0,
+          vertical: null,
+          lastY: touch.clientY,
+          lastAt: event.timeStamp,
+          speed: 0,
+        };
       },
       { passive: true, signal },
     );

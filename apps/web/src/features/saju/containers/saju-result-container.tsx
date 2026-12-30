@@ -6,7 +6,6 @@ import {
   useGetSajuAnalysisSuspense,
 } from '@moun/api/server';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useMemo } from 'react';
@@ -70,8 +69,16 @@ function PublicResult({ requestKey, demoId }: { requestKey: string; demoId?: str
     <Result
       result={analysis.result}
       // 공유 링크로 여는 API 가 생기기 전까지는 예시 주소로만 볼 수 있다.
-      viewer={demoId === 'reading-shared' ? 'shared' : 'owner'}
-      wishHref={demoId ? `/towers/new?reading=${encodeURIComponent(demoId)}` : '/towers/new'}
+      viewer={
+        demoId === 'reading-shared'
+          ? { kind: 'shared' }
+          : {
+              kind: 'owner',
+              wishHref: demoId
+                ? `/towers/new?reading=${encodeURIComponent(demoId)}`
+                : '/towers/new',
+            }
+      }
     />
   );
 }
@@ -83,29 +90,13 @@ function MyResult() {
   if (analysis?.status !== 'COMPLETED' || !analysis.result) {
     return <StateMessage title="아직 사주 정보가 없어요" />;
   }
-  return <Result result={analysis.result} viewer="revisit" wishHref="/" />;
+  return <Result result={analysis.result} viewer={{ kind: 'revisit' }} />;
 }
 
-function Result({
-  result,
-  viewer,
-  wishHref,
-}: {
-  result: SajuAnalysisResult;
-  viewer: ResultViewer;
-  wishHref: Route;
-}) {
+function Result({ result, viewer }: { result: SajuAnalysisResult; viewer: ResultViewer }) {
   // Activity 가 보존한 화면은 뒤로/앞으로 갈 때만 이어서 본다. 새로 들어오면 첫 화면부터 시작한다.
   const { bfcacheId } = useRouter();
   const view = useMemo(() => toResultView(result), [result]);
   const { data: stones } = useSuspenseQuery(stonesQuery(view.stones));
-  return (
-    <SajuResultView
-      key={bfcacheId}
-      view={view}
-      stones={stones}
-      viewer={viewer}
-      wishHref={wishHref}
-    />
-  );
+  return <SajuResultView key={bfcacheId} view={view} stones={stones} viewer={viewer} />;
 }

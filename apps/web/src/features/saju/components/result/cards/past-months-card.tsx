@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import { cn } from '@/shared/utils/cn';
 
 import type { ResultView } from '../../../utils/result-view';
@@ -29,7 +27,7 @@ export function PastMonthsCard({ view }: { view: ResultView['pastMonths'] }) {
                   styles.month,
                   'grid aspect-square place-items-center rounded-16 bg-background-card text-title-sm text-label-assistive tabular-nums',
                 )}
-                style={{ '--i': i } as CSSProperties}
+                style={{ '--i': i }}
               >
                 {month}
                 <span className="sr-only">

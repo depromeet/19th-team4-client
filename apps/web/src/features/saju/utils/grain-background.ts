@@ -1,3 +1,5 @@
+import { clamp, smoothstep } from '@/shared/utils/easing';
+
 /** 디자인 프로토타입의 그레인 배경 셰이더. 색 덩어리 하나가 천천히 움직이고, 로딩 중에는 모양이 계속 바뀐다. */
 const VERTEX = `attribute vec2 aPos;
 void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }`;
@@ -263,8 +265,7 @@ void main(){
 type Rgb = readonly [number, number, number];
 
 export type GrainParams = {
-  /** 바탕, 색 덩어리 세 개, 하이라이트 */
-  c0: Rgb;
+  /** 색 덩어리 세 개, 하이라이트. 바탕은 흰색(다크에서는 검정)이다. */
   c1: Rgb;
   c2: Rgb;
   c3: Rgb;
@@ -285,10 +286,12 @@ export type GrainParams = {
   edgeGlow: number;
 };
 
-export type GrainScene = (now: number) => {
+export type GrainFrame = {
   params: GrainParams;
   /** 다크에서 색을 얼마나 밝게 둘지 (0–1) */
   level: number;
+  /** 덩어리가 계속 모양을 바꾼다. */
+  loading?: boolean;
 };
 
 const EDGE_WIDTH = 0.5;
@@ -333,8 +336,6 @@ const UNIFORMS = [
   'uLoadTime',
 ] as const;
 
-const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
-
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type)!;
   gl.shaderSource(shader, source);
@@ -343,20 +344,18 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 }
 
 export class GrainBackground {
-  /** 매 프레임 그릴 색과 밝기 */
-  scene: GrainScene;
   dark = false;
-  /** 켜져 있는 동안 덩어리가 계속 모양을 바꾼다. */
-  loading = false;
 
   private gl: WebGLRenderingContext | null = null;
   private uniforms = {} as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
-  private readonly observer: ResizeObserver;
+  private readonly observer = new ResizeObserver(() => this.resize());
+  private readonly listeners = new AbortController();
   private frame = 0;
   private last = 0;
   private drawnAt = 0;
   private scale = 1;
   private slowFrames = 0;
+  private stillFrame: string | null = null;
   private rippleAt = -Infinity;
   // 매번 다른 장면에서 시작한다.
   private flowTime = Math.random() * 1000;
@@ -368,16 +367,27 @@ export class GrainBackground {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    scene: GrainScene,
+    /** 매 프레임 그릴 색과 밝기 */
+    private readonly scene: (now: number) => GrainFrame,
     /** 동작 줄이기: 색만 바꾸고 움직이지 않는다. */
     private readonly still: boolean,
   ) {
-    this.scene = scene;
-    this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
-    canvas.addEventListener('webglcontextlost', this.onLost);
-    canvas.addEventListener('webglcontextrestored', this.onRestored);
-    document.addEventListener('visibilitychange', this.onVisibility);
+    const { signal } = this.listeners;
+    canvas.addEventListener(
+      'webglcontextlost',
+      (event) => {
+        event.preventDefault();
+        this.pause();
+      },
+      { signal },
+    );
+    canvas.addEventListener('webglcontextrestored', () => this.start(), { signal });
+    document.addEventListener(
+      'visibilitychange',
+      () => (document.hidden ? this.pause() : this.resume()),
+      { signal },
+    );
     this.start();
   }
 
@@ -389,22 +399,8 @@ export class GrainBackground {
   destroy() {
     this.pause();
     this.observer.disconnect();
-    this.canvas.removeEventListener('webglcontextlost', this.onLost);
-    this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
-    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.listeners.abort();
   }
-
-  private readonly onLost = (event: Event) => {
-    event.preventDefault();
-    this.pause();
-  };
-
-  private readonly onRestored = () => this.start();
-
-  private readonly onVisibility = () => {
-    if (document.hidden) this.pause();
-    else this.resume();
-  };
 
   /** WebGL 을 쓸 수 없으면 아무것도 그리지 않고, 뒤의 기본 배경색이 보인다. */
   private start() {
@@ -446,6 +442,7 @@ export class GrainBackground {
     this.gl?.viewport(0, 0, this.canvas.width, this.canvas.height);
     // 크기가 바뀌면 캔버스가 비므로 다음 프레임에 바로 그린다.
     this.drawnAt = 0;
+    this.stillFrame = null;
   }
 
   private dpr() {
@@ -469,7 +466,7 @@ export class GrainBackground {
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
 
-    const { params: p, level: targetLevel } = this.scene(now);
+    const { params: p, level: targetLevel, loading } = this.scene(now);
     if (!this.still) {
       this.flowTime += dt * p.flowSpeed;
       this.gradTime += dt * p.gradSpeed;
@@ -485,28 +482,30 @@ export class GrainBackground {
     const tone = (color: Rgb): Rgb => {
       const mean = (color[0] + color[1] + color[2]) / 3;
       const press = (value: number) =>
-        value + (clamp01(mean + (value - mean) * 2.4) * level - value) * darkness;
+        value + (clamp(mean + (value - mean) * 2.4) * level - value) * darkness;
       return [press(color[0]), press(color[1]), press(color[2])];
     };
 
-    const active = this.loading && !this.still;
-    this.loadProgress = clamp01(this.loadProgress + (active ? dt : -dt) / LOADING_FADE_S);
+    if (this.still) {
+      // 움직이지 않으므로 색이 바뀔 때만 그린다.
+      const frame = JSON.stringify([p, darkness, level]);
+      if (frame === this.stillFrame) return;
+      this.stillFrame = frame;
+    }
+
+    const active = loading && !this.still;
+    this.loadProgress = clamp(this.loadProgress + (active ? dt : -dt) / LOADING_FADE_S);
     // 로딩을 시작할 때는 모양이 서서히 자라지 않고 바로 보인다.
     if (active && !this.loadTime) this.loadProgress = 1;
     this.loadTime = this.loadProgress ? this.loadTime + (dt * p.flowSpeed) / 1.4 : 0;
-    const load = this.loadProgress * this.loadProgress * (3 - 2 * this.loadProgress);
+    const load = smoothstep(0, 1, this.loadProgress);
 
     gl.uniform2f(u.uRes, this.canvas.width, this.canvas.height);
     gl.uniform1f(u.uDpr, this.dpr());
     gl.uniform1f(u.uFlowTime, this.flowTime);
     gl.uniform1f(u.uGradTime, this.gradTime);
     gl.uniform1f(u.uGrainSeed, this.still ? 0 : Math.floor((now / 1000) * 24) % 997);
-    gl.uniform3f(
-      u.uC0,
-      p.c0[0] * (1 - darkness),
-      p.c0[1] * (1 - darkness),
-      p.c0[2] * (1 - darkness),
-    );
+    gl.uniform3f(u.uC0, 1 - darkness, 1 - darkness, 1 - darkness);
     gl.uniform3f(u.uC1, ...tone(p.c1));
     gl.uniform3f(u.uC2, ...tone(p.c2));
     gl.uniform3f(u.uC3, ...tone(p.c3));
@@ -523,7 +522,7 @@ export class GrainBackground {
     gl.uniform1f(u.uEdgeGlow, p.edgeGlow * (1 - 0.75 * darkness));
     gl.uniform1f(u.uEdgeWidth, EDGE_WIDTH);
     gl.uniform1f(u.uBottomLight, BOTTOM_LIGHT * (1 - 0.8 * darkness));
-    gl.uniform1f(u.uTrans, clamp01((now - this.rippleAt) / 1000 / RIPPLE_S));
+    gl.uniform1f(u.uTrans, clamp((now - this.rippleAt) / 1000 / RIPPLE_S));
     gl.uniform1f(u.uLoad, load);
     gl.uniform1f(u.uLoadTime, this.loadTime);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

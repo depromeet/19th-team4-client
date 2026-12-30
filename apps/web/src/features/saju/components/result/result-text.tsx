@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment } from 'react';
+import { Fragment } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
@@ -9,34 +9,14 @@ import styles from './result.module.css';
 const UNBROKEN_LENGTH = 14;
 
 const words = (text: string) => text.split(/(\s+)/).filter(Boolean);
+const countWords = (text: string) => words(text).filter((word) => word.trim()).length;
 
-/** 단어가 차례로 올라오는 제목 */
-export function CardTitle({ eyebrow, children }: { eyebrow?: string; children: string }) {
-  let index = 0;
-  return (
-    <hgroup className="flex flex-col gap-2">
-      {eyebrow && <p className="text-body-sm text-label-alternative">{eyebrow}</p>}
-      <h2 className="text-headline whitespace-pre-line">
-        {words(children).map((word, i) =>
-          word.trim() ? (
-            <span key={i} className={styles.word} style={{ '--i': index++ } as CSSProperties}>
-              {word}
-            </span>
-          ) : (
-            <Fragment key={i}>{word}</Fragment>
-          ),
-        )}
-      </h2>
-    </hgroup>
-  );
-}
-
-/** 단어를 센 순서대로 켜지게 나눈다. */
-function Spoken({ text, from }: { text: string; from: number }) {
+/** 단어마다 --i 로 순서를 매겨 차례로 나타나게 한다. */
+function Words({ text, className, from = 0 }: { text: string; className?: string; from?: number }) {
   let index = from;
   return words(text).map((word, i) =>
     word.trim() ? (
-      <span key={i} className={styles.spoken} style={{ '--i': index++ } as CSSProperties}>
+      <span key={i} className={className} style={{ '--i': index++ }}>
         {word}
       </span>
     ) : (
@@ -45,7 +25,16 @@ function Spoken({ text, from }: { text: string; from: number }) {
   );
 }
 
-const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+export function CardTitle({ eyebrow, children }: { eyebrow?: string; children: string }) {
+  return (
+    <hgroup className="flex flex-col gap-2">
+      {eyebrow && <p className="text-body-sm text-label-alternative">{eyebrow}</p>}
+      <h2 className="text-headline whitespace-pre-line">
+        <Words text={children} className={styles.word} />
+      </h2>
+    </hgroup>
+  );
+}
 
 type CardLinesProps = {
   lines: readonly Line[];
@@ -60,7 +49,9 @@ export function CardLines({ lines, spoken, highlightAt, className }: CardLinesPr
   // 화면 전체에서 몇 번째 단어인지 세어 앞 문장이 끝난 뒤 이어서 켠다.
   let spokenWords = 0;
   return (
-    <div className={cn(styles.body, 'flex flex-col gap-2 text-label-normal', className)}>
+    <div
+      className={cn('flex flex-col gap-2 text-title-sm font-medium text-label-normal', className)}
+    >
       {lines.map(({ text, highlight }, i) => {
         const at = highlight ? text.indexOf(highlight) : -1;
         const parts =
@@ -72,12 +63,16 @@ export function CardLines({ lines, spoken, highlightAt, className }: CardLinesPr
           <p
             key={i}
             className={cn('text-pretty whitespace-pre-line', !spoken && styles.line)}
-            style={{ '--i': i } as CSSProperties}
+            style={{ '--i': i }}
           >
             {parts.map((part, j) => {
               const from = spokenWords;
               if (spoken) spokenWords += countWords(part);
-              const content = spoken ? <Spoken text={part} from={from} /> : part;
+              const content = spoken ? (
+                <Words text={part} className={styles.spoken} from={from} />
+              ) : (
+                part
+              );
               if (j !== 1) return <Fragment key={j}>{content}</Fragment>;
               const start = spoken ? 0.6 + 0.075 * (spokenWords - 1) : delay;
               return (
@@ -87,11 +82,7 @@ export function CardLines({ lines, spoken, highlightAt, className }: CardLinesPr
                     styles.highlight,
                     part.length <= UNBROKEN_LENGTH && 'whitespace-nowrap',
                   )}
-                  style={
-                    start === undefined
-                      ? undefined
-                      : ({ '--highlight-delay': `${start}s` } as CSSProperties)
-                  }
+                  style={start === undefined ? undefined : { '--highlight-delay': `${start}s` }}
                 >
                   {content}
                 </mark>

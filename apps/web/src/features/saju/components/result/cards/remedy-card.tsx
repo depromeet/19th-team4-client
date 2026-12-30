@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import type { ResultView } from '../../../utils/result-view';
 import { CardLines, CardTitle } from '../result-text';
@@ -24,14 +24,13 @@ type RemedyCardProps = {
 export function RemedyCard({ view, active, still, onPick }: RemedyCardProps) {
   const reelRef = useRef<HTMLSpanElement>(null);
   const windowRef = useRef<HTMLSpanElement>(null);
-  const [rolling, setRolling] = useState(false);
+  const listRef = useRef<HTMLSpanElement>(null);
   const pick = useEffectEvent(onPick);
   const { actions } = view;
   const steps = actions.length * ROUNDS;
 
   useEffect(() => {
-    if (!active) return;
-    if (still) return pick();
+    if (!active || still) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     let animations: Animation[] = [];
     timers.push(
@@ -42,8 +41,7 @@ export function RemedyCard({ view, active, still, onPick }: RemedyCardProps) {
         const duration = ROLL_BASE_MS + steps * ROLL_STEP_MS;
         // 구르는 동안에는 가장 긴 말에 맞추고, 멈추면서 고른 말의 너비로 좁힌다.
         const narrow = frame.offsetWidth;
-        const wide = Math.max(narrow, reel.scrollWidth);
-        setRolling(true);
+        const wide = Math.max(narrow, listRef.current!.offsetWidth);
         animations = [
           reel.animate(
             [
@@ -67,16 +65,12 @@ export function RemedyCard({ view, active, still, onPick }: RemedyCardProps) {
             { duration },
           ),
         ];
-        timers.push(
-          setTimeout(pick, duration * PICK_AT),
-          setTimeout(() => setRolling(false), duration),
-        );
+        timers.push(setTimeout(pick, duration * PICK_AT));
       }, ROLL_DELAY_MS),
     );
     return () => {
       timers.forEach(clearTimeout);
       animations.forEach((animation) => animation.cancel());
-      setRolling(false);
     };
   }, [active, steps, still]);
 
@@ -90,18 +84,16 @@ export function RemedyCard({ view, active, still, onPick }: RemedyCardProps) {
         <span ref={windowRef} className="relative min-w-0 overflow-hidden">
           <span ref={reelRef} className="block">
             {actions[0]}
-            {rolling && (
-              <span
-                aria-hidden
-                className="absolute bottom-full left-0 flex flex-col-reverse whitespace-nowrap"
-              >
-                {Array.from({ length: steps }, (_, i) => (
-                  <span key={i} className="block">
-                    {actions[(steps * actions.length - (i + 1)) % actions.length]}
-                  </span>
-                ))}
-              </span>
-            )}
+            {/* 구를 말들. 평소에는 창 위로 가려져 있다. */}
+            <span
+              ref={listRef}
+              aria-hidden
+              className="absolute bottom-full left-0 flex flex-col-reverse whitespace-nowrap"
+            >
+              {Array.from({ length: steps }, (_, i) => (
+                <span key={i}>{actions[(steps - (i + 1)) % actions.length]}</span>
+              ))}
+            </span>
           </span>
         </span>
         <span aria-hidden className="text-label-disabled">

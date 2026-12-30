@@ -19,7 +19,7 @@ import { yearLabel } from './year-label';
 /** 본문 한 문장. highlight 는 형광펜을 칠할 부분이다. */
 export type Line = { text: string; highlight?: string };
 
-type StoneView = { src: string | null; fieldName: string };
+export type StoneView = { src: string | null; fieldName: string };
 
 export type ResultView = ReturnType<typeof toResultView>;
 
@@ -64,8 +64,6 @@ const STEM_ELEMENT_NAME: Record<Element, string> = {
 
 const stemName = (stem: Stem) => `${STEMS[stem].name}${STEM_ELEMENT_NAME[STEMS[stem].element]}`;
 
-const isStem = (value: string): value is Stem => value in STEMS;
-
 /** 서버가 보내지 않은 값은 필드 이름을 그대로 보여준다. */
 const line = (value: HighlightedText | undefined | null, fieldName: string): Line =>
   value?.text
@@ -88,12 +86,17 @@ const lines = (
   fieldName: string,
 ) => fill(values, count, fieldName, line);
 
-const texts = (values: readonly string[] | undefined | null, count: number, fieldName: string) =>
-  fill(values, count, fieldName, (value, name) => value || name);
+const texts = (values: readonly string[] | undefined | null, fieldName: string) =>
+  fill(values, 3, fieldName, (value, name) => value || name);
 
-const elementMeanings = (values: readonly ElementMeaning[] | undefined, fieldName: string) =>
+const elementMeanings = (
+  values: readonly ElementMeaning[] | undefined,
+  fieldName: string,
+  owner: string,
+) =>
   fill(values, 1, fieldName, (value, name) => ({
     element: value?.element ? ELEMENT_NAME[value.element] : `${name}.element`,
+    owner,
     meaning: value?.meaning || `${name}.meaning`,
   }));
 
@@ -114,8 +117,7 @@ export function toResultView(result: SajuAnalysisResult, now?: Date) {
     ? CONCERN_LABEL[result.concernCategory]
     : 'concernCategory';
   const concernTopic = concern.replace(/운$/, '');
-  const ganji = ({ stem, branch }: PillarResult) =>
-    `${isStem(stem) ? STEMS[stem].name : stem}${BRANCHES[branch]}년`;
+  const ganji = ({ stem, branch }: PillarResult) => `${STEMS[stem].name}${BRANCHES[branch]}년`;
 
   const pastScore = pastYear.flowScore ?? null;
   const targetScore = targetYear.flowScore ?? null;
@@ -127,22 +129,33 @@ export function toResultView(result: SajuAnalysisResult, now?: Date) {
     'calculation.lackingElements',
     (element, fieldName) => (element ? ELEMENT_NAME[element] : fieldName),
   );
-  const lackingText = lacking
-    .map((element, i) =>
-      i < lacking.length - 1 ? `${withParticle(element, '과', '와')} ` : element,
-    )
-    .join('');
+  const lackingText = lacking.reduce(
+    (text, element) => `${withParticle(text, '과', '와')} ${element}`,
+  );
 
   const targetScoreText =
     targetScore === null ? 'calculation.targetYear.flowScore' : `${targetScore}점`;
 
   return {
-    name,
-    concern,
-    labels: { past, target },
+    /** 화면마다 속한 목차 */
+    chapters: {
+      overview: '한눈에 보기',
+      pastMonths: past,
+      pastEnergy: past,
+      keyword: target,
+      targetEnergy: target,
+      changes: target,
+      topThree: concern,
+      fit: concern,
+      dayMaster: '나에 대한 해석',
+      impression: '나에 대한 해석',
+      neededEnergy: '나의 기운',
+      remedy: '개운법',
+      wish: '소원',
+    } satisfies Record<CardKey, string>,
     /** 화면마다 배경에 드는 기운 */
     tones: {
-      pastEnergy: isStem(pastYear.ganji.stem) ? STEMS[pastYear.ganji.stem].element : undefined,
+      pastEnergy: STEMS[pastYear.ganji.stem].element,
       dayMaster: STEMS[dayMaster].element,
       neededEnergy: calculation.lackingElements?.[0] ?? calculation.lackingElement,
     } as Partial<Record<CardKey, Element>>,
@@ -194,14 +207,18 @@ export function toResultView(result: SajuAnalysisResult, now?: Date) {
     pastEnergy: {
       eyebrow: `${past}의 기운 · ${ganji(pastYear.ganji)}`,
       title: screens?.pastEnergy?.title || 'screens.pastEnergy.title',
-      elements: elementMeanings(screens?.pastEnergy?.elements, 'screens.pastEnergy.elements'),
+      elements: elementMeanings(
+        screens?.pastEnergy?.elements,
+        'screens.pastEnergy.elements',
+        `${name}에게는`,
+      ),
       lines: lines(screens?.pastEnergy?.sentences, 2, 'screens.pastEnergy.sentences'),
     },
     keyword: {
       eyebrow: `${target} 운세 키워드`,
       title: screens?.keyword?.title || 'screens.keyword.title',
-      from: { score: pastScore, fieldName: 'calculation.pastYear.flowScore' },
-      to: { score: targetScore, fieldName: 'calculation.targetYear.flowScore' },
+      from: { label: past, score: pastScore, fieldName: 'calculation.pastYear.flowScore' },
+      to: { label: target, score: targetScore, fieldName: 'calculation.targetYear.flowScore' },
       lines: [
         {
           text:
@@ -217,7 +234,11 @@ export function toResultView(result: SajuAnalysisResult, now?: Date) {
     targetEnergy: {
       eyebrow: `${target}의 기운 · ${ganji(targetYear.ganji)}`,
       title: `${target}엔 어떤 기운이 들어올까요?`,
-      elements: elementMeanings(screens?.targetEnergy?.elements, 'screens.targetEnergy.elements'),
+      elements: elementMeanings(
+        screens?.targetEnergy?.elements,
+        'screens.targetEnergy.elements',
+        `${name}에게는`,
+      ),
       lines: lines(screens?.targetEnergy?.sentences, 2, 'screens.targetEnergy.sentences'),
     },
     changes: {
@@ -243,8 +264,8 @@ export function toResultView(result: SajuAnalysisResult, now?: Date) {
     fit: {
       eyebrow: `${concern} · 나에게 맞는 ${result.concernCategory === 'CAREER' ? '자리' : '방식'}`,
       title: screens?.fit?.title || 'screens.fit.title',
-      fits: texts(screens?.fit?.fits, 3, 'screens.fit.fits'),
-      cautions: texts(screens?.fit?.cautions, 3, 'screens.fit.cautions'),
+      fits: texts(screens?.fit?.fits, 'screens.fit.fits'),
+      cautions: texts(screens?.fit?.cautions, 'screens.fit.cautions'),
     },
     dayMaster: {
       eyebrow: `나를 나타내는 기운, 일간 · ${stemName(dayMaster)}`,
@@ -269,7 +290,7 @@ export function toResultView(result: SajuAnalysisResult, now?: Date) {
     remedy: {
       eyebrow: '일상에서 해볼 개운법',
       title: '오늘 하나만 해본다면?',
-      actions: texts(screens?.remedy?.actions, 3, 'screens.remedy.actions'),
+      actions: texts(screens?.remedy?.actions, 'screens.remedy.actions'),
       lines: [line(screens?.remedy?.reason, 'screens.remedy.reason')],
     },
     wish: {

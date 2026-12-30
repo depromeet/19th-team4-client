@@ -24,7 +24,7 @@ export function StoneImage({ stone, width }: { stone: LoadedStone; width: number
       width={width}
       height={height}
       draggable={false}
-      className="max-w-none select-none"
+      className="max-w-none object-contain select-none"
       style={{ width, height }}
     />
   );

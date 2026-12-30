@@ -1,9 +1,8 @@
-export const clamp = (value: number, min: number, max: number) =>
-  Math.min(Math.max(value, min), max);
+export const clamp = (value: number, min = 0, max = 1) => Math.min(Math.max(value, min), max);
 
 /** a 에서 b 까지 가는 동안 0 → 1 로 부드럽게 바뀐다. (GLSL smoothstep) */
 export function smoothstep(a: number, b: number, value: number) {
-  const t = clamp((value - a) / (b - a), 0, 1);
+  const t = clamp((value - a) / (b - a));
   return t * t * (3 - 2 * t);
 }
 

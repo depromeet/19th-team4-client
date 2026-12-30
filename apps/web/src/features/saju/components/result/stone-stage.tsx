@@ -4,18 +4,16 @@ import type { MotionValue } from 'motion/react';
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { WishGemTransition } from '@/shared/components/wish-transition';
+import { clamp } from '@/shared/utils/easing';
 
-import type { CardKey } from '../../utils/cards';
+import { type CardKey, SMALL_HEIGHT } from '../../utils/cards';
 import type { LoadedStones } from '../../utils/stone-images';
-import { STONE_KEYS, type StoneKey, StoneWorld } from '../../utils/stone-world';
+import { STONE_KEYS, type StoneKey, type StoneStart, StoneWorld } from '../../utils/stone-world';
 import { StoneImage } from './stone-image';
 
 /** 돌은 이 너비로 그려 두고 transform 으로만 줄인다. */
 const DRAWN_WIDTH = 240;
-const SMALL_HEIGHT = 770;
 const SHADOW_WIDTH = 100;
-
-export type StoneStart = { centerX: number; centerY: number; width: number };
 
 type StoneStageProps = {
   stones: LoadedStones;
@@ -23,8 +21,7 @@ type StoneStageProps = {
   card: CardKey;
   /** 11-13 에서 개운법이 정해진 횟수 */
   remedyPicks: number;
-  /** 11-1 에서 보이던 내 돌의 자리 */
-  start: StoneStart | null;
+  start: StoneStart;
   still: boolean;
   /** 마지막 화면에서 돌탑이 설 상자 */
   towerRef: RefObject<HTMLElement | null>;
@@ -73,7 +70,7 @@ export function StoneStage({
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     observer.observe(towerRef.current!);
-    if (start) world.dropMine(start);
+    world.dropMine(start);
 
     const elements = STONE_KEYS.map((key) => ({
       key,
@@ -100,7 +97,7 @@ export function StoneStage({
     let last = performance.now();
     let request = 0;
     const tick = (now: number) => {
-      world.advance(Math.min(0.1, Math.max(0, (now - last) / 1000)));
+      world.advance(clamp((now - last) / 1000, 0, 0.1));
       last = now;
       draw();
       request = requestAnimationFrame(tick);

@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from 'react';
+import type { RefObject } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/utils/cn';
@@ -30,8 +30,7 @@ export function IntroScreen({
   elapsed,
   onStart,
 }: IntroScreenProps) {
-  const appearAt = (seconds: number) =>
-    ({ '--delay': `${(seconds - elapsed).toFixed(2)}s` }) as CSSProperties;
+  const appearAt = (seconds: number) => ({ '--delay': `${(seconds - elapsed).toFixed(2)}s` });
   return (
     <section
       aria-label="나의 돌"
@@ -40,7 +39,7 @@ export function IntroScreen({
       className={styles.intro}
     >
       <p
-        className={cn(styles.body, styles.introText, 'text-label-alternative')}
+        className={cn(styles.introText, 'text-title-sm font-medium text-label-alternative')}
         style={appearAt(1.4)}
       >
         {view.eyebrow}
@@ -55,12 +54,12 @@ export function IntroScreen({
         <div
           ref={stoneRef}
           className={cn(styles.introStone, leaving && 'invisible')}
-          style={{ '--stone-delay': `${(0.55 - elapsed).toFixed(2)}s` } as CSSProperties}
+          style={appearAt(0.55)}
         >
           <StoneImage stone={stone} width={STONE_WIDTH} />
         </div>
       </div>
-      <p className={cn(styles.body, styles.introText)} style={appearAt(1.9)}>
+      <p className={cn(styles.introText, 'text-title-sm font-medium')} style={appearAt(1.9)}>
         {view.sentence}
       </p>
       <div

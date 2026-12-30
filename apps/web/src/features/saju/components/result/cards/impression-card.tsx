@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import { cn } from '@/shared/utils/cn';
 
 import type { ResultView } from '../../../utils/result-view';
@@ -14,14 +12,14 @@ export function ImpressionCard({ view }: { view: ResultView['impression'] }) {
   return (
     <>
       <CardTitle eyebrow={view.eyebrow}>{view.title}</CardTitle>
-      <ul className="mt-[calc(var(--block-gap)+4px)] mb-[calc(var(--block-gap)+8px)] flex flex-col gap-[calc(var(--block-gap)-2px)]">
+      <ul className={styles.rows}>
         {view.traits.map(({ label, visibility, fieldName }, i) => {
           const visible = visibility !== null && visibility >= VISIBLE_FROM;
           return (
             <li
               key={i}
               className={cn(styles.rise, 'flex flex-col gap-2.5')}
-              style={{ '--delay': `${0.4 + i * 0.4}s`, '--rise': '12px' } as CSSProperties}
+              style={{ '--delay': `${0.4 + i * 0.4}s`, '--rise': '12px' }}
             >
               <p className="flex justify-between gap-3 text-title-sm">
                 {label}
@@ -41,12 +39,10 @@ export function ImpressionCard({ view }: { view: ResultView['impression'] }) {
                     'block h-full rounded-full',
                     visible ? 'bg-accent-strong' : 'bg-label-assistive',
                   )}
-                  style={
-                    {
-                      width: `${visibility ?? 0}%`,
-                      '--delay': `${0.55 + i * 0.4}s`,
-                    } as CSSProperties
-                  }
+                  style={{
+                    width: `${visibility ?? 0}%`,
+                    '--delay': `${0.55 + i * 0.4}s`,
+                  }}
                 />
               </span>
             </li>

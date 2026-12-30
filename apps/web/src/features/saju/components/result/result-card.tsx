@@ -4,8 +4,8 @@ import * as m from 'motion/react-m';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/shared/utils/cn';
+import { clamp, smoothstep } from '@/shared/utils/easing';
 
-import { smoothstep } from '../../utils/easing';
 import styles from './result.module.css';
 
 type ResultCardProps = {
@@ -28,7 +28,7 @@ export function ResultCard({
   className,
   children,
 }: ResultCardProps) {
-  const distance = useTransform(position, (value) => Math.min(Math.max(value - index, -1), 1));
+  const distance = useTransform(position, (value) => clamp(value - index, -1, 1));
   const opacity = useTransform(distance, (value) => 1 - smoothstep(0.06, 0.52, Math.abs(value)));
   const visibility = useTransform(distance, (value) =>
     Math.abs(value) < 0.6 ? 'visible' : 'hidden',
@@ -37,7 +37,6 @@ export function ResultCard({
     <m.section
       aria-label={label}
       inert={!active}
-      data-card={index}
       data-on={active || undefined}
       data-tone={tone}
       className={cn(styles.card, className)}

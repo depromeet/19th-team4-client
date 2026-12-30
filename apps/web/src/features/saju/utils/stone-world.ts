@@ -1,3 +1,5 @@
+import { clamp } from '@/shared/utils/easing';
+
 import { CARD_INDEX, type CardKey } from './cards';
 
 /** 뒤에 그리는 돌부터 앞에 그리는 돌 순서 */
@@ -57,8 +59,10 @@ type Body = {
   vBottom: number;
   vWidth: number;
   touched: boolean;
-  leftFrom: { x: number; rotation: number };
 };
+
+/** 11-1 에서 보이던 내 돌의 자리 */
+export type StoneStart = { centerX: number; centerY: number; width: number };
 
 export type StoneFrame = {
   visible: boolean;
@@ -107,7 +111,6 @@ export class StoneWorld {
   private rest = 0;
   private queue: { at: number; run: () => void }[] = [];
   private card: CardKey = 'overview';
-  private remedyPicked = false;
 
   constructor(
     ratios: Record<StoneKey, number>,
@@ -130,7 +133,6 @@ export class StoneWorld {
             vBottom: 0,
             vWidth: 0,
             touched: false,
-            leftFrom: { x: 0, rotation: 0 },
           } satisfies Body,
         ];
       }),
@@ -142,7 +144,7 @@ export class StoneWorld {
   }
 
   /** 11-1 에서 보이던 자리와 크기에서 바닥으로 떨어진다. (화면 좌표) */
-  dropMine(from: { centerX: number; centerY: number; width: number }) {
+  dropMine(from: StoneStart) {
     if (this.still) return;
     const { mine } = this.bodies;
     const { scale, ground, height, width } = this.layout;
@@ -156,7 +158,6 @@ export class StoneWorld {
 
   /** 화면이 바뀌면 그 화면에 머무는 돌만 들어오고 나머지는 나간다. */
   enter(card: CardKey) {
-    if (card !== 'remedy') this.remedyPicked = false;
     this.card = card;
     this.queue = [];
     const index = CARD_INDEX[card];
@@ -168,7 +169,7 @@ export class StoneWorld {
       }
       // 두 번째 필요한 기운은 개운법이 정해진 뒤에 얹힌다.
       if (key === 'neededNext' && card === 'remedy' && this.bodies[key].phase === 'away') {
-        if (this.still || this.remedyPicked) this.come(key);
+        if (this.still) this.come(key);
         continue;
       }
       this.after(this.delay(key), () => this.come(key));
@@ -177,7 +178,6 @@ export class StoneWorld {
 
   /** 11-13 에서 개운법이 하나로 멈춘 순간 */
   pickRemedy() {
-    this.remedyPicked = true;
     if (this.card === 'remedy') this.come('neededNext');
   }
 
@@ -227,7 +227,7 @@ export class StoneWorld {
   private camera(position: number) {
     const { height, ground, scale, tower } = this.layout;
     const last = CARD_INDEX.wish;
-    const t = Math.min(Math.max(position - (last - 1), 0), 1);
+    const t = clamp(position - (last - 1));
     const stack =
       this.heightOf('mine') * 0.93 + this.heightOf('needed') * 0.9 + this.heightOf('neededNext');
     const towerScale = (tower.height - 10) / stack;
@@ -293,7 +293,7 @@ export class StoneWorld {
     if (this.still) return;
     if (key === 'targetStem' || key === 'targetBranch') {
       body.x = (key === 'targetStem' ? -1 : 1) * this.side();
-      body.rotation = rolled(body, place.x, 0);
+      body.rotation = rolled(body, body.x - place.x);
     } else {
       const { height, ground, scale } = this.layout;
       body.bottom = (height - ground) / scale + 60;
@@ -305,7 +305,8 @@ export class StoneWorld {
     const body = this.bodies[key];
     if (body.phase === 'away' || body.phase === 'leaving') return;
     body.phase = this.still ? 'away' : 'leaving';
-    body.leftFrom = { x: body.x, rotation: body.rotation };
+    // 떨어지던 돌은 멈췄다가 떠난다. 그대로 두면 바닥을 뚫고 내려간다.
+    body.vBottom = Math.max(0, body.vBottom);
   }
 
   private step(h: number) {
@@ -326,7 +327,7 @@ export class StoneWorld {
         mine.bottom = Math.max(0, mine.bottom + mine.vBottom * h);
         if (!mine.bottom) mine.vBottom = 0;
       }
-      mine.rotation = (mine.x / (mine.width * 0.42)) * DEGREES;
+      mine.rotation = rolled(mine, mine.x);
     }
     for (const key of GUESTS) this.stepGuest(key, h);
   }
@@ -351,7 +352,7 @@ export class StoneWorld {
     } else if (key === 'targetStem' || key === 'targetBranch') {
       body.vx += ((place.x - body.x) * 34 - body.vx * 10) * h;
       body.x += body.vx * h;
-      body.rotation = rolled(body, place.x, 0);
+      body.rotation = rolled(body, body.x - place.x);
       if (!body.touched && Math.abs(body.x - place.x) < 10) {
         // 옆에 닿으면 내 돌이 살짝 밀린다.
         body.touched = true;
@@ -381,12 +382,11 @@ export class StoneWorld {
       body.bottom = Math.max(0, body.bottom + body.vBottom * h);
       if (!body.bottom) body.vBottom = 0;
     }
-    body.rotation = rolled(body, body.leftFrom.x, body.leftFrom.rotation);
+    body.rotation += rolled(body, body.vx * h);
     if (Math.abs(body.x) > this.side() + 40) body.phase = 'away';
   }
 }
 
 /** 굴러간 거리만큼만 돈다. */
-function rolled(body: Pick<Body, 'x' | 'width'>, fromX: number, fromRotation: number) {
-  return fromRotation + ((body.x - fromX) / (body.width * 0.42)) * DEGREES;
-}
+const rolled = (body: Pick<Body, 'width'>, distance: number) =>
+  (distance / (body.width * 0.42)) * DEGREES;

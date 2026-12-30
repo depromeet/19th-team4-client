@@ -49,6 +49,20 @@ describe('StoneWorld', () => {
     expect(world.frame('targetStem', position).rotation).toBeCloseTo(0, 0);
   });
 
+  it('떨어지는 중에 화면을 넘겨도 바닥을 뚫지 않고 위로 떠난다', () => {
+    const world = new StoneWorld(RATIOS, false);
+    world.enter('neededEnergy');
+    world.advance(1.3);
+    world.enter('impression');
+    const floor = world.frame('mine', CARD_INDEX.impression).y;
+    for (let t = 0; t < 3; t += 0.1) {
+      world.advance(0.1);
+      const { visible, y } = world.frame('needed', CARD_INDEX.impression);
+      if (visible) expect(y).toBeLessThan(floor);
+    }
+    expect(world.frame('needed', CARD_INDEX.impression).visible).toBe(false);
+  });
+
   it('동작 줄이기에서는 바로 제자리에 놓인다', () => {
     const world = new StoneWorld(RATIOS, true);
     world.enter('remedy');

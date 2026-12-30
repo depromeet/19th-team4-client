@@ -14,14 +14,10 @@
   --highlighter: #26beff52;
 }
 
-/* 낮은 화면에서는 돌과 간격을 줄인다. */
-@media (max-height: 770px) {
-  .stage {
-    --nav-bottom: max(0.75rem, calc(var(--safe-bottom) - 0.5rem));
-    --ground: calc(var(--nav-bottom) + 52px);
-    --card-top: calc(var(--safe-top) + 62px);
-    --block-gap: 1rem;
-  }
+/* 넘기는 동안 매 프레임 바뀐다. 단어 하나하나까지 다시 계산하지 않도록 바로 아래 요소만 물려받는다. */
+@property --distance {
+  syntax: '*';
+  inherits: false;
 }
 
 /* 화면 한 장. 넘기는 동안 --distance(-1–1)만큼 겹치듯 움직인다. */
@@ -34,6 +30,8 @@
 }
 
 .card > * {
+  --distance: inherit;
+
   translate: 0 calc(var(--distance, 0) * -72px);
 }
 
@@ -55,6 +53,7 @@
   .card[data-tone] {
     --color-label-alternative: var(--color-gray-800);
     --highlighter: #ffffffa6;
+    --color-background-card: rgb(255 255 255 / 45%);
   }
 }
 
@@ -63,7 +62,7 @@
   --highlighter: #26beff73;
 }
 
-/* ── 글 */
+/* ── 버튼 */
 .chrome {
   animation: intro-fade 0.35s both;
 }
@@ -79,45 +78,55 @@
   }
 }
 
-.body {
-  font-size: 1rem;
-  line-height: 1.5rem;
-  letter-spacing: -0.01em;
-  font-weight: 500;
+/* 함께 쓰는 등장. --from 자리에서 --delay 뒤에 제자리로 온다. */
+.word,
+.line,
+.rise,
+.element,
+.menuItem {
+  opacity: 0;
+  translate: var(--from);
+}
+
+/* 화면을 떠날 때는 흐려진 뒤에 되돌아간다. */
+.word,
+.line {
+  transition:
+    opacity 0.15s,
+    translate 0s 0.15s;
+}
+
+[data-on] :is(.word, .line, .rise, .element),
+[data-open] .menuItem {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--fade) var(--delay),
+    translate var(--move) var(--delay) var(--out);
 }
 
 .word {
+  --from: 0 18px;
+  --fade: 0.4s;
+  --move: 0.7s;
+  --delay: calc(var(--i) * 55ms + 40ms);
+
   display: inline-block;
   max-width: 100%;
-  opacity: 0;
-  translate: 0 18px;
-  transition:
-    opacity 0.15s,
-    translate 0s 0.15s;
-}
-
-[data-on] .word {
-  opacity: 1;
-  translate: 0 0;
-  transition:
-    opacity 0.4s calc(var(--i) * 55ms + 40ms),
-    translate 0.7s calc(var(--i) * 55ms + 40ms) var(--out);
 }
 
 .line {
-  opacity: 0;
-  translate: 0 14px;
-  transition:
-    opacity 0.15s,
-    translate 0s 0.15s;
+  --from: 0 14px;
+  --fade: 0.45s;
+  --move: 0.7s;
+  --delay: calc(var(--i) * 0.14s + 0.55s);
 }
 
-[data-on] .line {
-  opacity: 1;
-  translate: 0 0;
-  transition:
-    opacity 0.45s calc(var(--i) * 0.14s + 0.55s),
-    translate 0.7s calc(var(--i) * 0.14s + 0.55s) var(--out);
+/* --delay 와 --rise 는 쓰는 곳에서 정한다. */
+.rise {
+  --from: 0 var(--rise, 10px);
+  --fade: 0.4s;
+  --move: 0.6s;
 }
 
 /* 색이 드는 화면은 말하듯 단어가 하나씩 켜진다. */
@@ -135,26 +144,11 @@
 .highlight {
   color: var(--color-label-strong);
   background: linear-gradient(var(--highlighter) 0 0) 0 10.1px / 0% 8px no-repeat;
-  transition: none;
 }
 
 [data-on] .highlight {
   background-size: 100% 8px;
   transition: background-size 0.7s var(--highlight-delay, 1.15s) cubic-bezier(0.5, 0, 0.2, 1);
-}
-
-/* 시간을 --delay 로 받는 등장 */
-.rise {
-  opacity: 0;
-  translate: 0 var(--rise, 10px);
-}
-
-[data-on] .rise {
-  opacity: 1;
-  translate: 0 0;
-  transition:
-    opacity 0.4s var(--delay),
-    translate 0.6s var(--delay) var(--out);
 }
 
 .pop {
@@ -186,16 +180,10 @@
   text-align: center;
 }
 
-@media (max-height: 770px) {
-  .intro {
-    padding-top: calc(var(--safe-top) + 64px);
-  }
-}
-
 .introStone {
   animation:
-    intro-stone 1.1s var(--stone-delay) var(--out) both,
-    intro-fade 0.8s var(--stone-delay) both;
+    intro-stone 1.1s var(--delay) var(--out) both,
+    intro-fade 0.8s var(--delay) both;
 }
 
 .introText {
@@ -282,16 +270,10 @@
 
 /* ── 11-4, 11-6 기운 카드 */
 .element {
-  opacity: 0;
-  translate: -28px 0;
-}
-
-[data-on] .element {
-  opacity: 1;
-  translate: 0 0;
-  transition:
-    opacity 0.35s calc(var(--i) * 0.13s + 0.2s),
-    translate 0.75s calc(var(--i) * 0.13s + 0.2s) var(--out);
+  --from: -28px 0;
+  --fade: 0.35s;
+  --move: 0.75s;
+  --delay: calc(var(--i) * 0.13s + 0.2s);
 }
 
 .elementMark {
@@ -344,6 +326,14 @@
     color 0.3s calc(var(--delay) + 0.15s);
 }
 
+/* ── 11-7, 11-11 의 목록 */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--block-gap) - 2px);
+  margin: calc(var(--block-gap) + 4px) 0 calc(var(--block-gap) + 8px);
+}
+
 /* ── 11-11 남에게 보이는 정도 */
 .bar {
   transform: translateX(-101%);
@@ -369,13 +359,6 @@
   margin-bottom: 26px;
 }
 
-@media (max-height: 770px) {
-  .tower {
-    height: 176px;
-    margin-bottom: 18px;
-  }
-}
-
 /* ── 11-2-1 목차 */
 .menu {
   opacity: 0;
@@ -391,16 +374,29 @@
 }
 
 .menuItem {
-  opacity: 0;
-  translate: 0 16px;
+  --from: 0 16px;
+  --fade: 0.3s;
+  --move: 0.55s;
+  --delay: calc(var(--i) * 30ms);
 }
 
-[data-open] .menuItem {
-  opacity: 1;
-  translate: 0 0;
-  transition:
-    opacity 0.3s calc(var(--i) * 30ms),
-    translate 0.55s calc(var(--i) * 30ms) var(--out);
+/* ── 낮은 화면 (utils/cards.ts 의 SMALL_HEIGHT) */
+@media (max-height: 770px) {
+  .stage {
+    --nav-bottom: max(0.75rem, calc(var(--safe-bottom) - 0.5rem));
+    --ground: calc(var(--nav-bottom) + 52px);
+    --card-top: calc(var(--safe-top) + 62px);
+    --block-gap: 1rem;
+  }
+
+  .intro {
+    padding-top: calc(var(--safe-top) + 64px);
+  }
+
+  .tower {
+    height: 176px;
+    margin-bottom: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,8 +5,8 @@ import * as m from 'motion/react-m';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { cn } from '@/shared/utils/cn';
+import { easeInOutCubic } from '@/shared/utils/easing';
 
-import { easeInOutCubic } from '../../../utils/easing';
 import type { ResultView } from '../../../utils/result-view';
 import { CardLines, CardTitle } from '../result-text';
 import styles from '../result.module.css';
@@ -41,13 +41,12 @@ const y = (value: number) => `${(value / HEIGHT) * 100}%`;
 
 type KeywordCardProps = {
   view: ResultView['keyword'];
-  labels: ResultView['labels'];
   active: boolean;
   still: boolean;
 };
 
 /** 11-5 내년 운세 키워드 */
-export function KeywordCard({ view, labels, active, still }: KeywordCardProps) {
+export function KeywordCard({ view, active, still }: KeywordCardProps) {
   const gradientId = useId();
   const clipId = useId();
   const lineRef = useRef<SVGPathElement>(null);
@@ -159,16 +158,16 @@ export function KeywordCard({ view, labels, active, still }: KeywordCardProps) {
           className="absolute -translate-x-1/2 text-caption text-label-assistive"
           style={{ left: x(START_X), top: y(200.6) }}
         >
-          {labels.past}
+          {view.from.label}
         </span>
         <span
           className={cn(
-            'absolute -translate-x-1/2 text-caption motion-safe:transition-colors',
+            'absolute -translate-x-1/2 text-caption transition-colors',
             settled ? 'text-accent-strong' : 'text-label-assistive',
           )}
           style={{ left: x(END_X), top: y(200.6) }}
         >
-          {labels.target}
+          {view.to.label}
         </span>
       </div>
       <CardLines lines={view.lines} />

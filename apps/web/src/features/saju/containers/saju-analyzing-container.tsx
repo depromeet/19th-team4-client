@@ -17,7 +17,12 @@ import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { AnalyzingSteps } from '../components/analyzing-steps';
-import { ANALYZING_TITLE, AnalyzingBody, AnalyzingNotice } from '../components/analyzing-view';
+import {
+  ANALYZING_TITLE,
+  AnalyzingBody,
+  AnalyzingNotice,
+  LEAVE_MS,
+} from '../components/analyzing-view';
 import { useBackdrop } from '../hooks/use-backdrop';
 import { useAnalysisProgress } from '../hooks/use-analysis-progress';
 import { analyzingSearchParams } from '../utils/search-params';
@@ -31,8 +36,6 @@ const POLL_MS = 1_500;
 const MAX_WAIT_MS = 20_000;
 /** 분석하는 해. 서버가 2026년과 2027년으로 고정해 계산한다. */
 const TARGET_YEAR = 2027;
-/** 글이 사라지는 시간. analyzing-view 의 duration 과 같다. */
-const LEAVE_MS = 400;
 
 // Activity가 보존한 시도는 뒤로/앞으로 갈 때만 이어서 사용한다.
 export function SajuAnalyzingContainer() {
@@ -193,7 +196,7 @@ function AnalysisAttempt() {
   return (
     <>
       <AnalyzingBody
-        title={name ? `${name}님의 사주를\n읽고 있어요` : ANALYZING_TITLE}
+        title={name ? `${name}님의 ${ANALYZING_TITLE}` : ANALYZING_TITLE}
         leaving={leaving}
       >
         <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />

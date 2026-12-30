@@ -1,13 +1,13 @@
-import type { CSSProperties } from 'react';
-
 import { cn } from '@/shared/utils/cn';
 
 import type { ResultView } from '../../../utils/result-view';
 import { CardTitle } from '../result-text';
 import styles from '../result.module.css';
 
-const riseAt = (seconds: number, distance: number) =>
-  ({ '--delay': `${seconds}s`, '--rise': `${distance}px` }) as CSSProperties;
+const riseAt = (seconds: number, distance: number) => ({
+  '--delay': `${seconds}s`,
+  '--rise': `${distance}px`,
+});
 
 /** 11-8 취업운 TOP 3 */
 export function TopThreeCard({ view }: { view: ResultView['topThree'] }) {
@@ -21,7 +21,7 @@ export function TopThreeCard({ view }: { view: ResultView['topThree'] }) {
               {period}
             </strong>
             <span
-              className={cn(styles.body, styles.rise, 'text-label-normal')}
+              className={cn(styles.rise, 'text-title-sm font-medium text-label-normal')}
               style={riseAt(1.05 + i, 8)}
             >
               {action}

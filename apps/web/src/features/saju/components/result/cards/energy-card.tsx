@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import { cn } from '@/shared/utils/cn';
 
 import type { ResultView } from '../../../utils/result-view';
@@ -7,25 +5,24 @@ import { CardLines, CardTitle } from '../result-text';
 import styles from '../result.module.css';
 
 type EnergyCardProps = {
-  view: ResultView['pastEnergy'] | ResultView['targetEnergy'];
-  name: string;
+  view: ResultView['pastEnergy'];
   spoken?: boolean;
 };
 
 /** 11-4 올해의 기운, 11-6 내년의 기운 */
-export function EnergyCard({ view, name, spoken }: EnergyCardProps) {
+export function EnergyCard({ view, spoken }: EnergyCardProps) {
   return (
     <>
       <CardTitle eyebrow={view.eyebrow}>{view.title}</CardTitle>
       <ul className="my-(--block-gap) flex flex-col gap-2">
-        {view.elements.map(({ element, meaning }, i) => (
+        {view.elements.map(({ element, owner, meaning }, i) => (
           <li
             key={i}
             className={cn(
               styles.element,
-              'flex min-h-16 items-center gap-3 rounded-full bg-background-card px-3 py-2 not-dark:in-data-tone:bg-static-white/45',
+              'flex min-h-16 items-center gap-3 rounded-full bg-background-card px-3 py-2',
             )}
-            style={{ '--i': i } as CSSProperties}
+            style={{ '--i': i }}
           >
             <span
               className={cn(
@@ -36,7 +33,7 @@ export function EnergyCard({ view, name, spoken }: EnergyCardProps) {
               {element}
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-caption text-label-alternative">{name}에게는</span>
+              <span className="text-caption text-label-alternative">{owner}</span>
               <span className="text-body-md-strong">{meaning}</span>
             </span>
           </li>

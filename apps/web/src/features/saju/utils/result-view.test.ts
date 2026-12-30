@@ -51,6 +51,7 @@ describe('toResultView', () => {
       sentence: 'screens.intro.sentence',
     });
     expect(view.keyword.from).toEqual({
+      label: '올해',
       score: null,
       fieldName: 'calculation.pastYear.flowScore',
     });
@@ -63,6 +64,6 @@ describe('toResultView', () => {
       'screens.dayMaster.sentences[0].text',
     );
     expect(view.stones.mine).toEqual({ src: null, fieldName: 'stones.mine.imageUrl' });
-    expect(view.concern).toBe('concernCategory');
+    expect(view.chapters.topThree).toBe('concernCategory');
   });
 });

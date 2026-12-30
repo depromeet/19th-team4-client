@@ -1,14 +1,19 @@
 import type { Element } from '@moun/api';
 
-import { smoothstep } from './easing';
-import type { GrainParams, GrainScene } from './grain-background';
+import { smoothstep } from '@/shared/utils/easing';
 
-type Colors = Pick<GrainParams, 'c0' | 'c1' | 'c2' | 'c3' | 'cL'>;
+import { SMALL_HEIGHT } from './cards';
+import type { GrainFrame, GrainParams } from './grain-background';
+
+/** 지금 그릴 배경을 돌려준다. 매 프레임 부른다. */
+export type Scene = () => GrainFrame;
+
+type Colors = Pick<GrainParams, 'c1' | 'c2' | 'c3' | 'cL'>;
 
 function colors(c1: string, c2: string, c3: string, cL: string): Colors {
   const rgb = (hex: string) =>
     [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-  return { c0: [1, 1, 1], c1: rgb(c1), c2: rgb(c2), c3: rgb(c3), cL: rgb(cL) };
+  return { c1: rgb(c1), c2: rgb(c2), c3: rgb(c3), cL: rgb(cL) };
 }
 
 /** Figma 「오행별 돌과 배경색」 */
@@ -55,7 +60,6 @@ const READING = {
   flowSpeed: 3,
   edgeGlow: 0.3,
 };
-const CHANGE_MS = 1_500;
 
 function mix<T extends number | readonly number[]>(from: T, to: T, t: number): T {
   return (
@@ -65,7 +69,7 @@ function mix<T extends number | readonly number[]>(from: T, to: T, t: number): T
   ) as T;
 }
 
-function mixParams<T extends Partial<GrainParams>>(from: T, to: T, t: number): T {
+export function mixParams<T extends Partial<GrainParams>>(from: T, to: T, t: number): T {
   if (t <= 0) return from;
   if (t >= 1) return to;
   return Object.fromEntries(
@@ -74,38 +78,31 @@ function mixParams<T extends Partial<GrainParams>>(from: T, to: T, t: number): T
 }
 
 /** 덩어리를 첫 화면 돌과 같은 높이에 둔다. */
-const formY = () => (window.innerHeight <= 770 ? -0.03 : -0.075);
+const formY = () => (window.innerHeight <= SMALL_HEIGHT ? -0.03 : -0.075);
 
-export const loadingScene: GrainScene = () => ({
+export const loadingScene: Scene = () => ({
   params: { ...FORM, ...LOADING_COLORS, scatter: LOADING_SCATTER, formY: formY() },
   level: 0.95,
+  loading: true,
 });
 
-/** 로딩의 색이 걷히며 내 돌의 색으로 바뀐다. */
-export function introScene(element: Element | undefined, from: GrainParams | null): GrainScene {
-  const startedAt = performance.now();
-  return (now) => {
-    const to = {
+/** 11-1 내 돌의 색 */
+export const introScene =
+  (element: Element | undefined): Scene =>
+  () => ({
+    params: {
       ...FORM,
       ...(element ? INTRO_COLORS[element] : PLAIN_COLORS),
       scatter: INTRO_SCATTER,
       formY: formY(),
-    };
-    return {
-      params: from ? mixParams(from, to, smoothstep(0, CHANGE_MS, now - startedAt)) : to,
-      level: 0.38,
-    };
-  };
-}
+    },
+    level: 0.38,
+  });
 
 /** 읽는 화면. 색이 드는 화면에 다가간 만큼 그 기운의 색이 스민다. */
-export function readingScene(
-  position: { get: () => number },
-  tones: readonly (Element | undefined)[],
-  from: GrainParams | null,
-): GrainScene {
-  const startedAt = performance.now();
-  return (now) => {
+export const readingScene =
+  (position: { get: () => number }, tones: readonly (Element | undefined)[]): Scene =>
+  () => {
     const at = position.get();
     let amount = 0;
     let tone: Element | undefined;
@@ -115,21 +112,19 @@ export function readingScene(
       amount = closeness;
       tone = candidate;
     });
-    const to: GrainParams = {
-      ...READING,
-      ...(tone
-        ? mixParams(PLAIN_COLORS, ELEMENT_COLORS[tone], smoothstep(0, 1, amount))
-        : PLAIN_COLORS),
-    };
     return {
-      params: from ? mixParams(from, to, smoothstep(0, CHANGE_MS, now - startedAt)) : to,
+      params: {
+        ...READING,
+        ...(tone
+          ? mixParams(PLAIN_COLORS, ELEMENT_COLORS[tone], smoothstep(0, 1, amount))
+          : PLAIN_COLORS),
+      },
       level: 0.12 + (amount > 0.5 ? 0.32 : 0),
     };
   };
-}
 
 /** 오류 안내처럼 돌이 없는 화면 */
-export const plainScene: GrainScene = () => ({
+export const plainScene: Scene = () => ({
   params: { ...READING, ...PLAIN_COLORS },
   level: 0.12,
 });

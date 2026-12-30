@@ -10,6 +10,8 @@ import { useBackdropScene } from '../hooks/use-backdrop';
 import { loadingScene, plainScene } from '../utils/backdrop';
 
 export const ANALYZING_TITLE = '사주를\n읽고 있어요';
+/** 글이 사라지는 시간. 아래 duration-400 과 같다. */
+export const LEAVE_MS = 400;
 
 /** 사주 분석 로딩 화면의 틀. 안내 문구와 상태 화면은 children 으로 받는다. */
 export function AnalyzingView({ children }: { children: ReactNode }) {
@@ -33,7 +35,7 @@ export function AnalyzingBody({
   leaving?: boolean;
   children?: ReactNode;
 }) {
-  useBackdropScene(loadingScene, { loading: true });
+  useBackdropScene(loadingScene);
   return (
     <div
       data-leaving={leaving || undefined}

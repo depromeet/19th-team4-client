@@ -1,32 +1,37 @@
 import type { Element } from '@moun/api';
 import { createContext, use, useLayoutEffect } from 'react';
 
-import { introScene, plainScene } from '../utils/backdrop';
-import { GrainBackground, type GrainParams, type GrainScene } from '../utils/grain-background';
+import { smoothstep } from '@/shared/utils/easing';
+
+import { introScene, mixParams, plainScene, type Scene } from '../utils/backdrop';
+import { GrainBackground, type GrainParams } from '../utils/grain-background';
+
+const BLEND_MS = 1_500;
 
 /** 분석 화면과 결과 화면이 함께 쓰는 배경. 화면이 바뀌어도 이어서 움직인다. */
 export class Backdrop {
-  /** 마지막으로 그린 값. 다음 장면은 여기서 이어서 바뀐다. */
-  params: GrainParams | null = null;
   private background: GrainBackground | null = null;
-  private scene: GrainScene = plainScene;
-  private loading = false;
+  private scene: Scene = plainScene;
+  private shownAt = 0;
   private introAt: number | null = null;
+  /** 마지막으로 그린 값과, 지금 장면으로 바뀌기 시작한 값 */
+  private params: GrainParams | null = null;
+  private from: GrainParams | null = null;
 
-  show(scene: GrainScene, { loading = false, ripple = false } = {}) {
+  /** blend 면 지금 배경에서 서서히 바뀐다. */
+  show(scene: Scene, { blend = false } = {}) {
     this.scene = scene;
-    this.loading = loading;
+    this.shownAt = performance.now();
     this.introAt = null;
-    if (!this.background) return;
-    this.background.loading = loading;
-    if (ripple) this.background.ripple();
+    this.from = blend ? this.params : null;
   }
 
   /** 11-1 배경으로 바꾼다. 로딩에서 미리 바꾸기 시작했으면 이어서 쓴다. */
   showIntro(element: Element | undefined) {
     if (this.introAt !== null) return;
-    this.show(introScene(element, this.params), { ripple: true });
-    this.introAt = performance.now();
+    this.show(introScene(element), { blend: true });
+    this.background?.ripple();
+    this.introAt = this.shownAt;
   }
 
   /** 첫 화면 배경으로 바뀌기 시작하고 지난 시간(초) */
@@ -39,13 +44,14 @@ export class Backdrop {
     const background = new GrainBackground(
       canvas,
       (now) => {
-        const frame = this.scene(now);
-        this.params = frame.params;
-        return frame;
+        const frame = this.scene();
+        this.params = this.from
+          ? mixParams(this.from, frame.params, smoothstep(0, BLEND_MS, now - this.shownAt))
+          : frame.params;
+        return { ...frame, params: this.params };
       },
       still,
     );
-    background.loading = this.loading;
     this.background = background;
 
     const light = window.matchMedia('(prefers-color-scheme: light)');
@@ -71,9 +77,9 @@ export function useBackdrop() {
 }
 
 /** 이 화면이 보이는 동안 쓸 배경을 고른다. */
-export function useBackdropScene(scene: GrainScene, { loading = false } = {}) {
+export function useBackdropScene(scene: Scene) {
   const backdrop = useBackdrop();
   useLayoutEffect(() => {
-    backdrop?.show(scene, { loading });
-  }, [backdrop, loading, scene]);
+    backdrop?.show(scene);
+  }, [backdrop, scene]);
 }
