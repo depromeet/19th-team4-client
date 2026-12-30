@@ -19,7 +19,7 @@ async function seed(page: Page, count: number) {
   await expect(page.getByText('올해 안에 취뽀하기')).toBeVisible();
   await page.evaluate(
     ({ count, received }) => {
-      const key = 'mock-api-state-v5';
+      const key = 'mock-api-state-v6';
       const state = JSON.parse(sessionStorage.getItem(key)!);
       const stone = (id: number) => ({
         id,

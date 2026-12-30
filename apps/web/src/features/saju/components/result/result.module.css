@@ -1,0 +1,412 @@
+/* 결과 화면의 자리와 등장 순서. 값은 Figma 2242:18058 과 디자인 프로토타입을 따른다. */
+
+.stage {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-bottom: max(1rem, calc(var(--safe-bottom) - 0.5rem));
+  --cta-bottom: max(1rem, var(--safe-bottom));
+  /* 화면 아래에서 돌이 놓이는 바닥까지 */
+  --ground: calc(var(--nav-bottom) + 62px);
+  --card-top: calc(var(--safe-top) + 76px);
+  --block-gap: 1.5rem;
+  --out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.2, 1.25, 0.35, 1);
+  --highlighter: #26beff52;
+}
+
+/* 낮은 화면에서는 돌과 간격을 줄인다. */
+@media (max-height: 770px) {
+  .stage {
+    --nav-bottom: max(0.75rem, calc(var(--safe-bottom) - 0.5rem));
+    --ground: calc(var(--nav-bottom) + 52px);
+    --card-top: calc(var(--safe-top) + 62px);
+    --block-gap: 1rem;
+  }
+}
+
+/* 화면 한 장. 넘기는 동안 --distance(-1–1)만큼 겹치듯 움직인다. */
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--card-top) 1.5rem calc(var(--ground) + 1rem);
+}
+
+.card > * {
+  translate: 0 calc(var(--distance, 0) * -72px);
+}
+
+.card > :first-child {
+  translate: 0 calc(var(--distance, 0) * -48px);
+}
+
+.card > :last-child {
+  translate: 0 calc(var(--distance, 0) * -90px);
+}
+
+/* 색이 드는 화면은 보조 글자를 더 또렷하게 쓴다. */
+.card[data-tone] {
+  --color-label-alternative: #f6f3eeeb;
+  --highlighter: #ffffff33;
+}
+
+@media (prefers-color-scheme: light) {
+  .card[data-tone] {
+    --color-label-alternative: var(--color-gray-800);
+    --highlighter: #ffffffa6;
+  }
+}
+
+/* 회색빛 화면은 흰 형광펜이 보이지 않아 푸른색을 쓴다. */
+.card[data-tone='METAL'] {
+  --highlighter: #26beff73;
+}
+
+/* ── 글 */
+.chrome {
+  animation: intro-fade 0.35s both;
+}
+
+/* 누르는 자리는 그대로 두고 보이는 버튼만 움직인다. */
+.nudge {
+  animation: next-nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes next-nudge {
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.body {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+
+.word {
+  display: inline-block;
+  max-width: 100%;
+  opacity: 0;
+  translate: 0 18px;
+  transition:
+    opacity 0.15s,
+    translate 0s 0.15s;
+}
+
+[data-on] .word {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.4s calc(var(--i) * 55ms + 40ms),
+    translate 0.7s calc(var(--i) * 55ms + 40ms) var(--out);
+}
+
+.line {
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.15s,
+    translate 0s 0.15s;
+}
+
+[data-on] .line {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.45s calc(var(--i) * 0.14s + 0.55s),
+    translate 0.7s calc(var(--i) * 0.14s + 0.55s) var(--out);
+}
+
+/* 색이 드는 화면은 말하듯 단어가 하나씩 켜진다. */
+.spoken {
+  opacity: 0.2;
+  transition: opacity 0.15s;
+}
+
+[data-on] .spoken {
+  opacity: 1;
+  transition: opacity 0.4s calc(var(--i) * 75ms + 0.45s);
+}
+
+/* 형광펜: 24px 줄에서 위로 12.6px 아래에 8px 두께로 칠한다. */
+.highlight {
+  color: var(--color-label-strong);
+  background: linear-gradient(var(--highlighter) 0 0) 0 10.1px / 0% 8px no-repeat;
+  transition: none;
+}
+
+[data-on] .highlight {
+  background-size: 100% 8px;
+  transition: background-size 0.7s var(--highlight-delay, 1.15s) cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+/* 시간을 --delay 로 받는 등장 */
+.rise {
+  opacity: 0;
+  translate: 0 var(--rise, 10px);
+}
+
+[data-on] .rise {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.4s var(--delay),
+    translate 0.6s var(--delay) var(--out);
+}
+
+.pop {
+  scale: 0;
+}
+
+[data-on] .pop {
+  scale: 1;
+  transition: scale 0.5s var(--delay) var(--spring);
+}
+
+.fade {
+  opacity: 0;
+}
+
+[data-on] .fade {
+  opacity: 1;
+  transition: opacity 0.4s var(--delay);
+}
+
+/* ── 11-1 나의 돌 */
+.intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--safe-top) + 80px) 1.5rem calc(var(--cta-bottom) + 76px);
+  text-align: center;
+}
+
+@media (max-height: 770px) {
+  .intro {
+    padding-top: calc(var(--safe-top) + 64px);
+  }
+}
+
+.introStone {
+  animation:
+    intro-stone 1.1s var(--stone-delay) var(--out) both,
+    intro-fade 0.8s var(--stone-delay) both;
+}
+
+.introText {
+  animation:
+    intro-rise 0.9s var(--delay) var(--out) both,
+    intro-fade 0.8s var(--delay) both;
+}
+
+.intro[data-leaving] {
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+
+@keyframes intro-stone {
+  from {
+    scale: 0.7;
+  }
+}
+
+@keyframes intro-rise {
+  from {
+    translate: 0 12px;
+  }
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── 11-2 1년 흐름 */
+.yearLine {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+[data-on] .yearLine {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.5s 0.3s cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+/* ── 11-3 달력: 1월부터 나타나고, 힘든 달 다음에 순조로운 달이 튀어 오른다. */
+.month {
+  opacity: 0;
+  scale: 0.6;
+}
+
+[data-on] .month {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 0.25s calc(var(--i) * 32ms + 0.15s),
+    scale 0.5s calc(var(--i) * 32ms + 0.15s) var(--spring);
+}
+
+[data-on] .month[data-kind] {
+  animation: month-mark 0.55s var(--delay) var(--out) both;
+}
+
+.month[data-kind='low'] {
+  --delay: 0.75s;
+
+  color: var(--color-label-inverse);
+  background-color: var(--color-button-normal);
+}
+
+.month[data-kind='good'] {
+  --delay: 2s;
+
+  color: var(--color-static-white);
+  background-color: var(--color-accent-strong);
+}
+
+@keyframes month-mark {
+  from {
+    color: var(--color-label-assistive);
+    background-color: var(--color-background-card);
+  }
+  45% {
+    scale: 1.16;
+  }
+}
+
+/* ── 11-4, 11-6 기운 카드 */
+.element {
+  opacity: 0;
+  translate: -28px 0;
+}
+
+[data-on] .element {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.35s calc(var(--i) * 0.13s + 0.2s),
+    translate 0.75s calc(var(--i) * 0.13s + 0.2s) var(--out);
+}
+
+.elementMark {
+  scale: 0;
+  rotate: -120deg;
+}
+
+[data-on] .elementMark {
+  scale: 1;
+  rotate: 0deg;
+  transition:
+    scale 0.6s calc(var(--i) * 0.13s + 0.35s) var(--spring),
+    rotate 0.7s calc(var(--i) * 0.13s + 0.35s) var(--out);
+}
+
+/* ── 11-5 점수 */
+.settled {
+  opacity: 0;
+}
+
+[data-settled] .settled {
+  opacity: 1;
+  transition: opacity 0.35s;
+}
+
+.glow {
+  scale: 0.4;
+  opacity: 0;
+}
+
+[data-settled] .glow {
+  scale: 1;
+  opacity: 1;
+  transition:
+    opacity 0.3s,
+    scale 0.5s var(--out);
+}
+
+/* ── 11-7 지금 방식에 줄이 그어지고 다음 방식이 나온다. */
+.strike {
+  color: var(--color-label-normal);
+  background: linear-gradient(var(--color-label-assistive) 0 0) 0 52% / 0% 1px no-repeat;
+}
+
+[data-on] .strike {
+  color: var(--color-label-assistive);
+  background-size: 100% 1px;
+  transition:
+    background-size 0.4s var(--delay) cubic-bezier(0.5, 0, 0.2, 1),
+    color 0.3s calc(var(--delay) + 0.15s);
+}
+
+/* ── 11-11 남에게 보이는 정도 */
+.bar {
+  transform: translateX(-101%);
+}
+
+[data-on] .bar {
+  transform: none;
+  transition: transform 0.9s var(--delay) var(--out);
+}
+
+/* ── 11-14 */
+.wish {
+  align-items: center;
+  justify-content: center;
+  padding-top: calc(var(--safe-top) + 50px);
+  padding-bottom: calc(var(--cta-bottom) + 90px);
+  text-align: center;
+}
+
+.tower {
+  width: 156px;
+  height: 236px;
+  margin-bottom: 26px;
+}
+
+@media (max-height: 770px) {
+  .tower {
+    height: 176px;
+    margin-bottom: 18px;
+  }
+}
+
+/* ── 11-2-1 목차 */
+.menu {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+
+.menu[data-open] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.menuItem {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+[data-open] .menuItem {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.3s calc(var(--i) * 30ms),
+    translate 0.55s calc(var(--i) * 30ms) var(--out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .stage {
+    transition: none !important;
+    animation: none !important;
+  }
+}

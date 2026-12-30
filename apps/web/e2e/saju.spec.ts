@@ -12,14 +12,16 @@ test.describe('사주 분석 → 결과', () => {
     await page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' }).click();
 
     await expect(page).toHaveURL(/\/saju\/analyzing\?topic=career/);
-    await expect(page.getByRole('heading', { name: /하늘님의 돌을\s*읽고 있어요/ })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /하늘님의 사주를\s*읽고 있어요/ }),
+    ).toBeVisible();
     await expect(
       page.getByRole('listitem').filter({ hasText: '취업운 먼저 살펴보기' }),
     ).toBeVisible();
 
     await expect(page).toHaveURL(/\/saju\/result$/, { timeout: 15_000 });
     await expect(
-      page.getByRole('heading', { name: '조용히 오래 준비하는 물의 돌이에요' }),
+      page.getByRole('heading', { name: /흙 속에 묻힌\s*하얀 보석이에요/ }),
     ).toBeVisible();
 
     await page.goBack();
@@ -77,34 +79,86 @@ test.describe('사주 분석 → 결과', () => {
     );
   });
 
-  test('소원 빌러 가기 바는 첫 화면을 지나면 나타나고, 누르면 돌탑 소개로 간다', async ({
+  test('첫 화면에서 시작해 한 장씩 넘기고, 목차로 마지막 장에 가서 돌탑을 쌓으러 간다', async ({
     page,
   }) => {
+    // 2027년을 「내년」으로 부르는 때로 고정한다.
+    await page.clock.setFixedTime(new Date('2026-12-01T00:00:00+09:00'));
     await page.goto('/saju/reading-1');
-    const bar = page.getByTestId('floating-wish-bar');
-    await expect(bar).toHaveAttribute('inert');
-    await page
-      .locator('[data-section]')
-      .nth(1)
-      .evaluate((el) => el.scrollIntoView());
-    await expect(bar).not.toHaveAttribute('inert');
-    await bar.getByRole('link', { name: '소원 빌러 가기' }).click();
+    await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
+    const position = page.getByRole('status').filter({ hasText: '13장 중' });
+    await expect(position).toHaveText('13장 중 1번째, 한눈에 보기');
+
+    const next = page.getByRole('button', { name: '다음' });
+    await next.click();
+    await expect(position).toHaveText('13장 중 2번째, 올해');
+    await expect(
+      page.getByRole('heading', { name: '올해, 계속 평가받는 기분이었죠' }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: '올해' }).click();
+    await expect(next).toBeHidden();
+    const contents = page.getByRole('navigation', { name: '목차' });
+    await expect(contents.getByRole('button')).toHaveText([
+      '한눈에 보기',
+      '올해',
+      '내년',
+      '취업운',
+      '나에 대한 해석',
+      '나의 기운',
+      '개운법',
+      '소원',
+    ]);
+    await contents.getByRole('button', { name: '소원' }).click();
+    await expect(position).toHaveText('13장 중 13번째, 소원');
+    await expect(next).toBeHidden();
+    await page.getByRole('link', { name: '내 돌탑 쌓으러 가기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
   });
 
-  test('앵커로 첫 장에 가고, 마지막 장에 머물면 3초 뒤 돌탑으로 간다', async ({ page }) => {
+  test('키보드로 앞뒤 화면을 오간다', async ({ page }) => {
     await page.goto('/saju/reading-1');
-    await page.getByRole('link', { name: '내려서 하나씩 확인해 보세요' }).click();
-    await expect(page.locator('[data-section-dot="0"]')).toHaveAttribute('data-active');
+    await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
+    const position = page.getByRole('status').filter({ hasText: '13장 중' });
+    await page.keyboard.press('ArrowDown');
+    await expect(position).toContainText('2번째');
+    // 넘기는 동안에는 다음 입력을 받지 않는다.
+    await expect(async () => {
+      await page.keyboard.press('ArrowUp');
+      await expect(position).toContainText('1번째', { timeout: 500 });
+    }).toPass();
+  });
 
-    const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
-    await invitation.scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-section-dot="10"]')).toHaveAttribute('data-active');
-    await expect(page.getByTestId('floating-wish-bar')).toHaveAttribute('inert');
-    await expect(
-      page.getByRole('status').filter({ hasText: '3초 뒤에 소원을 빌러가요' }),
-    ).toBeVisible();
-    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
+  test('서버가 아직 보내지 않는 값은 필드 이름을 보여준다', async ({ page }) => {
+    await page.goto('/saju/reading-legacy');
+    await expect(page.getByRole('heading', { name: 'screens.intro.title' })).toBeVisible();
+    await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
+    await expect(page.getByText('calculation.targetYear.bestMonths')).toBeVisible();
+  });
+
+  test('다시 보는 결과는 닫을 수 있고 홈으로, 공유받은 결과는 내 사주로 이어진다', async ({
+    page,
+  }) => {
+    const openLast = async () => {
+      await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
+      await page.getByRole('button', { name: '한눈에 보기' }).click();
+      await page
+        .getByRole('navigation', { name: '목차' })
+        .getByRole('button', { name: '소원' })
+        .click();
+    };
+    await page.goto('/saju/me');
+    await expect(page.getByRole('link', { name: '결과 닫기' })).toHaveAttribute('href', '/my');
+    await openLast();
+    await expect(page.getByRole('link', { name: '홈으로 가기' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('link', { name: '결과 닫기' })).toBeVisible();
+
+    await page.goto('/saju/reading-shared');
+    await openLast();
+    await expect(page.getByRole('link', { name: '내 사주도 보러 가기' })).toHaveAttribute(
+      'href',
+      '/',
+    );
   });
 
   test('없는 결과는 오류를 알리고 다시 시도 버튼을 보여준다', async ({ page }) => {

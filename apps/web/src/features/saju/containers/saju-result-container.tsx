@@ -1,26 +1,28 @@
 'use client';
 
 import {
-  useGetMyPage,
+  type SajuAnalysisResult,
   useGetMySajuAnalysisSuspense,
   useGetSajuAnalysisSuspense,
 } from '@moun/api/server';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useEffect } from 'react';
+import { use, useEffect, useMemo } from 'react';
 
 import { isApiMockingEnabled } from '@/shared/apis/mocking';
 import { ServerErrorState } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
-import { SajuResultSkeleton } from '../components/saju-result-skeleton';
-import { SajuResultView } from '../components/saju-result-view';
+import { type ResultViewer, SajuResultView } from '../components/saju-result-view';
+import { toResultView } from '../utils/result-view';
+import { stonesQuery } from '../utils/stone-images';
 
 export function SajuResultContainer({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const activeRequestKey = useFlowDraft((draft) => draft.requestKey);
-  const profile = useFlowDraft((draft) => draft.profile);
   const demoId = isApiMockingEnabled && id.startsWith('reading-') ? id : undefined;
   const requestKey = id === 'result' ? activeRequestKey : demoId;
 
@@ -38,22 +40,11 @@ export function SajuResultContainer({ params }: { params: Promise<{ id: string }
       />
     );
   }
-  return (
-    <PublicResult requestKey={requestKey} demoId={demoId} name={demoId ? '하늘' : profile?.name} />
-  );
+  return <PublicResult requestKey={requestKey} demoId={demoId} />;
 }
 
-function PublicResult({
-  requestKey,
-  demoId,
-  name,
-}: {
-  requestKey: string;
-  demoId?: string;
-  name?: string;
-}) {
+function PublicResult({ requestKey, demoId }: { requestKey: string; demoId?: string }) {
   const router = useRouter();
-  const concernCategory = useFlowDraft((draft) => draft.concernCategory);
   const { data, refetch } = useGetSajuAnalysisSuspense(requestKey);
   const analysis = data.data;
   const pending = analysis?.status === 'PENDING';
@@ -62,7 +53,7 @@ function PublicResult({
     if (pending) router.replace('/saju/analyzing');
   }, [pending, router]);
 
-  if (pending) return <SajuResultSkeleton />;
+  if (pending) return null;
   if (analysis?.status !== 'COMPLETED' || !analysis.result) {
     // Figma 07 A 결과 실패: 이번 흐름의 분석이면 같은 요청 키로 다시 분석하고, 데모 등은 다시 조회한다.
     return (
@@ -76,29 +67,45 @@ function PublicResult({
     );
   }
   return (
-    <SajuResultView
-      demoId={demoId}
-      name={name}
+    <Result
       result={analysis.result}
-      // 데모 결과는 사용자의 분야가 아니므로 기본 색으로 둔다.
-      concernCategory={demoId ? undefined : concernCategory}
+      // 공유 링크로 여는 API 가 생기기 전까지는 예시 주소로만 볼 수 있다.
+      viewer={demoId === 'reading-shared' ? 'shared' : 'owner'}
+      wishHref={demoId ? `/towers/new?reading=${encodeURIComponent(demoId)}` : '/towers/new'}
     />
   );
 }
 
 function MyResult() {
-  const { data: myPage } = useGetMyPage();
   const {
     data: { data: analysis },
   } = useGetMySajuAnalysisSuspense();
   if (analysis?.status !== 'COMPLETED' || !analysis.result) {
     return <StateMessage title="아직 사주 정보가 없어요" />;
   }
+  return <Result result={analysis.result} viewer="revisit" wishHref="/" />;
+}
+
+function Result({
+  result,
+  viewer,
+  wishHref,
+}: {
+  result: SajuAnalysisResult;
+  viewer: ResultViewer;
+  wishHref: Route;
+}) {
+  // Activity 가 보존한 화면은 뒤로/앞으로 갈 때만 이어서 본다. 새로 들어오면 첫 화면부터 시작한다.
+  const { bfcacheId } = useRouter();
+  const view = useMemo(() => toResultView(result), [result]);
+  const { data: stones } = useSuspenseQuery(stonesQuery(view.stones));
   return (
     <SajuResultView
-      name={myPage?.data?.saju?.name}
-      result={analysis.result}
-      canChooseWish={false}
+      key={bfcacheId}
+      view={view}
+      stones={stones}
+      viewer={viewer}
+      wishHref={wishHref}
     />
   );
 }
