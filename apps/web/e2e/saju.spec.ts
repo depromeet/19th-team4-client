@@ -79,7 +79,7 @@ test.describe('사주 분석 → 결과', () => {
     );
   });
 
-  test('소원 빌러 가기 바는 첫 화면을 지나면 나타나고, 누르면 돌탑 소개로 간다', async ({
+  test('소원 빌러 가기 바는 첫 화면을 지나면 나타나고, 누르면 소원 입력으로 간다', async ({
     page,
   }) => {
     await page.goto('/saju/reading-1');

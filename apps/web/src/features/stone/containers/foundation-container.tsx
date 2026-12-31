@@ -74,7 +74,7 @@ export function FoundationContainer() {
         description="다시 로그인한 뒤 이용해 주세요."
         action={
           <Link
-            href="/towers/new/notify"
+            href="/?sheet=login"
             className="text-body-md-strong text-accent-normal underline"
           >
             로그인으로 이동

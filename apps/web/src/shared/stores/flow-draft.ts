@@ -92,21 +92,9 @@ const flowDraftSchema = z.object({
   submitted: z.boolean().optional().catch(undefined),
   requestKey: requestKeySchema.optional().catch(undefined),
   wish: wishSchema.or(legacyWishSchema).optional().catch(undefined),
-  /** 로그인 전에 고른 알림 수신 여부. 가입 후 알림 설정으로 보낸다. */
-  notifications: z
-    .object({ morningFortune: z.boolean(), eveningRecord: z.boolean() })
-    .optional()
-    .catch(undefined),
 });
 
 export type FlowDraft = z.infer<typeof flowDraftSchema>;
-export type NotificationChoice = NonNullable<FlowDraft['notifications']>;
-
-const DEFAULT_NOTIFICATIONS: NotificationChoice = { morningFortune: true, eveningRecord: true };
-
-export function resolveNotifications(draft: FlowDraft): NotificationChoice {
-  return draft.notifications ?? DEFAULT_NOTIFICATIONS;
-}
 
 /** 이 분석에서 고른 소원 (다른 분석에서 고른 소원은 쓰지 않는다) */
 export function wishFor(draft: FlowDraft, requestKey: string | null) {
