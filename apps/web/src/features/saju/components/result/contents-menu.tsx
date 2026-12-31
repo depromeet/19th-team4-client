@@ -70,7 +70,7 @@ export function ContentsButton({
       onClick={onClick}
       className={cn(
         styles.chrome,
-        'flex min-h-11 cursor-pointer items-center gap-[7px] rounded-12 px-3 text-title-sm focus-visible:outline-2 focus-visible:outline-line-focus',
+        'flex min-h-11 cursor-pointer items-center gap-[7px] rounded-12 px-3 text-title-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
       )}
     >
       {children}

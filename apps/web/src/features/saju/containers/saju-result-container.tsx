@@ -26,15 +26,13 @@ export function SajuResultContainer({ params }: { params: Promise<{ id: string }
   const demoId = isApiMockingEnabled && id.startsWith('reading-') ? id : undefined;
   const requestKey = id === 'result' ? activeRequestKey : demoId;
 
-  if (id === 'me') return <MyResult />;
-
   if (!requestKey) {
     return (
       <PlainBackdrop>
         <StateMessage
           title="먼저 사주를 읽어주세요"
           action={
-            <Link href="/" className="underline">
+            <Link href="/" className="text-body-md-strong text-accent-normal underline">
               처음으로
             </Link>
           }
@@ -94,7 +92,8 @@ function PublicResult({ requestKey, demoId }: { requestKey: string; demoId?: str
   );
 }
 
-function MyResult() {
+/** 마이페이지에서 다시 보는 내 결과 */
+export function MySajuResultContainer() {
   const {
     data: { data: analysis },
   } = useGetMySajuAnalysisSuspense();

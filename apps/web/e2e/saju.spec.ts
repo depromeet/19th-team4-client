@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { signIn } from './session';
+
 function savedRequestKey(page: Page) {
   return page.evaluate(() => JSON.parse(sessionStorage.getItem('flow-draft') ?? '{}').requestKey);
 }
@@ -171,6 +173,7 @@ test.describe('사주 분석 → 결과', () => {
 
   test('다시 보는 결과는 닫을 수 있고 홈으로, 공유받은 결과는 내 사주로 이어진다', async ({
     page,
+    context,
   }) => {
     const openLast = async () => {
       await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
@@ -180,11 +183,13 @@ test.describe('사주 분석 → 결과', () => {
         .getByRole('button', { name: '소원' })
         .click();
     };
+    await signIn({ context });
     await page.goto('/saju/me');
-    await expect(page.getByRole('link', { name: '결과 닫기' })).toHaveAttribute('href', '/my');
     await openLast();
     await expect(page.getByRole('link', { name: '홈으로 가기' })).toHaveAttribute('href', '/');
-    await expect(page.getByRole('link', { name: '결과 닫기' })).toBeVisible();
+    // 처음 들어온 화면이라 돌아갈 기록이 없으면 마이페이지로 간다.
+    await page.getByRole('button', { name: '결과 닫기' }).click();
+    await expect(page).toHaveURL(/\/my$/);
 
     await page.goto('/saju/reading-shared');
     await openLast();
@@ -192,6 +197,21 @@ test.describe('사주 분석 → 결과', () => {
       'href',
       '/',
     );
+  });
+
+  test('마이페이지에서 연 결과를 닫으면 뒤로 가도 결과로 돌아오지 않는다', async ({
+    page,
+    context,
+  }) => {
+    await signIn({ context });
+    await page.goto('/home');
+    await page.goto('/my');
+    await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
+    await expect(page).toHaveURL(/\/saju\/me$/);
+    await page.getByRole('button', { name: '결과 닫기' }).click();
+    await expect(page).toHaveURL(/\/my$/);
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page).toHaveURL(/\/home$/);
   });
 
   test('없는 결과는 오류를 알리고 다시 시도 버튼을 보여준다', async ({ page }) => {

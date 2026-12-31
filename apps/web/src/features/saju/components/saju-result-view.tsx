@@ -12,15 +12,16 @@ import {
   useState,
 } from 'react';
 
+import { BackButton } from '@/shared/components/back-button';
 import { ButtonLink } from '@/shared/components/ui/button';
-import { IconButton, IconLink } from '@/shared/components/ui/icon-button';
+import { IconButton } from '@/shared/components/ui/icon-button';
 import { Toast } from '@/shared/components/ui/toast';
 import { WISH_TRANSITION } from '@/shared/components/wish-transition';
+import { useShare } from '@/shared/hooks/use-share';
 import { cn } from '@/shared/utils/cn';
 
 import { useCardPager } from '../hooks/use-card-pager';
 import { useBackdrop } from '../hooks/use-backdrop';
-import { useShareLink } from '../hooks/use-share-link';
 import { readingScene } from '../utils/backdrop';
 import { CARD_KEYS, type CardKey } from '../utils/cards';
 import type { ResultView } from '../utils/result-view';
@@ -74,7 +75,7 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
   // 시작 버튼을 빠르게 두 번 누르면 같은 자리에 생긴 [다음]이 눌려 첫 장을 건너뛰므로 잠시 막는다.
   const [nextReady, setNextReady] = useState(false);
   const [remedyPicks, setRemedyPicks] = useState(0);
-  const { toast, share } = useShareLink();
+  const { toast, share } = useShare('링크를 복사했어요');
 
   const { position, index, goTo } = useCardPager(stageRef, {
     count: CARD_KEYS.length,
@@ -150,7 +151,14 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
 
   // 11-1-1, 11-14-1: 다시 보는 사람은 첫 화면과 마지막 화면에서 닫을 수 있다.
   const closable = viewer.kind === 'revisit' && (!reading || index === LAST);
-  const shareButton = <IconButton icon="share" aria-label="공유하기" onClick={share} />;
+  const shareButton = (
+    <IconButton
+      icon="share"
+      aria-label="공유하기"
+      // 결과 주소는 이 기기에서만 열리므로 서비스 주소를 보낸다.
+      onClick={() => void share({ title: '모운 사주 풀이', url: location.origin })}
+    />
+  );
 
   return (
     <div
@@ -227,7 +235,7 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
         )}
         <div className="size-11">
           {closable
-            ? !menuOpen && <IconLink icon="close" href="/my" aria-label="결과 닫기" />
+            ? !menuOpen && <BackButton icon="close" fallback="/my" label="결과 닫기" />
             : reading && !menuOpen && shareButton}
         </div>
       </header>
