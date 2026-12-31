@@ -30,8 +30,7 @@ function algorithm(iv: Uint8Array<ArrayBuffer>, callback: OAuthCallback) {
 function parseLoginState(value: unknown) {
   return z
     .object({
-      entry: z.enum(['landing', 'notify']),
-      reading: z.string().max(128),
+      entry: z.enum(['landing', 'onboarding', 'wish']),
       returnTo: z.custom<ReturnPath>((path) => parseReturnPath(path) !== undefined).optional(),
       createdAt: z.number(),
     })

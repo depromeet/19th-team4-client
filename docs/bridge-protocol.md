@@ -98,7 +98,7 @@ sequenceDiagram
 1. 백엔드 로그인 명세에 추가된 제공자 타입을 `@moun/api`에서 생성합니다.
 2. `apps/web/src/features/auth/server/providers/`에서 `createOAuthHandlers`에 인가 주소, 콜백 주소, 응답 파싱을 연결합니다. `app/auth/<provider>/`에서 해당 로그인과 콜백 핸들러를 필요한 HTTP 메서드로 내보냅니다.
 3. 앱의 `decide-navigation.ts`에서 제공자 도메인과 외부 앱 이동을 확인합니다. 실제 WebView에서 인증 후 같은 세션으로 돌아오는지 확인합니다.
-4. `features/auth/providers.ts`의 `loginProviders`에 버튼과 경로를 등록하면 랜딩, 알림 안내, 공통 로그인 화면에 함께 표시됩니다.
+4. `features/auth/providers.ts`의 `loginProviders`에 버튼과 경로를 등록하면 랜딩, 온보딩, 공통 로그인 화면에 함께 표시됩니다.
 
 ### 페이지 이동
 

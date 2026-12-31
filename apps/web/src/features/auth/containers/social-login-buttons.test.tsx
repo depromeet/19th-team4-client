@@ -5,8 +5,8 @@ import { SocialLoginButtons } from './social-login-buttons';
 
 vi.mock('../providers', () => ({
   getLoginProviders: () => [
-    { id: 'kakao', label: '카카오 로그인', path: '/auth/kakao/login' },
-    { id: 'naver', label: '네이버 로그인', path: '/auth/naver/login' },
+    { id: 'kakao', name: '카카오', path: '/auth/kakao/login' },
+    { id: 'naver', name: '네이버', path: '/auth/naver/login' },
   ],
 }));
 
