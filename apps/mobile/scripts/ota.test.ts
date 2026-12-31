@@ -1,12 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { getConfig } from 'expo/config';
 import { strToU8, zipSync } from 'fflate';
 import plist from 'simple-plist';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { expo } from '../app.json';
 import { extract } from './archive.ts';
-import { artifact, compare, fingerprint, updatesUrl, validateConfig } from './ota.ts';
+import { artifact, compare, fingerprint, mobile, updatesUrl, validateConfig } from './ota.ts';
 
 const hash = 'a'.repeat(40);
 let directory: string;
@@ -49,7 +50,29 @@ it('only accepts a 40 digit lowercase SHA with exactly one newline in PR artifac
   writeFileSync(file, hash + '\n');
   expect(artifact(file)).toBe(hash);
 });
+it.each(['ios', 'android'] as const)('uses the same %s plugins in CI and EAS Build', (platform) => {
+  vi.stubEnv('MOUN_PLATFORM', platform);
+  vi.stubEnv('EAS_BUILD_PLATFORM', undefined);
+  const config = getConfig(mobile).exp;
+  validateConfig(config, platform);
+  expect(config.plugins).toEqual(
+    platform === 'android'
+      ? [...expo.plugins, './plugins/with-adaptive-icon-inset.cjs']
+      : expo.plugins,
+  );
+  vi.stubEnv('MOUN_PLATFORM', undefined);
+  vi.stubEnv('EAS_BUILD_PLATFORM', platform);
+  expect(getConfig(mobile).exp.plugins).toEqual(config.plugins);
+});
+
+it('rejects conflicting build and update platforms', () => {
+  vi.stubEnv('MOUN_PLATFORM', 'ios');
+  vi.stubEnv('EAS_BUILD_PLATFORM', 'android');
+  expect(() => getConfig(mobile)).toThrow('must match');
+});
+
 it('rejects unexpected identifiers, project, URL and runtime policy', () => {
+  const { exp: expo } = getConfig(mobile);
   expect(() =>
     validateConfig({ ...expo, ios: { ...expo.ios, bundleIdentifier: 'wrong' } }, 'ios'),
   ).toThrow();

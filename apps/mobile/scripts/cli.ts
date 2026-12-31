@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { artifact, compare, mobile, validateConfig } from './ota.ts';
 
@@ -15,7 +15,11 @@ async function main() {
     return;
   }
   if (platform !== 'ios' && platform !== 'android') throw new Error('Expected ios or android');
-  validateConfig(JSON.parse(readFileSync(join(mobile, 'app.json'), 'utf8')).expo, platform);
+  // PR 결과 보고는 패키지를 설치하지 않는 별도 러너에서 해시만 비교한다.
+  if (command === 'report' && value && !extra.length) return compare(platform, value);
+  process.env.MOUN_PLATFORM = platform;
+  const { getConfig } = await import('expo/config');
+  validateConfig(getConfig(mobile).exp, platform);
   if (command === 'release' && platform === 'android' && value === '--closed') {
     if (
       extra.length &&

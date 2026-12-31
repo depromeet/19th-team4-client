@@ -33,7 +33,7 @@ jobs:
       matrix:
         platform: ${{ fromJSON(inputs.platform == 'all' && '["ios","android"]' || inputs.platform == 'ios' && '["ios"]' || '["android"]') }}
     env:
-      PLATFORM: ${{ matrix.platform }}
+      MOUN_PLATFORM: ${{ matrix.platform }}
     outputs:
       ios: ${{ steps.result.outputs.ios }}
       android: ${{ steps.result.outputs.android }}
@@ -71,7 +71,7 @@ jobs:
               echo "Set production EXPO_PUBLIC_WEB_URL to an HTTPS URL" >&2
               exit 1
             }
-            pnpm exec expo-updates runtimeversion:resolve --platform "$PLATFORM"
+            pnpm exec expo-updates runtimeversion:resolve --platform "$MOUN_PLATFORM"
           ' --non-interactive | jq -er 'select(.fingerprintSources != null) | .runtimeVersion')
           if [[ "$runtime" != "$EXPECTED" ]]; then
             echo "::error::production 런타임이 검증된 빌드와 다릅니다."
@@ -102,9 +102,9 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MESSAGE: ${{ inputs.message }}
         run: |
-          group=$(eas update --platform "$PLATFORM" --channel production --environment production \
+          group=$(eas update --platform "$MOUN_PLATFORM" --channel production --environment production \
             --message "main $GITHUB_SHA $MESSAGE" --non-interactive --json |
-            jq -er --arg platform "$PLATFORM" '
+            jq -er --arg platform "$MOUN_PLATFORM" '
               [.[] | select((.platform | ascii_downcase) == $platform) | .group] |
               unique | select(length == 1) | .[0] |
               select(test("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"))')
@@ -127,7 +127,7 @@ jobs:
           else
             result=blocked
           fi
-          echo "$PLATFORM=$result" >> "$GITHUB_OUTPUT"
+          echo "$MOUN_PLATFORM=$result" >> "$GITHUB_OUTPUT"
 
   summary:
     name: OTA 게시 결과

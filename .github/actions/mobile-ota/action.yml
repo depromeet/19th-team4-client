@@ -33,17 +33,17 @@ runs:
       shell: bash
       working-directory: apps/mobile
       env:
-        PLATFORM: ${{ inputs.platform }}
+        MOUN_PLATFORM: ${{ inputs.platform }}
       run: |
-        pnpm exec expo export --platform "$PLATFORM"
-        runtime=$(pnpm exec expo-updates runtimeversion:resolve --platform "$PLATFORM" |
+        pnpm exec expo export --platform "$MOUN_PLATFORM"
+        runtime=$(pnpm exec expo-updates runtimeversion:resolve --platform "$MOUN_PLATFORM" |
           jq -er 'select(.fingerprintSources != null) | .runtimeVersion')
-        result=$(node --experimental-strip-types scripts/cli.ts check "$PLATFORM" "$runtime")
+        result=$(node --experimental-strip-types scripts/cli.ts check "$MOUN_PLATFORM" "$runtime")
         echo "result=$result" >> "$GITHUB_OUTPUT"
         echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
         if [[ "$result" == compatible ]]; then
-          echo "$PLATFORM 로컬 빌드와 호환됨 — OTA 가능" >> "$GITHUB_STEP_SUMMARY"
+          echo "$MOUN_PLATFORM 로컬 빌드와 호환됨 — OTA 가능" >> "$GITHUB_STEP_SUMMARY"
         else
-          echo "::warning::$PLATFORM 수동 네이티브 빌드 필요"
-          echo "$PLATFORM OTA 불가 — 수동 빌드 필요" >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::$MOUN_PLATFORM 수동 네이티브 빌드 필요"
+          echo "$MOUN_PLATFORM OTA 불가 — 수동 빌드 필요" >> "$GITHUB_STEP_SUMMARY"
         fi

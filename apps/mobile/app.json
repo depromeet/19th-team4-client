@@ -25,11 +25,7 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [
-      "expo-router",
-      "@sentry/react-native/expo",
-      "./plugins/with-adaptive-icon-inset.cjs"
-    ],
+    "plugins": ["expo-router", "@sentry/react-native/expo"],
     "scheme": "moun",
     "experiments": {
       "typedRoutes": true

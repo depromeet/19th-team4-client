@@ -1,4 +1,4 @@
-import type app from '../app.json';
+import type { ExpoConfig } from 'expo/config';
 import { lstatSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -7,13 +7,14 @@ const project = 'b3be471e-cf67-48fd-9777-82978d9d1edb';
 export const updatesUrl = 'https://u.expo.dev/' + project;
 export type Platform = 'ios' | 'android';
 
-export function validateConfig(config: typeof app.expo, platform: Platform) {
-  const id = platform === 'ios' ? config.ios.bundleIdentifier : config.android.package;
+export function validateConfig(config: ExpoConfig, platform: Platform) {
+  const id = platform === 'ios' ? config.ios?.bundleIdentifier : config.android?.package;
   if (
-    config.extra.eas.projectId !== project ||
+    config.extra?.eas?.projectId !== project ||
     id !== 'com.depromeet.moun' ||
-    config.updates.url !== updatesUrl ||
-    config.runtimeVersion.policy !== 'fingerprint'
+    config.updates?.url !== updatesUrl ||
+    typeof config.runtimeVersion !== 'object' ||
+    config.runtimeVersion?.policy !== 'fingerprint'
   ) {
     throw new Error('Unexpected Expo project, application identifier or update config');
   }

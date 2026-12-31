@@ -89,7 +89,7 @@ jobs:
           MOBILE_OTA_ANDROID_RUNTIME: ${{ vars.MOBILE_OTA_ANDROID_RUNTIME }}
           RUNTIME: ${{ needs.runtimes.outputs[matrix.platform] }}
         run: |
-          result=$(node --experimental-strip-types apps/mobile/scripts/cli.ts check "$PLATFORM" "$RUNTIME")
+          result=$(node --experimental-strip-types apps/mobile/scripts/cli.ts report "$PLATFORM" "$RUNTIME")
           echo "result=$result" >> "$GITHUB_OUTPUT"
 
       - name: Report compatibility on PR commit
