@@ -10,7 +10,7 @@ export default function Page({ searchParams }: PageProps<'/towers/new/notify'>) 
   return (
     <NotifyScreen
       searchParams={searchParams}
-      loginActions={<SocialLoginButtons entry="notify" />}
+      loginActions={<SocialLoginButtons entry="wish" />}
     />
   );
 }

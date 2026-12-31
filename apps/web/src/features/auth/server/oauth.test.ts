@@ -24,7 +24,7 @@ describe('OAuth 로그인', () => {
   });
 
   async function begin(entry: string, returnTo?: string) {
-    const params = new URLSearchParams({ entry, reading: 'reading-1' });
+    const params = new URLSearchParams({ entry });
     if (returnTo) params.set('returnTo', returnTo);
     const login = await startLogin(new NextRequest(app + '/auth/kakao/login?' + params));
     const location = new URL(login.headers.get('location')!);
@@ -40,9 +40,11 @@ describe('OAuth 로그인', () => {
 
   it.each([
     ['landing', true, '/home'],
-    ['landing', false, '/terms'],
-    ['notify', true, '/home'],
-    ['notify', false, '/towers/new/complete'],
+    ['landing', false, '/onboarding'],
+    ['onboarding', true, '/home'],
+    ['onboarding', false, '/saju/analyzing'],
+    ['wish', true, '/home'],
+    ['wish', false, '/towers/new/complete'],
   ] as const)(
     '%s 진입, 활성 소원 %s이면 %s로 보내고 쿠키로만 인증한다',
     async (entry, hasActiveWish, path) => {
@@ -80,15 +82,33 @@ describe('OAuth 로그인', () => {
   it.each(['cancelled', 'missing'])(
     '인증 실패(%s) 시 토큰을 교환하지 않고 재시도 경로를 복원한다',
     async (reason) => {
-      const { url, headers } = await begin('notify');
+      const { url, headers } = await begin('wish');
       if (reason === 'cancelled') url.searchParams.set('error', 'access_denied');
       if (reason === 'missing') url.searchParams.delete('code');
       const response = await finishLogin(new NextRequest(url, { headers }));
-      expect(response.headers.get('location')).toBe(
-        app + '/towers/new/notify?reading=reading-1&loginError=1',
-      );
+      expect(response.headers.get('location')).toBe(app + '/towers/new/complete?loginError=1');
       expect(fetch).not.toHaveBeenCalled();
       expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+    },
+  );
+
+  it.each([
+    ['landing', '/?sheet=login'],
+    ['onboarding', '/onboarding?step=birth-time&sheet=account'],
+  ])(
+    '%s 시트에서 실패하면 계정 이름을, 취소하면 표시 없이 시트로 돌려보낸다',
+    async (entry, path) => {
+      const failed = await begin(entry);
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }));
+      const failure = await finishLogin(new NextRequest(failed.url, { headers: failed.headers }));
+      expect(failure.headers.get('location')).toBe(app + path + '&loginError=kakao');
+
+      const cancelled = await begin(entry);
+      cancelled.url.searchParams.set('error', 'access_denied');
+      const back = await finishLogin(
+        new NextRequest(cancelled.url, { headers: cancelled.headers }),
+      );
+      expect(back.headers.get('location')).toBe(app + path);
     },
   );
 
@@ -100,7 +120,7 @@ describe('OAuth 로그인', () => {
       )
       .mockResolvedValueOnce(new Response(null, { status: 504 }));
     const response = await finishLogin(new NextRequest(url, { headers }));
-    expect(response.headers.get('location')).toBe(app + '/?loginError=1');
+    expect(response.headers.get('location')).toBe(app + '/?sheet=login&loginError=kakao');
     expect(response.headers.get('set-cookie')).not.toContain('moun-access');
   });
 
@@ -189,14 +209,14 @@ describe('OAuth 로그인', () => {
           '=' +
           (await begin('landing')).headers.cookie.split('=')[1];
       const response = await finishLogin(new NextRequest(url, { headers }));
-      expect(response.headers.get('location')).toBe(app + '/?loginError=1');
+      expect(response.headers.get('location')).toBe(app + '/?sheet=login&loginError=kakao');
       expect(response.headers.has('set-cookie')).toBe(false);
       expect(fetch).not.toHaveBeenCalled();
     },
   );
 
   it('두 탭에서 동시에 로그인해도 각 요청의 복귀 경로와 쿠키를 구분한다', async () => {
-    const first = await begin('notify');
+    const first = await begin('wish');
     const second = await begin('landing', confirmation);
     const headers = { cookie: first.headers.cookie + '; ' + second.headers.cookie };
     expect(first.url.searchParams.get('state')).not.toBe(second.url.searchParams.get('state'));
@@ -210,9 +230,7 @@ describe('OAuth 로그인', () => {
     );
     first.url.searchParams.set('error', 'access_denied');
     const retry = await finishLogin(new NextRequest(first.url, { headers: first.headers }));
-    expect(retry.headers.get('location')).toBe(
-      app + '/towers/new/notify?reading=reading-1&loginError=1',
-    );
+    expect(retry.headers.get('location')).toBe(app + '/towers/new/complete?loginError=1');
   });
 
   it.each([app, 'https://old.example'])(
@@ -260,7 +278,7 @@ describe('OAuth 로그인', () => {
     const response = await finishLogin(
       new NextRequest(app + '/auth/other/callback' + url.search, { headers }),
     );
-    expect(response.headers.get('location')).toBe(app + '/?loginError=1');
+    expect(response.headers.get('location')).toBe(app + '/?sheet=login&loginError=kakao');
     expect(fetch).not.toHaveBeenCalled();
   });
 
