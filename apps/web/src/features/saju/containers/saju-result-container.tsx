@@ -15,6 +15,7 @@ import { ServerErrorState } from '@/shared/components/client-boundary';
 import { StateMessage } from '@/shared/components/state-message';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
+import { PlainBackdrop } from '../components/plain-backdrop';
 import { type ResultViewer, SajuResultView } from '../components/saju-result-view';
 import { toResultView } from '../utils/result-view';
 import { stonesQuery } from '../utils/stone-images';
@@ -29,17 +30,27 @@ export function SajuResultContainer({ params }: { params: Promise<{ id: string }
 
   if (!requestKey) {
     return (
-      <StateMessage
-        title="먼저 사주를 읽어주세요"
-        action={
-          <Link href="/" className="underline">
-            처음으로
-          </Link>
-        }
-      />
+      <PlainBackdrop>
+        <StateMessage
+          title="먼저 사주를 읽어주세요"
+          action={
+            <Link href="/" className="underline">
+              처음으로
+            </Link>
+          }
+        />
+      </PlainBackdrop>
     );
   }
   return <PublicResult requestKey={requestKey} demoId={demoId} />;
+}
+
+export function ResultError({ reset }: { reset: () => void }) {
+  return (
+    <PlainBackdrop>
+      <ServerErrorState reset={reset} />
+    </PlainBackdrop>
+  );
 }
 
 function PublicResult({ requestKey, demoId }: { requestKey: string; demoId?: string }) {
@@ -56,7 +67,7 @@ function PublicResult({ requestKey, demoId }: { requestKey: string; demoId?: str
   if (analysis?.status !== 'COMPLETED' || !analysis.result) {
     // Figma 07 A 결과 실패: 이번 흐름의 분석이면 같은 요청 키로 다시 분석하고, 데모 등은 다시 조회한다.
     return (
-      <ServerErrorState
+      <ResultError
         reset={() => {
           if (requestKey !== readFlowDraft().requestKey) return void refetch();
           updateFlowDraft({ submitted: undefined });
@@ -88,7 +99,11 @@ function MyResult() {
     data: { data: analysis },
   } = useGetMySajuAnalysisSuspense();
   if (analysis?.status !== 'COMPLETED' || !analysis.result) {
-    return <StateMessage title="아직 사주 정보가 없어요" />;
+    return (
+      <PlainBackdrop>
+        <StateMessage title="아직 사주 정보가 없어요" />
+      </PlainBackdrop>
+    );
   }
   return <Result result={analysis.result} viewer={{ kind: 'revisit' }} />;
 }

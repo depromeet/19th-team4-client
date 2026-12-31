@@ -28,11 +28,24 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
       .getByRole('navigation', { name: '목차' })
       .getByRole('button', { name: '소원' })
       .click();
+    // 돌이 다 쌓여 멈출 때까지 기다린다.
+    const topStone = page.locator('[data-stone="neededNext"]');
+    const stoneTop = async () => Math.round((await topStone.boundingBox())!.y);
+    let stacked = NaN;
+    await expect(async () => {
+      const before = stacked;
+      stacked = await stoneTop();
+      expect(stacked).toBe(before);
+      await expect(topStone).toBeVisible({ timeout: 1 });
+    }).toPass({ intervals: [500] });
     await page.getByRole('link', { name: '내 돌탑 쌓으러 가기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/saju\/reading-1$/);
+    // 쌓인 돌이 다시 떨어지지 않는다.
+    await expect(topStone).toBeVisible();
+    expect(Math.abs((await stoneTop()) - stacked)).toBeLessThanOrEqual(1);
     await expect(page.getByRole('status').filter({ hasText: '13장 중' })).toContainText('13번째');
     await expect(page.getByRole('link', { name: '내 돌탑 쌓으러 가기' })).toBeVisible();
   });

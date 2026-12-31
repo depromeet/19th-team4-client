@@ -62,7 +62,7 @@ export function CardLines({ lines, spoken, highlightAt, className }: CardLinesPr
         return (
           <p
             key={i}
-            className={cn('text-pretty whitespace-pre-line', !spoken && styles.line)}
+            className={cn('whitespace-pre-line', !spoken && styles.line)}
             style={{ '--i': i }}
           >
             {parts.map((part, j) => {

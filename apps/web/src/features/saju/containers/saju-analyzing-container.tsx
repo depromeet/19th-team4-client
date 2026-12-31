@@ -17,12 +17,8 @@ import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { AnalyzingSteps } from '../components/analyzing-steps';
-import {
-  ANALYZING_TITLE,
-  AnalyzingBody,
-  AnalyzingNotice,
-  LEAVE_MS,
-} from '../components/analyzing-view';
+import { ANALYZING_TITLE, AnalyzingBody, LEAVE_MS } from '../components/analyzing-view';
+import { PlainBackdrop } from '../components/plain-backdrop';
 import { useBackdrop } from '../hooks/use-backdrop';
 import { useAnalysisProgress } from '../hooks/use-analysis-progress';
 import { analyzingSearchParams } from '../utils/search-params';
@@ -152,7 +148,7 @@ function AnalysisAttempt() {
 
   if (!submitted && (!profile || !concernCategory)) {
     return (
-      <AnalyzingNotice>
+      <PlainBackdrop>
         <StateMessage
           title="먼저 정보를 알려주세요"
           description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
@@ -162,14 +158,14 @@ function AnalysisAttempt() {
             </Link>
           }
         />
-      </AnalyzingNotice>
+      </PlainBackdrop>
     );
   }
 
   // 조회 실패는 재조회하고, 오프라인에서 멈춘 요청은 이어서 기다린다.
   if (timedOut || offline || queryError) {
     return (
-      <AnalyzingNotice>
+      <PlainBackdrop>
         <StateMessage
           role="alert"
           {...STATE_PRESETS[offline ? 'network' : 'timeout']}
@@ -189,7 +185,7 @@ function AnalysisAttempt() {
             </StateMessageButton>
           }
         />
-      </AnalyzingNotice>
+      </PlainBackdrop>
     );
   }
 

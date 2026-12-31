@@ -122,11 +122,44 @@ test.describe('사주 분석 → 결과', () => {
     const position = page.getByRole('status').filter({ hasText: '13장 중' });
     await page.keyboard.press('ArrowDown');
     await expect(position).toContainText('2번째');
+    // 넘긴 화면의 글자는 어긋나지 않고 제자리에 놓인다.
+    await expect
+      .poll(() =>
+        page.locator('section[data-on]').evaluate((card) => {
+          const top = card.getBoundingClientRect().top;
+          return [...card.children].map((child) =>
+            Math.abs(
+              Math.round(
+                child.getBoundingClientRect().top - top - (child as HTMLElement).offsetTop,
+              ),
+            ),
+          );
+        }),
+      )
+      .toEqual([0, 0, 0]);
     // 넘기는 동안에는 다음 입력을 받지 않는다.
     await expect(async () => {
       await page.keyboard.press('ArrowUp');
       await expect(position).toContainText('1번째', { timeout: 500 });
     }).toPass();
+  });
+
+  test('시작 버튼을 빠르게 두 번 눌러도 첫 장을 건너뛰지 않는다', async ({ page }) => {
+    await page.goto('/saju/reading-1');
+    await page.getByRole('button', { name: '내 사주 풀이 보기' }).dblclick();
+    // 잘못 넘어갔다면 이 시간 안에 두 번째 장이 된다.
+    await page.waitForTimeout(1_200);
+    await expect(page.getByRole('status').filter({ hasText: '13장 중' })).toContainText('1번째');
+  });
+
+  test('Esc 로 목차를 닫는다', async ({ page }) => {
+    await page.goto('/saju/reading-1');
+    await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
+    const contentsButton = page.locator('button[aria-expanded]', { hasText: '한눈에 보기' });
+    await contentsButton.click();
+    await expect(page.getByRole('navigation', { name: '목차' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(contentsButton).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('서버가 아직 보내지 않는 값은 필드 이름을 보여준다', async ({ page }) => {

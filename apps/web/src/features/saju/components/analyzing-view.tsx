@@ -7,7 +7,7 @@ import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { cn } from '@/shared/utils/cn';
 
 import { useBackdropScene } from '../hooks/use-backdrop';
-import { loadingScene, plainScene } from '../utils/backdrop';
+import { loadingScene } from '../utils/backdrop';
 
 export const ANALYZING_TITLE = '사주를\n읽고 있어요';
 /** 글이 사라지는 시간. 아래 duration-400 과 같다. */
@@ -53,10 +53,4 @@ export function AnalyzingBody({
       {children}
     </div>
   );
-}
-
-/** 지연이나 연결 끊김 안내 뒤에 까는 배경 */
-export function AnalyzingNotice({ children }: { children: ReactNode }) {
-  useBackdropScene(plainScene);
-  return children;
 }

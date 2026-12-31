@@ -2,7 +2,15 @@
 
 import { useReducedMotion } from 'motion/react';
 import type { Route } from 'next';
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { ButtonLink } from '@/shared/components/ui/button';
 import { IconButton, IconLink } from '@/shared/components/ui/icon-button';
@@ -46,6 +54,8 @@ type SajuResultViewProps = {
 };
 
 const LAST = CARD_KEYS.length - 1;
+/** 시작 버튼을 두 번 누른 것으로 보는 시간(ms) */
+const DOUBLE_TAP_MS = 400;
 
 /** 11 사주 결과. 첫 화면에서 시작해 한 장씩 넘겨 본다. */
 export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
@@ -61,6 +71,8 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
   const reading = start !== null;
   const [elapsed] = useState(() => backdrop?.introElapsed() ?? 0);
   const [menuOpen, setMenuOpen] = useState(false);
+  // 시작 버튼을 빠르게 두 번 누르면 같은 자리에 생긴 [다음]이 눌려 첫 장을 건너뛰므로 잠시 막는다.
+  const [nextReady, setNextReady] = useState(false);
   const [remedyPicks, setRemedyPicks] = useState(0);
   const { toast, share } = useShareLink();
 
@@ -86,6 +98,7 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
   }, [backdrop, position, reading, view]);
 
   const startReading = () => {
+    setTimeout(() => setNextReady(true), DOUBLE_TAP_MS);
     const rect = introStoneRef.current!.getBoundingClientRect();
     const stage = stageRef.current!.getBoundingClientRect();
     setStart({
@@ -99,6 +112,16 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
     setMenuOpen(false);
     menuButtonRef.current?.focus();
   };
+
+  // Safari 는 버튼을 눌러도 포커스를 주지 않으므로 화면이 아니라 문서에서 듣는다.
+  const onEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') closeMenu();
+  });
+  useEffect(() => {
+    if (!menuOpen) return;
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [menuOpen]);
 
   const contents: Record<CardKey, ReactNode> = {
     overview: <OverviewCard view={view.overview} />,
@@ -137,9 +160,6 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
       <div
         ref={stageRef}
         className={cn('relative isolate w-full max-w-120', reading && 'touch-none select-none')}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && menuOpen) closeMenu();
-        }}
       >
         {/* 첫 화면에서 미리 그려 두어야 넘어올 때 등장 동작이 처음부터 나온다. */}
         <div inert={!reading || menuOpen} className={cn(!reading && 'opacity-0')}>
@@ -214,6 +234,7 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
           <button
             type="button"
             aria-label="다음"
+            disabled={!nextReady}
             onClick={() => goTo(index + 1)}
             className={cn(
               styles.chrome,

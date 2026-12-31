@@ -14,12 +14,6 @@
   --highlighter: #26beff52;
 }
 
-/* 넘기는 동안 매 프레임 바뀐다. 단어 하나하나까지 다시 계산하지 않도록 바로 아래 요소만 물려받는다. */
-@property --distance {
-  syntax: '*';
-  inherits: false;
-}
-
 /* 화면 한 장. 넘기는 동안 --distance(-1–1)만큼 겹치듯 움직인다. */
 .card {
   position: absolute;
@@ -30,8 +24,6 @@
 }
 
 .card > * {
-  --distance: inherit;
-
   translate: 0 calc(var(--distance, 0) * -72px);
 }
 

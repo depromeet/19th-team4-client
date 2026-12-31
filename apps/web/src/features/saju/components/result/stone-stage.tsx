@@ -1,7 +1,7 @@
 'use client';
 
 import type { MotionValue } from 'motion/react';
-import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { WishGemTransition } from '@/shared/components/wish-transition';
 import { clamp } from '@/shared/utils/easing';
@@ -39,19 +39,21 @@ export function StoneStage({
 }: StoneStageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const floorRef = useRef<HTMLDivElement>(null);
-  const worldRef = useRef<StoneWorld>(null);
+  // 돌탑 화면에 갔다가 돌아와도 쌓인 돌이 다시 떨어지지 않도록 한 번만 만든다.
+  const [world] = useState(
+    () =>
+      new StoneWorld(
+        Object.fromEntries(STONE_KEYS.map((key) => [key, stones[key].ratio])) as Record<
+          StoneKey,
+          number
+        >,
+        still,
+      ),
+  );
+  const dropped = useRef(false);
 
   useLayoutEffect(() => {
     const root = rootRef.current!;
-    const world = new StoneWorld(
-      Object.fromEntries(STONE_KEYS.map((key) => [key, stones[key].ratio])) as Record<
-        StoneKey,
-        number
-      >,
-      still,
-    );
-    worldRef.current = world;
-
     const measure = () => {
       const tower = towerRef.current;
       if (!tower || !root.clientHeight) return;
@@ -70,7 +72,8 @@ export function StoneStage({
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     observer.observe(towerRef.current!);
-    world.dropMine(start);
+    if (!dropped.current) world.dropMine(start);
+    dropped.current = true;
 
     const elements = STONE_KEYS.map((key) => ({
       key,
@@ -110,14 +113,14 @@ export function StoneStage({
       cancelAnimationFrame(request);
       observer.disconnect();
     };
-  }, [position, start, still, stones, towerRef]);
+  }, [position, start, stones, towerRef, world]);
 
   useEffect(() => {
-    worldRef.current!.enter(card);
-  }, [card, stones, still, start]);
+    world.enter(card);
+  }, [card, world]);
   useEffect(() => {
-    if (remedyPicks) worldRef.current!.pickRemedy();
-  }, [remedyPicks]);
+    if (remedyPicks) world.pickRemedy();
+  }, [remedyPicks, world]);
 
   return (
     <div ref={rootRef} aria-hidden className="pointer-events-none absolute inset-0 -z-1">

@@ -1,9 +1,9 @@
-import { ClientBoundary, ServerErrorState } from '@/shared/components/client-boundary';
+import { ClientBoundary } from '@/shared/components/client-boundary';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { IconLink } from '@/shared/components/ui/icon-button';
 import { ReportExitTransition } from '@/shared/components/wish-transition';
 
-import { SajuResultContainer } from './saju-result-container';
+import { ResultError, SajuResultContainer } from './saju-result-container';
 
 /** 11 사주 결과. 배경은 saju 레이아웃이 그린다. */
 export function SajuResultScreen({ params }: { params: Promise<{ id: string }> }) {
@@ -14,7 +14,7 @@ export function SajuResultScreen({ params }: { params: Promise<{ id: string }> }
         <div className="in-[main:has([data-result])]:hidden">
           <ScreenHeader right={<IconLink icon="close" href="/" aria-label="결과 닫기" />} />
         </div>
-        <ClientBoundary fallback={null} errorFallback={ServerErrorState}>
+        <ClientBoundary fallback={null} errorFallback={ResultError}>
           <SajuResultContainer params={params} />
         </ClientBoundary>
       </main>
