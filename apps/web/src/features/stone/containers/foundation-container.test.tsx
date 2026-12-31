@@ -247,7 +247,7 @@ it('주춧돌을 만들다 인증이 만료되면 소원은 남기고 재로그�
   const draft = sessionStorage.getItem('flow-draft');
   renderContainer();
   const link = await screen.findByRole('link', { name: '로그인으로 이동' });
-  expect(link).toHaveAttribute('href', '/towers/new/notify');
+  expect(link).toHaveAttribute('href', '/?sheet=login');
   link.addEventListener('click', (event) => event.preventDefault());
   fireEvent.click(link);
   expect(sessionStorage.getItem('flow-draft')).toBe(draft);

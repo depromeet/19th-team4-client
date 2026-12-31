@@ -8,6 +8,7 @@ import { isResourceId } from '@/shared/utils/text';
 
 export type TowerSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+/** 소원을 빌 사주 분석의 키. 데모 결과에서 오면 주소의 ?reading 을 먼저 쓴다. */
 export function useSajuRequestKey(searchParams: TowerSearchParams) {
   const { reading } = use(searchParams);
   const requestKey = useFlowDraft(
@@ -15,14 +16,3 @@ export function useSajuRequestKey(searchParams: TowerSearchParams) {
   );
   return isResourceId(requestKey) ? requestKey : null;
 }
-
-export const demoReadingQuery = (requestKey: string | null): '' | `?reading=${string}` =>
-  isApiMockingEnabled && requestKey?.startsWith('reading-')
-    ? `?reading=${encodeURIComponent(requestKey)}`
-    : '';
-
-export const notifyHref = (requestKey: string) =>
-  `/towers/new/notify${demoReadingQuery(requestKey)}` as const;
-
-export const wishHref = (requestKey: string | null) =>
-  `/towers/new/wish${demoReadingQuery(requestKey)}` as const;
