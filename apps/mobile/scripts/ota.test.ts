@@ -81,6 +81,7 @@ it('validates IPA metadata and requires a single app', () => {
       file,
       zipSync({
         ...files,
+        'Payload/Moun.app/main.jsbundle': strToU8('https://moun.today'),
         ...extra,
         'Payload/Moun.app/Expo.plist': strToU8(plist.stringify({ ...metadata, ...options })),
       }),
@@ -88,6 +89,10 @@ it('validates IPA metadata and requires a single app', () => {
     return extract('ios', file);
   };
   expect(ipa()).toBe(hash);
+  expect(() => extract('ios', file, 'https://other.example')).toThrow('EXPO_PUBLIC_WEB_URL');
+  expect(() => ipa({}, { 'Payload/Moun.app/main.jsbundle': strToU8('') })).toThrow('Empty');
+  writeFileSync(file, zipSync(files));
+  expect(() => extract('ios', file)).toThrow('main.jsbundle');
   expect(() => ipa({ EXUpdatesEnabled: false })).toThrow();
   expect(() => ipa({ EXUpdatesURL: 'wrong' })).toThrow();
   expect(() => ipa({ EXUpdatesRequestHeaders: { 'expo-channel-name': 'preview' } })).toThrow();
@@ -95,18 +100,27 @@ it('validates IPA metadata and requires a single app', () => {
 });
 it('checks AAB channel, URL, embedded config and fingerprint', () => {
   const channel = '{"expo-channel-name":"production"}';
-  const aab = (manifest = channel + updatesUrl, config = expo, runtime = hash) => {
+  const aab = (
+    manifest = channel + updatesUrl,
+    config = expo,
+    runtime = hash,
+    bundle = 'https://moun.today',
+  ) => {
     writeFileSync(
       file,
       zipSync({
         'base/manifest/AndroidManifest.xml': strToU8(manifest),
         'base/assets/app.config': strToU8(JSON.stringify(config)),
         'base/assets/fingerprint': strToU8(runtime),
+        'base/assets/index.android.bundle': strToU8(bundle),
       }),
     );
     return extract('android', file);
   };
   expect(aab()).toBe(hash);
+  expect(extract('android', file, 'https://moun.today')).toBe(hash);
+  expect(() => extract('android', file, 'https://other.example')).toThrow('EXPO_PUBLIC_WEB_URL');
+  expect(() => aab(undefined, expo, hash, '')).toThrow('Empty');
   expect(() => aab(channel)).toThrow();
   expect(() => aab(updatesUrl)).toThrow();
   expect(() => aab(undefined, { ...expo, updates: { url: 'wrong' } })).toThrow();

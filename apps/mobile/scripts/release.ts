@@ -11,6 +11,23 @@ export function release(platform: Platform) {
   if (process.env.CI || process.env.GITHUB_ACTIONS)
     throw new Error('Run this release locally, outside CI');
   const name = variable(platform);
+  const cli = ['--yes', 'eas-cli@28.5.0'];
+  const webUrl = execFileSync(
+    'npx',
+    [
+      ...cli,
+      'env:get',
+      'production',
+      '--variable-name',
+      'EXPO_PUBLIC_WEB_URL',
+      '--format',
+      'short',
+      '--non-interactive',
+    ],
+    { cwd: mobile, encoding: 'utf8' },
+  ).match(/^EXPO_PUBLIC_WEB_URL=(\S+)$/m)?.[1];
+  if (!webUrl || new URL(webUrl).protocol !== 'https:')
+    throw new Error('Set production EXPO_PUBLIC_WEB_URL to an HTTPS URL');
   const target = [name, '--repo', repo];
   const baseline = () =>
     execFileSync('gh', ['variable', 'get', ...target, '--json', 'value', '--jq', '.value'], {
@@ -31,21 +48,19 @@ export function release(platform: Platform) {
   const eas = (command: string, ...args: string[]) =>
     execFileSync(
       'npx',
-      [
-        '--yes',
-        'eas-cli@28.5.0',
-        command,
-        '--profile',
-        'production',
-        '--platform',
-        platform,
-        ...args,
-      ],
-      { cwd: mobile, stdio: 'inherit' },
+      [...cli, command, '--profile', 'production', '--platform', platform, ...args],
+      {
+        cwd: mobile,
+        stdio: 'inherit',
+        env:
+          platform === 'ios' && command === 'build'
+            ? { ...process.env, SENTRY_DISABLE_AUTO_UPLOAD: 'true' }
+            : process.env,
+      },
     );
   process.stdout.write('빌드 파일: ' + archive + '\n');
   eas('build', '--local', '--output', archive);
-  const runtime = extract(platform, archive);
+  const runtime = extract(platform, archive, webUrl);
   if (platform === 'android') {
     const config = JSON.parse(readFileSync(join(mobile, 'eas.json'), 'utf8'));
     if (config.submit.production.android.track !== 'internal')

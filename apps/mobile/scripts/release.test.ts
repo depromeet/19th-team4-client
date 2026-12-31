@@ -2,8 +2,15 @@ import type * as fs from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { release } from './release.ts';
 
-const { exec, extract } = vi.hoisted(() => ({ exec: vi.fn(), extract: vi.fn() }));
-vi.mock('node:child_process', () => ({ execFileSync: exec }));
+const { exec, extract, env } = vi.hoisted(() => ({
+  exec: vi.fn(),
+  extract: vi.fn(),
+  env: vi.fn(),
+}));
+vi.mock('node:child_process', () => ({
+  execFileSync: (cmd: string, args: string[], options: unknown) =>
+    args[2] === 'env:get' ? env() : exec(cmd, args, options),
+}));
 vi.mock('./archive.ts', () => ({ extract }));
 vi.mock('node:fs', async (importOriginal) => ({
   ...(await importOriginal<typeof fs>()),
@@ -24,6 +31,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(process.stdout, 'write').mockReturnValue(true);
   extract.mockReturnValue(next);
+  env.mockReturnValue('EXPO_PUBLIC_WEB_URL=https://moun.today\n');
   exec.mockImplementation((_cmd, args) => (args[1] === 'get' ? old : undefined));
 });
 afterEach(() => {
@@ -31,6 +39,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   exec.mockReset();
   extract.mockReset();
+  env.mockReset();
 });
 
 it.each(['ios', 'android'] as const)(
@@ -56,7 +65,9 @@ it.each(['ios', 'android'] as const)(
       '--output',
       path,
     ]);
-    expect(extract).toHaveBeenCalledWith(platform, path);
+    expect(extract).toHaveBeenCalledWith(platform, path, 'https://moun.today');
+    if (platform === 'ios')
+      expect(exec.mock.calls[1]![2].env.SENTRY_DISABLE_AUTO_UPLOAD).toBe('true');
     expect(exec.mock.calls[2]![1]).toEqual([
       '--yes',
       'eas-cli@28.5.0',
@@ -67,6 +78,15 @@ it.each(['ios', 'android'] as const)(
       '--wait',
     ]);
     expect(exec.mock.calls[4]![1]).toEqual(['variable', 'set', ...target, '--body', next]);
+  },
+);
+
+it.each(['', 'EXPO_PUBLIC_WEB_URL=http://localhost'])(
+  'rejects invalid production URL %s before building',
+  (value) => {
+    env.mockReturnValue(value);
+    expect(() => release('ios')).toThrow('EXPO_PUBLIC_WEB_URL');
+    expect(exec).not.toHaveBeenCalled();
   },
 );
 

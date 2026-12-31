@@ -34,7 +34,13 @@ npx --yes eas-cli@28.5.0 whoami
 
 프로젝트가 `@depromeet4416/moun`인지 확인합니다. 다른 프로젝트가 표시되거나 새 프로젝트 생성을 묻는다면 중단하고 로그인 계정을 확인합니다.
 
+[Expo 환경변수](https://expo.dev/accounts/depromeet4416/projects/moun/environment-variables)에서 production의 `EXPO_PUBLIC_WEB_URL`을 공개 HTTPS 주소(현재 `https://moun.today`)로 설정합니다. 릴리스 명령은 이 값을 조회한 뒤 빌드를 시작합니다.
+
 기존 EAS 서명 정보와 제출 키를 사용합니다. 공용 계정 비밀번호, 인증 코드, Apple 개인 계정 정보, 서비스 계정 JSON은 저장소나 PR에 남기지 않습니다. GitHub Actions의 `EXPO_TOKEN`도 로컬에 복사할 필요가 없습니다.
+
+### 앱 아이콘 변경
+
+iOS와 Android는 `assets/icon.png`를 함께 사용합니다. [Android 아이콘 플러그인](./plugins/with-adaptive-icon-inset.cjs)이 Expo prebuild 시 일반, 원형 아이콘의 전경에 여백을 추가하므로 원본에 여백을 중복 적용하지 않습니다. 아이콘 변경은 네이티브 빌드가 필요합니다.
 
 ### 선택 사항 — fingerprint 자동 갱신
 
@@ -81,6 +87,7 @@ pnpm mobile:release:ios
 ```
 
 - 기존 서명 정보가 유효하면 `Do you want to log in to your Apple account?` 질문에 **No**를 선택합니다.
+- 로컬 iOS 릴리스 명령은 `SENTRY_DISABLE_AUTO_UPLOAD=true`로 Sentry 소스맵 자동 업로드를 끕니다. 이 빌드의 오류 추적에 소스맵이 필요하면 별도로 업로드합니다.
 - [제출 설정](./eas.json)의 앱 ID `6845638974`와 EAS에 연결된 App Store Connect API Key를 사용합니다.
 - 제출 후 [모운 TestFlight](https://appstoreconnect.apple.com/apps/6845638974/testflight/ios)에서 빌드 처리 상태와 테스트 그룹을 확인합니다.
 
@@ -98,6 +105,8 @@ pnpm mobile:release:android
 ### 제출 결과 확인
 
 [릴리스 스크립트](./scripts/release.ts)는 실행마다 별도 폴더에 빌드 파일을 저장하고, 해당 파일에서 fingerprint를 추출합니다. 같은 파일을 `eas submit --wait`로 제출하고 성공한 뒤에만 해당 플랫폼의 기준값을 갱신하거나 수동 등록 방법을 출력합니다.
+
+IPA의 `main.jsbundle` 또는 AAB의 `base/assets/index.android.bundle`이 없거나 비어 있거나, 번들에서 production 웹 주소를 찾지 못하면 제출 전에 중단합니다. 이때는 GitHub 기준값도 변경하지 않습니다.
 
 | 플랫폼  | 빌드 파일                             | 기준값                       |
 | ------- | ------------------------------------- | ---------------------------- |
