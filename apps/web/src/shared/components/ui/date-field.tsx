@@ -2,6 +2,8 @@
 
 import { useId, type Ref } from 'react';
 
+import { formatDateInput } from '@/shared/utils/digit-input';
+
 import { Field, FieldHelper } from './field';
 import { SegmentedControl } from './segmented-control';
 import { TextField } from './text-field';
@@ -44,15 +46,7 @@ export function DateField({
         enterKeyHint="next"
         placeholder="YYYY.MM.DD"
         value={value}
-        onChange={(event) =>
-          onChange(
-            event.target.value
-              .replace(/\D/g, '')
-              .slice(0, 8)
-              .replace(/^(\d{4})(\d)/, '$1.$2')
-              .replace(/^(\d{4}\.\d{2})(\d)/, '$1.$2'),
-          )
-        }
+        onChange={(event) => onChange(formatDateInput(event.target.value))}
         disabled={disabled}
         aria-invalid={!!error}
         aria-describedby={error ? id + '-help' : undefined}
