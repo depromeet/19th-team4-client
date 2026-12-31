@@ -98,6 +98,8 @@ test.describe('회원 탈퇴', () => {
       await page.goto('/my');
       await expect(page.getByLabel('내 정보를 불러오는 중')).toBeVisible();
       await expect(page.getByRole('switch', { name: '아침 운세' })).toBeVisible();
+      const loginInfo = page.getByRole('link', { name: '로그인 정보' });
+      await expect(loginInfo).toHaveAccessibleName('로그인 정보');
       const withdraw = page.getByRole('button', { name: '회원 탈퇴' });
       await withdraw.click();
       await expect(page.getByRole('alertdialog')).toBeVisible();
@@ -105,6 +107,7 @@ test.describe('회원 탈퇴', () => {
       await page.evaluate(() => window.dispatchEvent(new Event('release-profile')));
       const profile = page.getByText('흙 속에 묻힌 보석');
       await expect(profile).toBeVisible();
+      await expect(loginInfo).toHaveAccessibleName('로그인 정보 카카오');
       await withdraw.click();
       await expect(page.getByRole('alertdialog')).toBeVisible();
       await expect(profile).toBeVisible();
