@@ -365,7 +365,7 @@ describe('OAuth 로그인', () => {
       expect(cookies.filter((c) => c.includes('Max-Age=0'))).toHaveLength(3);
       expect(cookies).toContainEqual(expect.stringContaining('moun-access=; Path=/;'));
       expect(cookies).toContainEqual(expect.stringContaining('moun-refresh=; Path=/api;'));
-      expect(cookies).toContainEqual(expect.stringContaining('moun-withdrawn=1'));
+      expect(cookies).toHaveLength(3);
       await finishLogin(new NextRequest(url));
       expect(fetch).toHaveBeenCalledTimes(2);
     });

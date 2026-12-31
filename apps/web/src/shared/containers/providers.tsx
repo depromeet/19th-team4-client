@@ -7,7 +7,6 @@ import { lazy, type ReactNode, Suspense, useEffect } from 'react';
 
 import { getQueryClient } from '@/shared/apis/query-client';
 import { BridgeListener } from '@/shared/bridge/bridge-listener';
-import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 const loadMotionFeatures = () =>
   import('@/shared/utils/motion-features').then((mod) => mod.default);
@@ -21,12 +20,8 @@ const ReactQueryDevtools =
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
+    // 쿠키 전환 전에 열려 있던 탭의 인증 정보만 제거한다.
     try {
-      if (document.cookie.split('; ').includes('moun-withdrawn=1')) {
-        clearFlowDraft();
-        document.cookie = 'moun-withdrawn=; Path=/; Max-Age=0';
-      }
-      // 쿠키 전환 전에 열려 있던 탭의 인증 정보를 제거한다.
       for (const key of ['auth-tokens', 'kakao-oauth-state', 'onboarding-status'])
         sessionStorage.removeItem(key);
     } catch {

@@ -66,7 +66,10 @@ export function AccountActionsContainer() {
       id="withdrawal"
       method="post"
       action="/auth/withdrawal"
-      onSubmit={() => setSubmitting(true)}
+      onSubmit={() => {
+        clearFlowDraft();
+        setSubmitting(true);
+      }}
     >
       {actions.map(({ kind, label, ...action }, index) => (
         <Fragment key={kind}>

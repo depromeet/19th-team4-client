@@ -139,14 +139,16 @@ test.describe('회원 탈퇴', () => {
       const link = page.getByRole('link', { name: '회원 탈퇴하기' });
       await expect(link).toBeVisible();
       expect(requests).not.toContain('/api/me');
+      await page.evaluate(() => sessionStorage.setItem('flow-draft', '{}'));
       await link.click();
       await expect(page).toHaveURL(confirmation);
       await page.getByRole('button', { name: '취소' }).click();
       await expect(page).toHaveURL('/my');
       expect(requests).not.toContain('/auth/withdrawal');
+      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBe('{}');
     });
 
-    test('확인할 때만 재인증을 시작하고 계정이 다르면 다시 시도한다', async ({ page }) => {
+    test('탈퇴 확인 시 초안을 지우고 계정이 다르면 재인증을 다시 시도한다', async ({ page }) => {
       let attempts = 0;
       await page.context().route('**/auth/withdrawal', async (route) => {
         expect(route.request().method()).toBe('POST');
@@ -154,7 +156,6 @@ test.describe('회원 탈퇴', () => {
         await route.fulfill({
           contentType: 'text/html',
           body: `<script>location.replace('${path}')</script>`,
-          headers: attempts === 2 ? { 'set-cookie': 'moun-withdrawn=1; Path=/' } : {},
         });
       });
       await page.goto(confirmation);
@@ -164,10 +165,9 @@ test.describe('회원 탈퇴', () => {
       const confirm = page.getByRole('button', { name: '탈퇴하기' });
       await confirm.click();
       await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('계정과 달라요');
-      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBe('{}');
+      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
       await confirm.click();
       await expect(page).toHaveURL('/');
-      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
       expect(attempts).toBe(2);
     });
 

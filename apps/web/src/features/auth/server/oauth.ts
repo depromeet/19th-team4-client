@@ -110,7 +110,6 @@ async function completeOAuth(
 
     const response = finish(new URL('/', redirectUri));
     setSession(response, null);
-    response.cookies.set('moun-withdrawn', '1', { path: '/', maxAge: 60, sameSite: 'lax' });
     return response;
   }
 
