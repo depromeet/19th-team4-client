@@ -1,25 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-/** 소원 선택 화면에서 추천 소원을 골라 알림 안내로 간다 */
-async function chooseRecommendedWish(page: Page, text: string) {
-  await page.getByRole('radio', { name: text }).check();
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
-}
-
-test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
-  test('소개는 스스로 넘어가지 않고, 화면을 누르면 소원 선택으로 간다', async ({ page }) => {
-    await page.clock.install();
-    await page.goto('/towers/new?reading=reading-1');
-    // 소개 조작부가 붙은 뒤에 시간을 보낸다.
-    await expect(page.getByRole('link', { name: /소원 고르러 가기/ })).toBeAttached();
-    await page.clock.fastForward(5_000);
-    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
-    // 화면 위쪽 빈 곳을 눌러도 넘어간다.
-    await page.locator('main').click({ position: { x: 80, y: 20 }, force: true });
-    await expect(page).toHaveURL(/\/towers\/new\/wish\?reading=reading-1$/);
-  });
-
+test.describe('소원 입력', () => {
   test('결과에서 돌탑으로 갔다가 돌아오면 마지막 장을 이어서 볼 수 있다', async ({ page }) => {
     await page.goto('/saju/reading-1');
     const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
@@ -36,115 +17,110 @@ test.describe('돌탑 소개 → 소원 선택 → 알림 안내', () => {
     await expect(page).toHaveURL(/\/saju\/reading-1$/);
   });
 
-  test('추천 소원을 골라 알림 안내로 가고, 돌아와도 선택이 남아 있다', async ({ page }) => {
-    const requestedPaths = new Set<string>();
-    page.on('request', (request) => requestedPaths.add(new URL(request.url()).pathname));
-    await page.goto('/towers/new/wish?reading=reading-1');
-    await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-    expect([...requestedPaths].filter((path) => path.startsWith('/api/saju/analyses/'))).toEqual([
-      '/api/saju/analyses/reading-1/wish-suggestions',
-    ]);
-    await page.getByRole('radio', { name: '상반기 안에 최종 합격하기' }).focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
-    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
-    await page.goBack();
-    await expect(page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' })).toBeChecked();
-  });
-
-  test('추천을 고른 뒤 직접 입력하면 직접 입력한 소원이 이긴다', async ({ page }) => {
-    await page.goto('/towers/new/wish?reading=reading-1');
-    await page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' }).check();
-    await page.getByRole('link', { name: '직접 입력하기' }).click();
-    await expect(page).toHaveURL(/\/towers\/new\/wish\/custom\?reading=reading-1$/);
-
-    const submit = page.getByRole('button', { name: '다음' });
-    await expect(submit).toBeDisabled();
+  test('추천은 입력칸을 채우고, 고쳐 쓴 소원을 Enter 로 넘긴다', async ({ page }) => {
+    await page.goto('/towers/new?reading=reading-1');
     const input = page.getByRole('textbox', { name: '소원' });
-    // 18자를 넘겨도 입력은 막지 않고, 에러로 알리며 다음으로 갈 수 없다.
+    const pill = page.getByRole('button', { name: '3월 전에 서류 합격 3곳 받기' });
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+    await expect(input).toHaveValue('3월 전에 서류 합격 3곳 받기');
+    await expect(input).toBeFocused();
+
+    // 18자를 넘겨도 입력은 막지 않고, 에러로 알리며 넘어가지 않는다.
     await input.fill('🍀'.repeat(25));
-    await expect(input).toHaveValue('🍀'.repeat(25));
+    await expect(pill).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText('25/18')).toBeVisible();
     await expect(page.getByText('소원은 18자까지 쓸 수 있어요')).toBeVisible();
-    await expect(submit).toBeDisabled();
-    await input.fill('자격증 하나 따기');
-    await submit.click();
-    await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
 
-    // 알림 → 직접 입력 → 소원 선택으로 돌아오면, 이전 추천이 아니라 직접 입력한 소원이 선택돼 있다.
-    await page.goBack();
-    await page.goBack();
-    await expect(
-      page.getByRole('radio', { name: '3월 전에 서류 합격 3곳 받기' }),
-    ).not.toBeChecked();
-    await expect(page.getByRole('link', { name: /자격증 하나 따기/ })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    await page.getByRole('button', { name: '다음' }).click();
-    await expect(page).toHaveURL(/\/towers\/new\/notify\?reading=reading-1$/);
+    await input.fill('자격증 하나 따기');
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/towers\/new\/complete$/);
   });
 
-  test('알림 선택을 유지하고 로그인한 사용자는 재인증 없이 주춧돌 화면으로 이동한다', async ({
+  test('소원을 저장하지 못하면 입력 화면으로 돌아와 알리고, 쓴 소원으로 다시 시도한다', async ({
     page,
   }) => {
-    await page.goto('/towers/new/wish?reading=reading-1');
-    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
-    const evening = page.getByRole('switch', { name: '저녁 기록' });
-    await expect(evening).toHaveAttribute('aria-checked', 'true');
-    await evening.click();
-    await page.reload();
-    await expect(page.getByRole('switch', { name: '저녁 기록' })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-
-    await expect(page.getByRole('button', { name: '카카오로 시작하기' })).toBeVisible();
-    // 로그인은 쿠키로 하므로, 다시 열 때 온보딩 상태 조회가 성공하도록 응답을 바꾼다.
     await page.addInitScript(() => {
       const fetch = window.fetch.bind(window);
       window.fetch = (input, init) =>
         input === '/api/me/onboarding'
-          ? Promise.resolve(
-              Response.json({ status: 200, data: { hasSajuProfile: true, hasActiveWish: false } }),
-            )
+          ? Promise.resolve(Response.json({ code: 'ERROR' }, { status: 500 }))
           : fetch(input, init);
     });
-    await page.reload();
-    await page.getByRole('link', { name: '계속하기' }).click();
-    await expect(page).toHaveURL(/\/towers\/new\/complete$/);
+    await page.goto('/towers/new?reading=reading-1');
+    const input = page.getByRole('textbox', { name: '소원' });
+    const failure = page.getByText('소원을 저장하지 못했어요. 다시 시도해주세요');
+    await input.fill('자격증 하나 따기');
+    await input.press('Enter');
+    await expect(failure).toBeVisible();
+    await expect(page).toHaveURL(/\/towers\/new$/);
+    await expect(input).toHaveValue('자격증 하나 따기');
+
+    // 다시 시도해도 실패하면 지난 실패가 아니라 새 실패를 한 번 더 알린다.
+    await expect(failure).toBeHidden({ timeout: 5_000 });
+    await input.press('Enter');
+    await expect(failure).toBeVisible();
+    await expect(input).toHaveValue('자격증 하나 따기');
   });
 
-  test('소원 없이 알림 안내에 들어오거나 분석 없이 소원 선택에 들어오면 안내한다', async ({
+  test('분석이 없거나 끝나지 않았으면 안내하고, 추천을 못 불러와도 직접 쓸 수 있다', async ({
     page,
   }) => {
-    await page.goto('/towers/new/notify');
-    await expect(page.getByText('소원을 먼저 골라 주세요')).toBeVisible();
-    // 다른 분석에서 고른 소원으로는 진행할 수 없다.
-    await page.goto('/towers/new/wish?reading=reading-1');
-    await chooseRecommendedWish(page, '3월 전에 서류 합격 3곳 받기');
-    await page.goto('/towers/new/notify?reading=reading-other');
-    await expect(page.getByText('소원을 먼저 골라 주세요')).toBeVisible();
-    await page.goto('/towers/new/wish?reading=reading-failed');
+    await page.goto('/towers/new?reading=reading-failed');
     await expect(page.getByText('사주 분석이 끝나지 않았어요')).toBeVisible();
-    // 추천을 못 불러와도 직접 입력은 할 수 있다.
-    await page.goto('/towers/new/wish?reading=reading-unknown');
+    await page.goto('/towers/new?reading=reading-unknown');
     await expect(
       page.getByRole('button', { name: '추천 소원을 불러오지 못했어요. 탭해서 다시 시도' }),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: '직접 입력하기' })).toBeVisible();
-    await page.goto('/towers/new/wish');
+    await expect(page.getByRole('textbox', { name: '소원' })).toBeEditable();
+    await page.goto('/towers/new');
+    await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
+    await page.goto('/towers/new?reading=reading-1&reading=reading-failed');
     await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
   });
 
-  test('URL에 분석 ID가 없을 때만 초안의 분석을 사용한다', async ({ page }) => {
+  test('소원을 확인하고 주춧돌을 받은 뒤 스스로 홈으로 간다', async ({ page }) => {
     await page.addInitScript(() => {
-      sessionStorage.setItem('flow-draft', JSON.stringify({ readingId: 'reading-1' }));
+      const foundation = {
+        id: 1,
+        wishId: 1,
+        type: 'FOUNDATION',
+        status: 'RECEIVED',
+        element: 'WOOD',
+        stoneDate: '2026-12-25',
+      };
+      const placed = { ...foundation, status: 'STACKED' };
+      const responses: Record<string, unknown> = {
+        '/api/me/onboarding': { hasSajuProfile: true, hasActiveWish: false },
+        '/api/wishes': { foundationStone: foundation },
+        '/api/stones/1/stack': placed,
+        '/api/fortunes/today': { headline: '준비한 만큼 돌아오는 날' },
+        '/api/home': {
+          wish: { id: 1, content: '자격증 하나 따기', startedOn: '2026-12-25', dayCount: 1 },
+          dailyMission: { id: 5, name: '미션', missionDate: '2026-12-25', status: 'ASSIGNED' },
+          stackedStones: [placed],
+          receivedStones: [],
+          stackedStoneCount: 1,
+        },
+      };
+      const fetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const data = typeof input === 'string' ? responses[input] : undefined;
+        return data ? Promise.resolve(Response.json({ status: 200, data })) : fetch(input, init);
+      };
     });
-    await page.goto('/towers/new/wish');
-    await expect(page.getByRole('radio').first()).toBeVisible();
-
-    await page.goto('/towers/new/wish?reading=reading-1&reading=reading-failed');
-    await expect(page.getByText('사주 분석이 필요해요')).toBeVisible();
+    await page.goto('/towers/new?reading=reading-1');
+    const input = page.getByRole('textbox', { name: '소원' });
+    await input.fill('자격증 하나 따기');
+    await input.press('Enter');
+    await expect(page.getByRole('heading', { name: '자격증 하나 따기' })).toBeVisible();
+    await expect(page.getByText('꼭 이루어질 수 있게 모운이 도울게요')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '木 · 새싹의 기운' })).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(page).toHaveURL(/\/home$/, { timeout: 8_000 });
+    await expect(page.getByRole('img', { name: '1번째 돌' })).toBeVisible();
   });
 });
