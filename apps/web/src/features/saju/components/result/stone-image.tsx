@@ -28,8 +28,7 @@ export function StoneImage({ stone, width }: { stone: LoadedStone; width: number
         // 깨진 그림 표시 대신 비워 둔다.
         event.currentTarget.style.visibility = 'hidden';
       }}
-      className="max-w-none object-contain select-none"
-      style={{ width, height }}
+      className="select-none"
     />
   );
 }

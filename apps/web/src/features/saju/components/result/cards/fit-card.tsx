@@ -55,14 +55,15 @@ export function FitCard({ view }: { view: ResultView['fit'] }) {
   return (
     <>
       <CardTitle eyebrow={view.eyebrow}>{view.title}</CardTitle>
-      <div className="mt-(--block-gap) flex flex-col gap-[calc(var(--block-gap)*2-12px)]">
+      <div className="mt-(--block-gap)">
         <MarkedList items={view.fits} kind="fit" startAt={0.6} />
-        <div className="flex flex-col gap-4">
-          <h3 className={cn(styles.fade, 'text-title-md')} style={delay(2.2)}>
-            주의할 점
-          </h3>
-          <MarkedList items={view.cautions} kind="caution" startAt={2.6} />
-        </div>
+        <h3
+          className={cn(styles.fade, 'mt-[calc(var(--block-gap)*2-12px)] mb-4 text-title-md')}
+          style={delay(2.2)}
+        >
+          주의할 점
+        </h3>
+        <MarkedList items={view.cautions} kind="caution" startAt={2.6} />
       </div>
     </>
   );

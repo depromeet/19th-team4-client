@@ -77,11 +77,11 @@ export function RemedyCard({ view, active, still, onPick }: RemedyCardProps) {
   return (
     <>
       <CardTitle eyebrow={view.eyebrow}>{view.title}</CardTitle>
-      <p className="mt-(--block-gap) mb-[calc(var(--block-gap)+12px)] flex max-w-full items-center gap-1.5 text-display text-accent-strong">
+      <p className="mt-(--block-gap) mb-[calc(var(--block-gap)+12px)] flex items-center gap-1.5 text-display text-accent-strong">
         <span aria-hidden className="text-label-disabled">
           (
         </span>
-        <span ref={windowRef} className="relative min-w-0 overflow-hidden">
+        <span ref={windowRef} className="relative overflow-hidden">
           <span ref={reelRef} className="block">
             {actions[0]}
             {/* 구를 말들. 평소에는 창 위로 가려져 있다. */}

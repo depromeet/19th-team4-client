@@ -13,9 +13,11 @@ export function SajuBackdrop({ children }: { children: ReactNode }) {
 
   return (
     <BackdropContext value={backdrop}>
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-1 bg-background-normal">
-        <canvas ref={canvasRef} className="size-full" />
-      </div>
+      <canvas
+        ref={canvasRef}
+        aria-hidden
+        className="fixed inset-0 -z-1 size-full bg-background-normal"
+      />
       {children}
     </BackdropContext>
   );

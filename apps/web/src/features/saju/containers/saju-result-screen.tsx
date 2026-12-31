@@ -9,11 +9,9 @@ import { ResultError, SajuResultContainer } from './saju-result-container';
 export function SajuResultScreen({ params }: { params: Promise<{ id: string }> }) {
   return (
     <ReportExitTransition>
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col has-data-result:[&>header]:hidden">
         {/* 불러오는 중이거나 실패했을 때 쓰는 닫기 버튼. 결과가 열리면 결과의 버튼을 쓴다. */}
-        <div className="in-[main:has([data-result])]:hidden">
-          <ScreenHeader right={<IconLink icon="close" href="/" aria-label="결과 닫기" />} />
-        </div>
+        <ScreenHeader right={<IconLink icon="close" href="/" aria-label="결과 닫기" />} />
         <ClientBoundary fallback={null} errorFallback={ResultError}>
           <SajuResultContainer params={params} />
         </ClientBoundary>

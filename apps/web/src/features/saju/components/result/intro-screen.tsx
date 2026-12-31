@@ -50,24 +50,26 @@ export function IntroScreen({
       >
         {view.title}
       </h1>
-      <div className="grid flex-1 place-items-center pt-10">
-        <div
-          ref={stoneRef}
-          className={cn(styles.introStone, leaving && 'invisible')}
-          style={appearAt(0.55)}
-        >
-          <StoneImage stone={stone} width={STONE_WIDTH} />
-        </div>
+      <div
+        ref={stoneRef}
+        className={cn(styles.introStone, 'relative top-5 my-auto', leaving && 'invisible')}
+        style={appearAt(0.55)}
+      >
+        <StoneImage stone={stone} width={STONE_WIDTH} />
       </div>
       <p className={cn(styles.introText, 'text-title-sm font-medium')} style={appearAt(1.9)}>
         {view.sentence}
       </p>
-      <div
-        className={cn(styles.introText, 'absolute inset-x-4 bottom-(--cta-bottom)')}
+      <Button
+        onClick={onStart}
+        className={cn(
+          styles.introText,
+          'absolute bottom-(--cta-bottom) left-4 w-[calc(100%-2rem)]',
+        )}
         style={appearAt(2.05)}
       >
-        <Button onClick={onStart}>내 사주 풀이 보기</Button>
-      </div>
+        내 사주 풀이 보기
+      </Button>
     </section>
   );
 }

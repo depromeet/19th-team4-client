@@ -100,12 +100,12 @@ export function KeywordCard({ view, active, still }: KeywordCardProps) {
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="size-full overflow-visible text-accent-normal"
         >
-          <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id={gradientId} x2="0" y2="1">
             <stop offset="0" stopColor="currentColor" stopOpacity={0.22} />
             <stop offset="1" stopColor="currentColor" stopOpacity={0} />
           </linearGradient>
           <clipPath id={clipId}>
-            <m.rect x="0" y="0" height={HEIGHT} width={pointX} />
+            <m.rect height={HEIGHT} width={pointX} />
           </clipPath>
           <path
             d={`${path}V${FLOOR_Y}H${START_X}Z`}

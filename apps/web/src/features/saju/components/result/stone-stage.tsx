@@ -38,7 +38,6 @@ export function StoneStage({
   towerRef,
 }: StoneStageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const floorRef = useRef<HTMLDivElement>(null);
   // 돌탑 화면에 갔다가 돌아와도 쌓인 돌이 다시 떨어지지 않도록 한 번만 만든다.
   const [world] = useState(
     () =>
@@ -63,7 +62,7 @@ export function StoneStage({
         width: root.clientWidth,
         height: root.clientHeight,
         windowWidth: document.documentElement.clientWidth,
-        ground: floorRef.current!.offsetHeight,
+        ground: parseFloat(getComputedStyle(root).paddingBottom),
         scale: root.clientHeight <= SMALL_HEIGHT ? 0.8 : 1,
         tower: { bottom: top + tower.offsetHeight, height: tower.offsetHeight },
       });
@@ -123,8 +122,11 @@ export function StoneStage({
   }, [remedyPicks, world]);
 
   return (
-    <div ref={rootRef} aria-hidden className="pointer-events-none absolute inset-0 -z-1">
-      <div ref={floorRef} className="absolute bottom-0 h-(--ground)" />
+    <div
+      ref={rootRef}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-1 pb-(--ground)"
+    >
       {STONE_KEYS.map((key) => (
         <div
           key={key}
@@ -138,13 +140,7 @@ export function StoneStage({
         return (
           <div key={key} data-stone={key} className="absolute top-0 left-0 will-change-transform">
             {/* 돌탑 소개로 넘어가면 그 화면의 원석 자리로 날아간다. */}
-            {key === 'mine' ? (
-              <WishGemTransition>
-                <div>{image}</div>
-              </WishGemTransition>
-            ) : (
-              image
-            )}
+            {key === 'mine' ? <WishGemTransition>{image}</WishGemTransition> : image}
           </div>
         );
       })}

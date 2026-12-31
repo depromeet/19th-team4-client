@@ -154,123 +154,123 @@ export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
 
   return (
     <div
+      ref={stageRef}
       data-result
-      className={cn(styles.stage, 'fixed inset-0 flex justify-center overflow-hidden')}
+      className={cn(
+        styles.stage,
+        'fixed inset-0 isolate mx-auto max-w-120',
+        reading && 'touch-none select-none',
+      )}
     >
-      <div
-        ref={stageRef}
-        className={cn('relative isolate w-full max-w-120', reading && 'touch-none select-none')}
-      >
-        {/* 첫 화면에서 미리 그려 두어야 넘어올 때 등장 동작이 처음부터 나온다. */}
-        <div inert={!reading || menuOpen} className={cn(!reading && 'opacity-0')}>
-          {CARD_KEYS.map((key, i) => (
-            <ResultCard
-              key={key}
-              index={i}
-              label={chapters[key]}
-              active={reading && index === i}
-              position={position}
-              tone={view.tones[key]}
-              className={key === 'wish' ? styles.wish : undefined}
-            >
-              {contents[key]}
-            </ResultCard>
-          ))}
-        </div>
-        {/* 마지막 화면의 자리를 재야 하므로 화면들 다음에 두고, 그리는 순서만 뒤로 보낸다. */}
-        {start && (
-          <StoneStage
-            stones={stones}
+      {/* 첫 화면에서 미리 그려 두어야 넘어올 때 등장 동작이 처음부터 나온다. */}
+      <div inert={!reading || menuOpen} className={cn(!reading && 'opacity-0')}>
+        {CARD_KEYS.map((key, i) => (
+          <ResultCard
+            key={key}
+            index={i}
+            label={chapters[key]}
+            active={reading && index === i}
             position={position}
-            card={card}
-            remedyPicks={remedyPicks}
-            start={start}
-            still={still}
-            towerRef={towerRef}
-          />
-        )}
-        <IntroScreen
-          view={view.intro}
-          stone={stones.mine}
-          stoneRef={introStoneRef}
-          leaving={reading}
-          elapsed={elapsed}
-          onStart={startReading}
+            tone={view.tones[key]}
+            className={key === 'wish' ? styles.wish : undefined}
+          >
+            {contents[key]}
+          </ResultCard>
+        ))}
+      </div>
+      {/* 마지막 화면의 자리를 재야 하므로 화면들 다음에 두고, 그리는 순서만 뒤로 보낸다. */}
+      {start && (
+        <StoneStage
+          stones={stones}
+          position={position}
+          card={card}
+          remedyPicks={remedyPicks}
+          start={start}
+          still={still}
+          towerRef={towerRef}
         />
+      )}
+      <IntroScreen
+        view={view.intro}
+        stone={stones.mine}
+        stoneRef={introStoneRef}
+        leaving={reading}
+        elapsed={elapsed}
+        onStart={startReading}
+      />
+      {reading && (
+        <ContentsMenu
+          id={menuId}
+          chapters={[...new Set(Object.values(chapters))]}
+          current={chapter}
+          open={menuOpen}
+          onSelect={(selected) => {
+            goTo(
+              CARD_KEYS.findIndex((key) => chapters[key] === selected),
+              { instant: true },
+            );
+            closeMenu();
+          }}
+        />
+      )}
+      <header className="absolute inset-x-4 top-(--safe-top) z-20 flex h-14 items-center justify-between">
+        <div className="size-11">{closable && !menuOpen && shareButton}</div>
         {reading && (
-          <ContentsMenu
-            id={menuId}
-            chapters={[...new Set(Object.values(chapters))]}
-            current={chapter}
+          <ContentsButton
+            ref={menuButtonRef}
+            controls={menuId}
             open={menuOpen}
-            onSelect={(selected) => {
-              goTo(
-                CARD_KEYS.findIndex((key) => chapters[key] === selected),
-                { instant: true },
-              );
-              closeMenu();
-            }}
-          />
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {chapter}
+          </ContentsButton>
         )}
-        <header className="absolute inset-x-4 top-(--safe-top) z-20 flex h-14 items-center justify-between">
-          <div className="size-11">{closable && !menuOpen && shareButton}</div>
-          {reading && (
-            <ContentsButton
-              ref={menuButtonRef}
-              controls={menuId}
-              open={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              {chapter}
-            </ContentsButton>
+        <div className="size-11">
+          {closable
+            ? !menuOpen && <IconLink icon="close" href="/my" aria-label="결과 닫기" />
+            : reading && !menuOpen && shareButton}
+        </div>
+      </header>
+      {reading && index < LAST && !menuOpen && (
+        <button
+          type="button"
+          aria-label="다음"
+          disabled={!nextReady}
+          onClick={() => goTo(index + 1)}
+          className={cn(
+            styles.chrome,
+            'absolute bottom-(--nav-bottom) left-1/2 z-5 -translate-x-1/2 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus motion-safe:active:scale-95',
           )}
-          <div className="size-11">
-            {closable
-              ? !menuOpen && <IconLink icon="close" href="/my" aria-label="결과 닫기" />
-              : reading && !menuOpen && shareButton}
-          </div>
-        </header>
-        {reading && index < LAST && !menuOpen && (
-          <button
-            type="button"
-            aria-label="다음"
-            disabled={!nextReady}
-            onClick={() => goTo(index + 1)}
+        >
+          <span
             className={cn(
-              styles.chrome,
-              'absolute bottom-(--nav-bottom) left-1/2 z-5 -translate-x-1/2 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus motion-safe:active:scale-95',
+              styles.nudge,
+              'grid size-11 place-items-center rounded-full bg-background-card-strong backdrop-blur-glass',
             )}
           >
-            <span
-              className={cn(
-                styles.nudge,
-                'grid size-11 place-items-center rounded-full bg-background-card-strong backdrop-blur-glass',
-              )}
-            >
-              <svg aria-hidden viewBox="0 0 24 24" className="size-6">
-                <path
-                  d="m4 8 8 8 8-8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-          </button>
-        )}
-        {reading && (
-          <p role="status" className="sr-only">
-            {`${CARD_KEYS.length}장 중 ${index + 1}번째, ${chapter}`}
-          </p>
-        )}
-        {toast && (
-          <div className="absolute inset-x-4 top-[calc(var(--safe-top)+64px)] z-30">
-            <Toast variant={toast.variant}>{toast.message}</Toast>
-          </div>
-        )}
-      </div>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6">
+              <path
+                d="m4 8 8 8 8-8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </button>
+      )}
+      {reading && (
+        <p role="status" className="sr-only">
+          {`${CARD_KEYS.length}장 중 ${index + 1}번째, ${chapter}`}
+        </p>
+      )}
+      {toast && (
+        <div className="absolute inset-x-4 top-[calc(var(--safe-top)+64px)] z-30">
+          <Toast variant={toast.variant}>{toast.message}</Toast>
+        </div>
+      )}
     </div>
   );
 }

@@ -50,10 +50,7 @@ export function OverviewCard({ view }: { view: ResultView['overview'] }) {
           <linearGradient
             id={gradientId}
             gradientUnits="userSpaceOnUse"
-            x1="0"
             x2={YEAR_CHART.width}
-            y1="0"
-            y2="0"
             className="text-accent-normal"
           >
             {yearCurveStops(
@@ -87,25 +84,22 @@ export function OverviewCard({ view }: { view: ResultView['overview'] }) {
           const center = (months[0]!.month + months.at(-1)!.month) / 2;
           const height = Math.min(...months.map(({ month }) => heights[month - 1]!));
           return (
-            <div
+            <p
               key={center}
-              className={cn(styles.fade, 'absolute')}
+              className={cn(
+                styles.fade,
+                'absolute flex w-max -translate-y-full flex-col items-center pb-3.5 text-title-md',
+                center >= 11
+                  ? '-translate-x-[calc(100%-0.625rem)]'
+                  : center <= 1
+                    ? '-translate-x-2.5'
+                    : '-translate-x-1/2',
+              )}
               style={{ left: left(center), top: top(height), ...appearAt(center) }}
             >
-              <p
-                className={cn(
-                  'absolute bottom-3.5 flex w-max flex-col items-center',
-                  center >= 11
-                    ? '-right-2.5'
-                    : center <= 1
-                      ? '-left-2.5'
-                      : 'left-0 -translate-x-1/2',
-                )}
-              >
-                <span className="text-body-sm text-label-alternative">가장 좋은 달</span>
-                <span className="text-title-md">{months.map(({ label }) => label).join(', ')}</span>
-              </p>
-            </div>
+              <span className="text-body-sm text-label-alternative">가장 좋은 달</span>
+              {months.map(({ label }) => label).join(', ')}
+            </p>
           );
         })}
         <p

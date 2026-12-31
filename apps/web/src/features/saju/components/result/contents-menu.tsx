@@ -70,20 +70,19 @@ export function ContentsButton({
       onClick={onClick}
       className={cn(
         styles.chrome,
-        'flex min-h-11 min-w-0 cursor-pointer items-center gap-[7px] rounded-12 px-3 text-title-sm focus-visible:outline-2 focus-visible:outline-line-focus',
+        'flex min-h-11 cursor-pointer items-center gap-[7px] rounded-12 px-3 text-title-sm focus-visible:outline-2 focus-visible:outline-line-focus',
       )}
     >
       {children}
       <svg
         aria-hidden
         viewBox="0 0 12 12"
-        className={cn('size-3 shrink-0 transition-[rotate]', open && 'rotate-180')}
+        className={cn('size-3 transition-[rotate]', open && 'rotate-180')}
       >
         <path
           d="m2 4 4 4 4-4"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
