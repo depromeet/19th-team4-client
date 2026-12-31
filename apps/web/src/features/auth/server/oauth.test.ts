@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createOAuthHandlers } from './oauth';
-import { finishLogin, startLogin } from './providers/kakao';
+import { finishLogin, startLogin, startWithdrawal } from './providers/kakao';
 
 describe('OAuth 로그인', () => {
   const app = 'https://app.example';
@@ -297,5 +297,117 @@ describe('OAuth 로그인', () => {
       code: 'test-code',
       state,
     });
+  });
+
+  describe('카카오 회원 탈퇴', () => {
+    function start(origin = app) {
+      return startWithdrawal(
+        new NextRequest(app + '/auth/withdrawal', {
+          method: 'POST',
+          headers: { origin, cookie: 'moun-access=access' },
+        }),
+      );
+    }
+
+    async function reauthenticate() {
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ data: { provider: 'KAKAO' } }));
+      const response = await start();
+      const authorize = new URL(response.headers.get('location')!);
+      expect(response.status).toBe(303);
+      expect(authorize.origin).toBe('https://kauth.kakao.com');
+      expect(authorize.searchParams.get('prompt')).toBe('login');
+      expect(authorize.searchParams.get('redirect_uri')).toBe(callback);
+      const state = authorize.searchParams.get('state')!;
+      const cookie = response.headers.get('set-cookie')!.split(';')[0]!;
+      const url = new URL(callback);
+      url.search = new URLSearchParams({ state, code: 'fresh' }).toString();
+      return { url, cookie, state };
+    }
+
+    it('다른 출처나 가입 수단으로는 재인증을 시작하지 않는다', async () => {
+      expect((await start('https://other.example')).status).toBe(403);
+      expect(fetch).not.toHaveBeenCalled();
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ data: { provider: 'NAVER' } }));
+      expect((await start()).headers.get('location')).toBe(
+        app + confirmation + '&withdrawalError=failed',
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('일반 로그인 URL에 entry=withdraw를 붙여도 탈퇴를 요청하지 않는다', async () => {
+      const { url, headers } = await begin('withdraw', confirmation);
+      vi.mocked(fetch).mockResolvedValueOnce(tokens());
+      await finishLogin(new NextRequest(url, { headers }));
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledWith('https://api.example/auth/login', expect.anything());
+    });
+
+    it('기존 세션과 새 인가 코드로 한 번만 탈퇴하고 세션과 state를 지운다', async () => {
+      const { url, cookie, state } = await reauthenticate();
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
+      const headers = { cookie: cookie + '; moun-access=access' };
+      const response = await finishLogin(new NextRequest(url, { headers }));
+      const calls = vi.mocked(fetch).mock.calls;
+      expect(calls.map(([path, init]) => [path, init?.method ?? 'GET'])).toEqual([
+        ['https://api.example/me', 'GET'],
+        ['https://api.example/me', 'DELETE'],
+      ]);
+      for (const [, init] of calls)
+        expect(init?.headers).toMatchObject({ Authorization: 'Bearer access' });
+      expect(JSON.parse(String(calls[1]![1]?.body))).toEqual({
+        provider: 'KAKAO',
+        code: 'fresh',
+        state,
+        redirectUri: callback,
+      });
+      expect(response.headers.get('location')).toBe(app + '/');
+      const cookies = response.headers.getSetCookie();
+      expect(cookies.filter((c) => c.includes('Max-Age=0'))).toHaveLength(3);
+      expect(cookies).toContainEqual(expect.stringContaining('moun-access=; Path=/;'));
+      expect(cookies).toContainEqual(expect.stringContaining('moun-refresh=; Path=/api;'));
+      expect(cookies).toContainEqual(expect.stringContaining('moun-withdrawn=1'));
+      await finishLogin(new NextRequest(url));
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['cancel', 'changed', 'expired', 'tampered', 'duplicate'])(
+      '%s 상태에서 삭제를 요청하지 않는다',
+      async (reason) => {
+        const { url, cookie } = await reauthenticate();
+        if (reason === 'cancel') url.searchParams.set('error', 'access_denied');
+        if (reason === 'tampered') url.searchParams.set('state', 'invalid');
+        if (reason === 'duplicate') url.searchParams.append('code', 'duplicate');
+        const token = reason === 'changed' ? 'other' : reason === 'expired' ? '' : 'access';
+        const headers = { cookie: cookie + '; moun-access=' + token };
+        const response = await finishLogin(new NextRequest(url, { headers }));
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(response.cookies.has('moun-access')).toBe(false);
+        if (reason === 'cancel') expect(response.headers.get('location')).toBe(app + '/my');
+        if (reason === 'expired')
+          expect(response.headers.get('location')).toBe(
+            app + '/login?returnTo=' + encodeURIComponent(confirmation),
+          );
+      },
+    );
+
+    it.each([202, 400, 401, 403, 503])(
+      '%i 응답에서는 자동 재시도하거나 세션을 지우지 않는다',
+      async (status) => {
+        const { url, cookie } = await reauthenticate();
+        vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status }));
+        const headers = { cookie: cookie + '; moun-access=access' };
+        const response = await finishLogin(new NextRequest(url, { headers }));
+        const error = status === 403 ? 'mismatch' : 'failed';
+        const path =
+          status === 401
+            ? '/login?returnTo=' + encodeURIComponent(confirmation)
+            : confirmation + '&withdrawalError=' + error;
+        expect(response.headers.get('location')).toBe(app + path);
+        expect(response.headers.getSetCookie()).toEqual([
+          expect.stringMatching(/moun-oauth-.*Max-Age=0/),
+        ]);
+        expect(fetch).toHaveBeenCalledTimes(2);
+      },
+    );
   });
 });

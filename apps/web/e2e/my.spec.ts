@@ -148,17 +148,6 @@ test.describe('마이페이지', () => {
     await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
   });
 
-  test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {
-    await page.goto('/my');
-    await page.getByRole('button', { name: '회원 탈퇴' }).click();
-    const request = page.waitForRequest((req) => req.method() === 'DELETE');
-    await page.getByRole('button', { name: '탈퇴하기' }).click();
-    expect((await request).url()).toMatch(/\/api\/me$/);
-    // 전체를 다시 불러오므로 넉넉히 기다린다.
-    await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
-    await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();
-  });
-
   test('아직 없는 하위 화면은 준비 중으로 안내하고, 목록에 없는 경로는 404 다', async ({
     page,
   }) => {
