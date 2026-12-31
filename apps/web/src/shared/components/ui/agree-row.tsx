@@ -12,13 +12,7 @@ type AgreeRowProps = Omit<ComponentProps<typeof Check>, 'children'> & {
 
 export function AgreeRow({ label, all, detail, className, ...props }: AgreeRowProps) {
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between gap-3',
-        all ? 'min-h-15 rounded-16 bg-background-card px-5' : 'min-h-12 px-1',
-        className,
-      )}
-    >
+    <div className={cn('flex min-h-12 items-center justify-between gap-3 px-1', className)}>
       <label
         className={cn(
           'flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch has-disabled:cursor-not-allowed motion-safe:transition-colors',
