@@ -4,7 +4,7 @@ import { useId } from 'react';
 
 import { useNowMinutes } from '@/features/fortune/hooks/use-now-minutes';
 import type { RhythmSegment } from '@/features/fortune/types';
-import { clamp } from '@/features/fortune/utils/clamp';
+import { clamp } from '@/shared/utils/easing';
 import { createMonotoneCurve } from '@/features/fortune/utils/monotone-curve';
 
 /**

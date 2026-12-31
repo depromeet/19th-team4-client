@@ -1,83 +1,294 @@
 'use client';
 
-import type { SajuAnalysisRequestConcernCategory, SajuAnalysisResult } from '@moun/api/server';
-import { useId, useRef } from 'react';
+import { useReducedMotion } from 'motion/react';
+import type { Route } from 'next';
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import { useActiveSection } from '../hooks/use-active-section';
-import { CONCERN_LABEL } from '../utils/topic';
-import { LackingElementChapter } from './chapters/lacking-element-chapter';
-import { BasicChapter } from './chapters/basic-chapter';
-import { TargetYearChapter } from './chapters/target-year-chapter';
-import { PastYearChapter } from './chapters/past-year-chapter';
-import { ConcernChapter } from './chapters/concern-chapter';
-import { FloatingWishBar } from './floating-wish-bar';
-import { Hero } from './hero';
-import { ResultNotices } from './result-notices';
-import { SectionDots } from './section-dots';
-import { WishInvitation } from './wish-invitation';
+import { BackButton } from '@/shared/components/back-button';
+import { ButtonLink } from '@/shared/components/ui/button';
+import { IconButton } from '@/shared/components/ui/icon-button';
+import { Toast } from '@/shared/components/ui/toast';
+import { WISH_TRANSITION } from '@/shared/components/wish-transition';
+import { useShare } from '@/shared/hooks/use-share';
+import { cn } from '@/shared/utils/cn';
+
+import { useCardPager } from '../hooks/use-card-pager';
+import { useBackdrop } from '../hooks/use-backdrop';
+import { readingScene } from '../utils/backdrop';
+import { CARD_KEYS, type CardKey } from '../utils/cards';
+import type { ResultView } from '../utils/result-view';
+import type { LoadedStones } from '../utils/stone-images';
+import type { StoneStart } from '../utils/stone-world';
+import { ChangesCard } from './result/cards/changes-card';
+import { EnergyCard } from './result/cards/energy-card';
+import { FitCard } from './result/cards/fit-card';
+import { ImpressionCard } from './result/cards/impression-card';
+import { KeywordCard } from './result/cards/keyword-card';
+import { OverviewCard } from './result/cards/overview-card';
+import { PastMonthsCard } from './result/cards/past-months-card';
+import { RemedyCard } from './result/cards/remedy-card';
+import { StoryCard } from './result/cards/story-card';
+import { TopThreeCard } from './result/cards/top-three-card';
+import { WishCard } from './result/cards/wish-card';
+import { ContentsButton, ContentsMenu } from './result/contents-menu';
+import { IntroScreen } from './result/intro-screen';
+import { ResultCard } from './result/result-card';
+import styles from './result/result.module.css';
+import { StoneStage } from './result/stone-stage';
+
+/** 분석을 마친 사람, 마이페이지에서 다시 보는 사람, 공유받은 사람 */
+export type ResultViewer =
+  { kind: 'owner'; wishHref: Route } | { kind: 'revisit' } | { kind: 'shared' };
 
 type SajuResultViewProps = {
-  demoId?: string;
-  name?: string;
-  result: SajuAnalysisResult;
-  /** 고른 고민 분야. 모르면 공통 문구를 쓴다. */
-  concernCategory?: SajuAnalysisRequestConcernCategory;
-  canChooseWish?: boolean;
+  view: ResultView;
+  stones: LoadedStones;
+  viewer: ResultViewer;
 };
 
-export function SajuResultView({
-  demoId,
-  name,
-  result,
-  concernCategory,
-  canChooseWish = true,
-}: SajuResultViewProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const firstChapterId = useId();
-  const wishHref = demoId
-    ? (`/towers/new?reading=${encodeURIComponent(demoId)}` as const)
-    : '/towers/new';
-  const { calculation, cards } = result;
-  // 첫 화면(index 0) 다음부터 장마다 두 페이지, 마지막은 소원 빌기 페이지다.
-  const { count, index, hideBar } = useActiveSection(containerRef);
+const LAST = CARD_KEYS.length - 1;
+/** 시작 버튼을 두 번 누른 것으로 보는 시간(ms) */
+const DOUBLE_TAP_MS = 400;
+
+/** 11 사주 결과. 첫 화면에서 시작해 한 장씩 넘겨 본다. */
+export function SajuResultView({ view, stones, viewer }: SajuResultViewProps) {
+  const still = useReducedMotion() ?? false;
+  const backdrop = useBackdrop();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const introStoneRef = useRef<HTMLDivElement>(null);
+  const towerRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  const [start, setStart] = useState<StoneStart | null>(null);
+  const reading = start !== null;
+  const [elapsed] = useState(() => backdrop?.introElapsed() ?? 0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // 시작 버튼을 빠르게 두 번 누르면 같은 자리에 생긴 [다음]이 눌려 첫 장을 건너뛰므로 잠시 막는다.
+  const [nextReady, setNextReady] = useState(false);
+  const [remedyPicks, setRemedyPicks] = useState(0);
+  const { toast, share } = useShare('링크를 복사했어요');
+
+  const { position, index, goTo } = useCardPager(stageRef, {
+    count: CARD_KEYS.length,
+    enabled: reading && !menuOpen,
+    still,
+  });
+  const card = CARD_KEYS[index]!;
+  const { chapters } = view;
+  const chapter = chapters[card];
+
+  useLayoutEffect(() => {
+    if (!backdrop) return;
+    if (!reading) return backdrop.showIntro(view.tones.dayMaster);
+    backdrop.show(
+      readingScene(
+        position,
+        CARD_KEYS.map((key) => view.tones[key]),
+      ),
+      { blend: true },
+    );
+  }, [backdrop, position, reading, view]);
+
+  const startReading = () => {
+    setTimeout(() => setNextReady(true), DOUBLE_TAP_MS);
+    const rect = introStoneRef.current!.getBoundingClientRect();
+    const stage = stageRef.current!.getBoundingClientRect();
+    setStart({
+      centerX: rect.left + rect.width / 2 - stage.left,
+      centerY: rect.top + rect.height / 2 - stage.top,
+      width: introStoneRef.current!.offsetWidth,
+    });
+  };
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  };
+
+  // Safari 는 버튼을 눌러도 포커스를 주지 않으므로 화면이 아니라 문서에서 듣는다.
+  const onEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') closeMenu();
+  });
+  useEffect(() => {
+    if (!menuOpen) return;
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [menuOpen]);
+
+  const contents: Record<CardKey, ReactNode> = {
+    overview: <OverviewCard view={view.overview} />,
+    pastMonths: <PastMonthsCard view={view.pastMonths} />,
+    pastEnergy: <EnergyCard view={view.pastEnergy} spoken />,
+    keyword: (
+      <KeywordCard view={view.keyword} active={reading && card === 'keyword'} still={still} />
+    ),
+    targetEnergy: <EnergyCard view={view.targetEnergy} />,
+    changes: <ChangesCard view={view.changes} />,
+    topThree: <TopThreeCard view={view.topThree} />,
+    fit: <FitCard view={view.fit} />,
+    dayMaster: <StoryCard view={view.dayMaster} />,
+    impression: <ImpressionCard view={view.impression} />,
+    neededEnergy: <StoryCard view={view.neededEnergy} />,
+    remedy: (
+      <RemedyCard
+        view={view.remedy}
+        active={reading && card === 'remedy'}
+        still={still}
+        onPick={() => setRemedyPicks((count) => count + 1)}
+      />
+    ),
+    wish: <WishCard view={view.wish} towerRef={towerRef} action={<WishAction viewer={viewer} />} />,
+  };
+
+  // 11-1-1, 11-14-1: 다시 보는 사람은 첫 화면과 마지막 화면에서 닫을 수 있다.
+  const closable = viewer.kind === 'revisit' && (!reading || index === LAST);
+  const shareButton = (
+    <IconButton
+      icon="share"
+      aria-label="공유하기"
+      // 결과 주소는 이 기기에서만 열리므로 서비스 주소를 보낸다.
+      onClick={() => void share({ title: '모운 사주 풀이', url: location.origin })}
+    />
+  );
 
   return (
-    <div ref={containerRef} className="flex flex-col">
-      <Hero
-        name={name}
-        gem={result.gem}
-        calculation={calculation}
-        timing={cards?.concern.timing}
-        notices={result.notices}
-        firstChapterId={firstChapterId}
-      />
-      <ResultNotices
-        className="px-5"
-        notices={result.notices}
-        excludeTargets={['hero', 'calculation.fiveElements']}
-      />
-      <PastYearChapter id={firstChapterId} flow={calculation.pastYear} card={cards?.pastYear} />
-      {cards && <BasicChapter card={cards.basic} dayMaster={calculation.dayMaster} name={name} />}
-      <TargetYearChapter flow={calculation.targetYear} card={cards?.targetYear} />
-      {cards && (
-        <ConcernChapter
-          label={concernCategory ? CONCERN_LABEL[concernCategory] : '고민 분야'}
-          card={cards.concern}
-          quarterScores={calculation.targetYear.quarterScores}
+    <div
+      ref={stageRef}
+      data-result
+      className={cn(
+        styles.stage,
+        'fixed inset-0 isolate mx-auto max-w-120',
+        reading && 'touch-none select-none',
+      )}
+    >
+      {/* 첫 화면에서 미리 그려 두어야 넘어올 때 등장 동작이 처음부터 나온다. */}
+      <div inert={!reading || menuOpen} className={cn(!reading && 'opacity-0')}>
+        {CARD_KEYS.map((key, i) => (
+          <ResultCard
+            key={key}
+            index={i}
+            label={chapters[key]}
+            active={reading && index === i}
+            position={position}
+            tone={view.tones[key]}
+            className={key === 'wish' ? styles.wish : undefined}
+          >
+            {contents[key]}
+          </ResultCard>
+        ))}
+      </div>
+      {/* 마지막 화면의 자리를 재야 하므로 화면들 다음에 두고, 그리는 순서만 뒤로 보낸다. */}
+      {start && (
+        <StoneStage
+          stones={stones}
+          position={position}
+          card={card}
+          remedyPicks={remedyPicks}
+          start={start}
+          still={still}
+          towerRef={towerRef}
         />
       )}
-      <LackingElementChapter
-        name={name}
-        calculation={calculation}
-        card={cards?.lackingElement}
-        notices={result.notices}
-        canChooseWish={canChooseWish}
+      <IntroScreen
+        view={view.intro}
+        stone={stones.mine}
+        stoneRef={introStoneRef}
+        leaving={reading}
+        elapsed={elapsed}
+        onStart={startReading}
       />
-      {canChooseWish && <WishInvitation href={wishHref} />}
-      {/* 점은 첫 화면을 빼고 센다. */}
-      <SectionDots count={count - 1} index={index - 1} />
-      {/* Ch1~Ch4 에서만 보인다. (첫 화면, Ch5, 마지막 페이지는 data-section="hide-bar") */}
-      {canChooseWish && <FloatingWishBar name={name} href={wishHref} visible={!hideBar} />}
+      {reading && (
+        <ContentsMenu
+          id={menuId}
+          chapters={[...new Set(Object.values(chapters))]}
+          current={chapter}
+          open={menuOpen}
+          onSelect={(selected) => {
+            goTo(
+              CARD_KEYS.findIndex((key) => chapters[key] === selected),
+              { instant: true },
+            );
+            closeMenu();
+          }}
+        />
+      )}
+      <header className="absolute inset-x-4 top-(--safe-top) z-20 flex h-14 items-center justify-between">
+        <div className="size-11">{closable && !menuOpen && shareButton}</div>
+        {reading && (
+          <ContentsButton
+            ref={menuButtonRef}
+            controls={menuId}
+            open={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {chapter}
+          </ContentsButton>
+        )}
+        <div className="size-11">
+          {closable
+            ? !menuOpen && <BackButton icon="close" fallback="/my" label="결과 닫기" />
+            : reading && !menuOpen && shareButton}
+        </div>
+      </header>
+      {reading && index < LAST && !menuOpen && (
+        <button
+          type="button"
+          aria-label="다음"
+          disabled={!nextReady}
+          onClick={() => goTo(index + 1)}
+          className={cn(
+            styles.chrome,
+            'absolute bottom-(--nav-bottom) left-1/2 z-5 -translate-x-1/2 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus motion-safe:active:scale-95',
+          )}
+        >
+          <span
+            className={cn(
+              styles.nudge,
+              'grid size-11 place-items-center rounded-full bg-background-card-strong backdrop-blur-glass',
+            )}
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6">
+              <path
+                d="m4 8 8 8 8-8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </button>
+      )}
+      {reading && (
+        <p role="status" className="sr-only">
+          {`${CARD_KEYS.length}장 중 ${index + 1}번째, ${chapter}`}
+        </p>
+      )}
+      {toast && (
+        <div className="absolute inset-x-4 top-[calc(var(--safe-top)+64px)] z-30">
+          <Toast variant={toast.variant}>{toast.message}</Toast>
+        </div>
+      )}
     </div>
+  );
+}
+
+function WishAction({ viewer }: { viewer: ResultViewer }) {
+  if (viewer.kind === 'revisit') return <ButtonLink href="/">홈으로 가기</ButtonLink>;
+  if (viewer.kind === 'shared') return <ButtonLink href="/">내 사주도 보러 가기</ButtonLink>;
+  return (
+    <ButtonLink href={viewer.wishHref} transitionTypes={[WISH_TRANSITION]}>
+      내 돌탑 쌓으러 가기
+    </ButtonLink>
   );
 }

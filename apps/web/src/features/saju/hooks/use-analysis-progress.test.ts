@@ -20,16 +20,21 @@ describe('useAnalysisProgress', () => {
     expect(result.current).toEqual({ completed: 3, finished: false });
 
     rerender({ done: true });
-    tick(1_000);
+    tick(850);
+    expect(result.current).toEqual({ completed: 4, finished: false });
+    tick(500);
     expect(result.current).toEqual({ completed: 4, finished: true });
   });
 
-  it('분석이 먼저 끝나도 단계마다 최소 1초를 보여준다', () => {
+  it('분석이 먼저 끝나도 단계를 하나씩 보여주고 4초쯤에 끝낸다', () => {
     const { result } = renderHook(() => useAnalysisProgress(4, true));
-    tick(999);
+    tick(949);
     expect(result.current.completed).toBe(0);
     tick(1);
-    tick(1_000, 3);
+    expect(result.current.completed).toBe(1);
+    tick(850, 3);
+    expect(result.current).toEqual({ completed: 4, finished: false });
+    tick(500);
     expect(result.current).toEqual({ completed: 4, finished: true });
   });
 });

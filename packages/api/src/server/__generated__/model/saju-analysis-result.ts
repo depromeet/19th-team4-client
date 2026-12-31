@@ -7,6 +7,9 @@
 import type { CalculationResult } from './calculation-result';
 import type { GemResult } from './gem-result';
 import type { InterpretationCards } from './interpretation-cards';
+import type { ResultScreens } from './result-screens';
+import type { ResultStones } from './result-stones';
+import type { SajuAnalysisResultConcernCategory } from './saju-analysis-result-concern-category';
 import type { ScreenNotice } from './screen-notice';
 import type { WishSuggestions } from './wish-suggestions';
 
@@ -18,4 +21,15 @@ export interface SajuAnalysisResult {
   wishSuggestions?: WishSuggestions | null;
   /** 결과 화면 알림. 보류 까닭, 시각 모름, 없음 알림이 대상 칸과 함께 실린다 */
   notices: ScreenNotice[];
+  /**
+   * [제안] 분석할 때 고른 고민
+   * @nullable
+   */
+  concernCategory?: SajuAnalysisResultConcernCategory;
+  /** [제안] 이름 뒤 호칭까지 붙인 부름말. 예: 하늘님 */
+  formOfAddress?: string;
+  /** [제안] 결과 화면에 나오는 돌 */
+  stones?: ResultStones | null;
+  /** [제안] 결과 화면별 문장 */
+  screens?: ResultScreens | null;
 }

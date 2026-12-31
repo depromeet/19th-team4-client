@@ -1,16 +1,32 @@
 import type { SajuAnalysisResult, YearFlowResult } from '../server/__generated__/model';
 
-const pillar = { stem: 'IM', branch: 'JA' } as const;
-const flow: YearFlowResult = {
+const SAMPLE_STONES = '/images/stone/sample';
+
+/** Figma 「사주 결과 · 화면 흐름」(2242:18058)의 예시 인물 */
+const pastYear: YearFlowResult = {
   year: 2026,
-  flowScore: null,
-  monthlyScores: [75, 70, 60, 65, 55, 48, 53, 43, 33, 13, 28, 38],
-  quarterScores: [69, 56, 43, 26],
-  bestMonth: 1,
-  lowestMonth: 10,
-  bestPeriod: { startMonth: 1, endMonth: 3 },
-  lowestPeriod: { startMonth: 9, endMonth: 11 },
-  ganji: pillar,
+  flowScore: 56,
+  monthlyScores: [30, 48, 52, 55, 72, 74, 58, 50, 47, 30, 52, 56],
+  quarterScores: [43, 67, 52, 46],
+  bestMonth: 6,
+  lowestMonth: 1,
+  bestPeriod: { startMonth: 5, endMonth: 6 },
+  lowestPeriod: { startMonth: 1, endMonth: 3 },
+  ganji: { stem: 'BYEONG', branch: 'O' },
+  lowMonths: [1, 10],
+};
+const targetYear: YearFlowResult = {
+  year: 2027,
+  flowScore: 60,
+  monthlyScores: [62, 78, 86, 78, 61, 53, 46, 37, 34, 46, 74, 90],
+  quarterScores: [73, 62, 40, 71],
+  bestMonth: 12,
+  lowestMonth: 9,
+  bestPeriod: { startMonth: 2, endMonth: 4 },
+  lowestPeriod: { startMonth: 7, endMonth: 9 },
+  ganji: { stem: 'JEONG', branch: 'MI' },
+  bestMonths: [3, 12],
+  restPeriod: { startMonth: 8, endMonth: 10 },
 };
 
 const quarters = [
@@ -33,20 +49,17 @@ const remedy = {
 export const sajuResult: SajuAnalysisResult = {
   calculation: {
     engines: {},
-    pillars: { year: pillar, month: pillar, day: pillar },
-    dayMaster: 'IM',
-    fiveElements: { WATER: 3, EARTH: 1, WOOD: 2, METAL: 2 },
-    lackingElement: 'FIRE',
-    pastYear: flow,
-    targetYear: {
-      ...flow,
-      year: 2027,
-      flowScore: 82,
-      monthlyScores: [33, 38, 48, 58, 73, 90, 65, 55, 50, 28, 43, 50],
-      quarterScores: [40, 74, 57, 40],
-      bestMonth: 6,
-      bestPeriod: { startMonth: 4, endMonth: 6 },
+    pillars: {
+      year: { stem: 'MU', branch: 'IN' },
+      month: { stem: 'GI', branch: 'MI' },
+      day: { stem: 'SIN', branch: 'CHUK' },
     },
+    dayMaster: 'SIN',
+    fiveElements: { FIRE: 1, EARTH: 4, METAL: 3 },
+    lackingElement: 'WATER',
+    lackingElements: ['WATER', 'WOOD'],
+    pastYear,
+    targetYear,
   },
   gem: {
     title: '조용히 오래 준비하는 물의 돌',
@@ -150,4 +163,152 @@ export const sajuResult: SajuAnalysisResult = {
     more: [],
   },
   notices: [],
+  concernCategory: 'CAREER',
+  formOfAddress: '하늘님',
+  stones: {
+    mine: { stem: 'SIN', assetNo: 73, imageUrl: `${SAMPLE_STONES}/metal.webp` },
+    needed: [
+      { element: 'WATER', stem: 'IM', assetNo: 90, imageUrl: `${SAMPLE_STONES}/water.webp` },
+      { element: 'WOOD', stem: 'EUL', assetNo: 20, imageUrl: `${SAMPLE_STONES}/wood.webp` },
+    ],
+    pastYear: { stem: 'BYEONG', assetNo: 25, imageUrl: `${SAMPLE_STONES}/fire.webp` },
+    targetYear: [
+      { stem: 'JEONG', assetNo: 40, imageUrl: `${SAMPLE_STONES}/fire-yin.webp` },
+      { stem: 'GI', assetNo: 52, imageUrl: `${SAMPLE_STONES}/earth.webp` },
+    ],
+  },
+  screens: {
+    intro: {
+      title: '흙 속에 묻힌\n하얀 보석이에요',
+      sentence: '내년은 준비한 걸 꺼내 볼 해예요.',
+    },
+    pastMonths: {
+      title: '올해, 계속 평가받는 기분이었죠',
+      sentences: [
+        {
+          text: '1월과 10월은 생각이 많아지기 쉬운 흙의 기운이 겹친 달이에요.',
+          highlight: '흙의 기운이 겹친 달',
+        },
+        {
+          text: '5–6월은 비교적 순조로운 시기로 풀이돼요.',
+          highlight: '비교적 순조로운 시기',
+        },
+      ],
+    },
+    pastEnergy: {
+      title: '누르는 기운이 컸던 해예요',
+      elements: [{ element: 'FIRE', meaning: '직장과 평가' }],
+      sentences: [
+        { text: '병오년은 불의 기운이 강한 해예요.', highlight: null },
+        {
+          text: '결과를 기다리는 일이 더 길게 느껴졌을 수 있어요.',
+          highlight: '결과를 기다리는 일',
+        },
+      ],
+    },
+    keyword: {
+      title: '준비에서 실전으로',
+      sentence: {
+        text: '오래 준비한 것을 실전으로 옮겨볼 만한 흐름이에요.',
+        highlight: '실전으로 옮겨볼 만한 흐름',
+      },
+    },
+    targetEnergy: {
+      title: null,
+      elements: [
+        { element: 'FIRE', meaning: '직장과 평가' },
+        { element: 'EARTH', meaning: '배움과 생각' },
+      ],
+      sentences: [
+        { text: '정미년은 불과 흙의 기운이 함께 들어오는 해예요.', highlight: null },
+        {
+          text: '맡은 일을 배워가며 내 것으로 만들기 좋은 흐름이에요.',
+          highlight: '내 것으로 만들기 좋은 흐름',
+        },
+      ],
+    },
+    changes: [
+      { label: '지원', from: '완벽해지면 하기', to: '먼저 해보기' },
+      { label: '사람', from: '혼자 준비하기', to: '피드백 받기' },
+      { label: '목표', from: '막연하게 고민하기', to: '하나로 정하기' },
+    ],
+    topThree: [
+      {
+        periods: [
+          { startMonth: 3, endMonth: 3 },
+          { startMonth: 12, endMonth: 12 },
+        ],
+        action: '지원을 몰아서 해보세요',
+      },
+      { periods: [{ startMonth: 4, endMonth: 7 }], action: '맡은 역할을 넓혀 보세요' },
+      { periods: [{ startMonth: 8, endMonth: 10 }], action: '큰 결정은 잠시 미뤄요' },
+    ],
+    fit: {
+      title: '기준이 분명한 곳이\n잘 맞아요',
+      fits: [
+        '기준과 체계가 잡혀 있는 조직',
+        '내 의견이 결정까지 이어지는 팀',
+        '맡은 범위가 분명한 역할',
+      ],
+      cautions: [
+        '감각만으로 평가받는 자리',
+        '맡은 일이 자주 바뀌는 역할',
+        '완벽해질 때까지 지원 미루기',
+      ],
+    },
+    dayMaster: {
+      title: '완성될 때까지 혼자 다듬는 편인가요?',
+      sentences: [
+        { text: '신금은 작고 단단한 보석에 비유돼요.', highlight: null },
+        { text: '한 가지를 깊게 파고들고, 맡은 일은 끝까지 챙겨요.', highlight: null },
+        { text: '대신 보여주기까지 오래 걸려요.', highlight: '보여주기까지 오래' },
+      ],
+    },
+    impression: {
+      title: '꼼꼼하고 믿음직한 사람으로 보여요',
+      traits: [
+        { label: '꼼꼼함', visibility: 92 },
+        { label: '책임감', visibility: 84 },
+        { label: '진행 상황', visibility: 30 },
+      ],
+      sentences: [
+        { text: '다만 어디까지 했는지 잘 안 보일 때가 있어요.', highlight: null },
+        {
+          text: '다 끝내기 전에 중간에 한번 보여주세요.',
+          highlight: '중간에 한번 보여주세요',
+        },
+      ],
+    },
+    neededEnergy: {
+      title: '흙은 많고, 물은 부족한 사주예요',
+      sentences: [
+        { text: '그래서 균형을 맞추려면 물의 기운이 필요해요.', highlight: null },
+        {
+          text: '물은 준비한 것을 밖으로 꺼내도록 돕는 기운이에요.',
+          highlight: '밖으로 꺼내도록 돕는 기운',
+        },
+      ],
+    },
+    remedy: {
+      actions: ['만든 것 하나 보여주기', '물가를 따라 10분 걷기', '물 한 잔 천천히 마시기'],
+      reason: {
+        text: '물은 속에 있는 것을 꺼내는 기운이라 이 행동을 골랐어요.',
+        highlight: '속에 있는 것을 꺼내는 기운',
+      },
+    },
+  },
+};
+
+/** 새 결과 화면의 필드가 아직 없는 지금 서버의 응답. 화면에는 빠진 필드의 이름이 그대로 보인다. */
+export const sajuResultWithoutProposedFields: SajuAnalysisResult = {
+  calculation: {
+    ...sajuResult.calculation,
+    lackingElements: undefined,
+    pastYear: { ...pastYear, flowScore: null, lowMonths: undefined },
+    targetYear: { ...targetYear, bestMonths: undefined, restPeriod: undefined },
+  },
+  gem: sajuResult.gem,
+  cards: sajuResult.cards,
+  wishSuggestions: sajuResult.wishSuggestions,
+  notices: sajuResult.notices,
 };

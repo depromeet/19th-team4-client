@@ -14,7 +14,6 @@ import {
 
 import {
   camera,
-  clamp,
   heightLabel,
   mix,
   numberPop,
@@ -42,6 +41,7 @@ import { StoneBackdrop } from '@/features/milestone/components/share-images';
 import { Button } from '@/shared/components/ui/button';
 import { IconButton } from '@/shared/components/ui/icon-button';
 import { TowerStone } from '@/shared/components/ui/tower-stone';
+import { clamp } from '@/shared/utils/easing';
 import { stoneHeightMm } from '@/shared/utils/tower-height';
 
 /** 돌탑 가운데 x 는 화면 오른쪽에서 110px (Figma x 292) */

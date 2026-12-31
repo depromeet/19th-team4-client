@@ -5,11 +5,11 @@ import {
   useGetSajuAnalysis,
   useRequestSajuAnalysis,
 } from '@moun/api/server';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryState } from 'nuqs';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
 import { STATE_PRESETS, StateMessage, StateMessageButton } from '@/shared/components/state-message';
@@ -17,14 +17,21 @@ import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { readFlowDraft, updateFlowDraft, useFlowDraft } from '@/shared/stores/flow-draft';
 
 import { AnalyzingSteps } from '../components/analyzing-steps';
-import { AnalyzingTitle } from '../components/analyzing-view';
+import { ANALYZING_TITLE, AnalyzingBody, LEAVE_MS } from '../components/analyzing-view';
+import { PlainBackdrop } from '../components/plain-backdrop';
+import { useBackdrop } from '../hooks/use-backdrop';
 import { useAnalysisProgress } from '../hooks/use-analysis-progress';
 import { analyzingSearchParams } from '../utils/search-params';
+import { stonesQuery } from '../utils/stone-images';
 import { analysisSteps, concernCategoryFromSlug } from '../utils/topic';
+import { toResultView } from '../utils/result-view';
+import { yearLabel } from '../utils/year-label';
 
 const POLL_MS = 1_500;
 /** 요청을 보낸 뒤 이 시간이 지나도 결과가 없으면 지연 상태로 바꾼다 (Figma 06 B 상태) */
 const MAX_WAIT_MS = 20_000;
+/** 분석하는 해. 서버가 2026년과 2027년으로 고정해 계산한다. */
+const TARGET_YEAR = 2027;
 
 // Activity가 보존한 시도는 뒤로/앞으로 갈 때만 이어서 사용한다.
 export function SajuAnalyzingContainer() {
@@ -114,12 +121,25 @@ function AnalysisAttempt() {
   }, [waiting]);
 
   const name = profile?.name;
-  const steps = analysisSteps(concernCategory, new Date().getFullYear() + 1);
+  const steps = analysisSteps(concernCategory, yearLabel(TARGET_YEAR));
   const progress = useAnalysisProgress(steps.length, completed, failed);
 
+  // 돌은 첫 화면부터 이어지므로 이미지까지 받은 뒤에 넘어간다.
+  const result = completed ? data?.data?.result : undefined;
+  const view = useMemo(() => result && toResultView(result), [result]);
+  const { isPending: stonesPending } = useQuery({
+    ...stonesQuery(view?.stones),
+    enabled: Boolean(view),
+  });
+  const leaving = progress.finished && completed && !(view && stonesPending);
+  const backdrop = useBackdrop();
   useEffect(() => {
-    if (progress.finished && completed) router.replace('/saju/result');
-  }, [completed, progress.finished, router]);
+    if (!leaving) return;
+    // 글이 사라지는 동안 배경은 먼저 첫 화면의 돌빛으로 바뀐다.
+    if (view) backdrop?.showIntro(view.tones.dayMaster);
+    const timer = setTimeout(() => router.replace('/saju/result'), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [backdrop, leaving, router, view]);
   const invalidBirthDate =
     requestError?.code === 'INVALID_INPUT' &&
     requestError.errors?.some(({ field }) => field === 'birthDate' || field === 'calendarType');
@@ -128,49 +148,55 @@ function AnalysisAttempt() {
 
   if (!submitted && (!profile || !concernCategory)) {
     return (
-      <StateMessage
-        title="먼저 정보를 알려주세요"
-        description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
-        action={
-          <Link href="/terms" className="text-body-md-strong text-accent-normal underline">
-            정보 입력하러 가기
-          </Link>
-        }
-      />
+      <PlainBackdrop>
+        <StateMessage
+          title="먼저 정보를 알려주세요"
+          description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
+          action={
+            <Link href="/terms" className="text-body-md-strong text-accent-normal underline">
+              정보 입력하러 가기
+            </Link>
+          }
+        />
+      </PlainBackdrop>
     );
   }
 
   // 조회 실패는 재조회하고, 오프라인에서 멈춘 요청은 이어서 기다린다.
   if (timedOut || offline || queryError) {
     return (
-      <StateMessage
-        role="alert"
-        {...STATE_PRESETS[offline ? 'network' : 'timeout']}
-        action={
-          <StateMessageButton
-            disabled={!online}
-            onClick={() => {
-              setOffline(false);
-              if ((!isPending || !offline) && !queryError && profile && concernCategory)
-                return start();
-              waitFrom.current = Date.now();
-              setTimedOut(false);
-              if (!isPending) void refetch();
-            }}
-          >
-            다시 시도
-          </StateMessageButton>
-        }
-      />
+      <PlainBackdrop>
+        <StateMessage
+          role="alert"
+          {...STATE_PRESETS[offline ? 'network' : 'timeout']}
+          action={
+            <StateMessageButton
+              disabled={!online}
+              onClick={() => {
+                setOffline(false);
+                if ((!isPending || !offline) && !queryError && profile && concernCategory)
+                  return start();
+                waitFrom.current = Date.now();
+                setTimedOut(false);
+                if (!isPending) void refetch();
+              }}
+            >
+              다시 시도
+            </StateMessageButton>
+          }
+        />
+      </PlainBackdrop>
     );
   }
 
   return (
     <>
-      <AnalyzingTitle>
-        {name ? `${name}님의 돌을\n읽고 있어요` : '돌을\n읽고 있어요'}
-      </AnalyzingTitle>
-      <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />
+      <AnalyzingBody
+        title={name ? `${name}님의 ${ANALYZING_TITLE}` : ANALYZING_TITLE}
+        leaving={leaving}
+      >
+        <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />
+      </AnalyzingBody>
       <p aria-live="polite" className="sr-only">
         {!failed &&
           (progress.finished
