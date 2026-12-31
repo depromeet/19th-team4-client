@@ -12,7 +12,9 @@ test.describe('사주 분석 → 결과', () => {
     await page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' }).click();
 
     await expect(page).toHaveURL(/\/saju\/analyzing\?topic=career/);
-    await expect(page.getByRole('heading', { name: /하늘님의 돌을\s*읽고 있어요/ })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /하늘님의 사주를\s*읽고 있어요/ }),
+    ).toBeVisible();
     await expect(
       page.getByRole('listitem').filter({ hasText: '취업운 먼저 살펴보기' }),
     ).toBeVisible();
@@ -73,7 +75,7 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page.getByText('먼저 정보를 알려주세요')).toBeVisible();
     await expect(page.getByRole('link', { name: '정보 입력하러 가기' })).toHaveAttribute(
       'href',
-      '/terms',
+      '/onboarding',
     );
   });
 
