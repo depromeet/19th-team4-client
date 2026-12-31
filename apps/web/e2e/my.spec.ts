@@ -15,7 +15,9 @@ test.describe('마이페이지', () => {
 
     await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
     await expect(page).toHaveURL(/\/saju\/me$/);
-    await expect(page.getByRole('heading', { name: '지난 한 해' }).first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /흙 속에 묻힌\s*하얀 보석이에요/ }),
+    ).toBeVisible();
   });
 
   test('사주가 없는 계정도 마이의 통계를 볼 수 있다', async ({ page }) => {

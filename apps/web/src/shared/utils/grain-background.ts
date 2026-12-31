@@ -39,7 +39,6 @@ const PARAMS = {
   blobSize: 0.3,
   formX: 0,
   formY: 0.07,
-  sunkFormY: -0.216, // 덩어리를 글자 아래로 내렸을 때 (Figma 10, 250px 아래)
   irregular: 2,
   softness: 1,
   rim: 1.5,
@@ -357,8 +356,6 @@ type GrainBackgroundOptions = {
   /** false 면 진입·전환·루핑 모션 없이 정지 화면만 그린다 (동작 줄이기) */
   animate: boolean;
   theme: GrainTheme;
-  /** 덩어리를 화면 아래쪽으로 내린다. 단계 전환과 같은 시간 동안 내려온다 */
-  sink?: boolean;
 };
 
 export class GrainBackground {
@@ -385,21 +382,17 @@ export class GrainBackground {
   private slowFrames = 0;
   private animate: boolean;
   private theme: GrainTheme;
-  private readonly sink: boolean;
 
   private readonly resizeObserver: ResizeObserver;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    { stage, animate, theme, sink = false }: GrainBackgroundOptions,
+    { stage, animate, theme }: GrainBackgroundOptions,
   ) {
     this.stage = this.from = this.target = stage - 1;
     this.animate = animate;
     this.theme = theme;
-    this.sink = sink;
-    // 내려오는 덩어리는 앞 화면에서 이어지므로 진입 모션을 다시 하지 않는다
-    this.introStart = animate && !sink ? performance.now() : -Infinity;
-    if (animate && sink) this.tweenStart = performance.now();
+    this.introStart = animate ? performance.now() : -Infinity;
 
     canvas.addEventListener('webglcontextlost', this.handleContextLost);
     canvas.addEventListener('webglcontextrestored', this.handleContextRestored);
@@ -576,11 +569,7 @@ export class GrainBackground {
     const transition = clamp01((now - this.tweenStart) / (PARAMS.transDur * 1000));
     this.stage = this.from + (this.target - this.from) * ease(transition);
 
-    const formY = this.sink
-      ? PARAMS.formY + (PARAMS.sunkFormY - PARAMS.formY) * ease(transition)
-      : PARAMS.formY;
-
-    gl.uniform2f(uniforms.uFormOffset ?? null, PARAMS.formX, formY);
+    gl.uniform2f(uniforms.uFormOffset ?? null, PARAMS.formX, PARAMS.formY);
     gl.uniform2f(uniforms.uRes ?? null, width, height);
     gl.uniform1f(uniforms.uDpr ?? null, dpr);
     gl.uniform1f(uniforms.uFlowTime ?? null, this.flowTime);

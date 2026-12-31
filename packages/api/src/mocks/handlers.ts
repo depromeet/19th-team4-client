@@ -28,7 +28,7 @@ import type {
   SajuAnalysisResponse,
   StoneResponse,
 } from '../server/__generated__/model';
-import { sajuResult } from './saju-result';
+import { sajuResult, sajuResultWithoutProposedFields } from './saju-result';
 import { apiProblem, apiResponse } from './server-response';
 
 /**
@@ -41,6 +41,10 @@ export const MOCK_IDS = {
   reading: 'reading-1',
   /** 분석에 실패한 예시 */
   readingFailed: 'reading-failed',
+  /** 새 결과 화면의 필드가 아직 없는 지금 서버의 응답 */
+  readingLegacy: 'reading-legacy',
+  /** 공유 링크로 보는 결과 */
+  readingShared: 'reading-shared',
   /** 오늘의 개운 미션 예시 */
   mission: 'mission-1',
 } as const;
@@ -61,7 +65,11 @@ function problem(status: number, code: string, detail: string) {
 
 // ── 상태 ──────────────────────────────────────────────────
 type StoredReading = { request: CreateSajuReadingRequest; createdAt: number };
-type StoredAnalysis = { startedAt: number; name: string };
+type StoredAnalysis = {
+  startedAt: number;
+  name: string;
+  concernCategory?: SajuAnalysisRequest['concernCategory'];
+};
 type MockState = {
   seq: number;
   /** 로그아웃·탈퇴하면 false. 이후 내 정보 API 는 401 로 응답한다. */
@@ -240,14 +248,21 @@ function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
     ? state.analyses[requestKey]
     : undefined;
   const createdAt = analysis?.startedAt;
-  if (requestKey !== MOCK_IDS.reading && createdAt === undefined) return undefined;
+  if (requestKey === MOCK_IDS.readingLegacy) {
+    return { requestKey, status: 'COMPLETED', result: sajuResultWithoutProposedFields };
+  }
+  const isDemo = requestKey === MOCK_IDS.reading || requestKey === MOCK_IDS.readingShared;
+  if (!isDemo && createdAt === undefined) return undefined;
   return createdAt !== undefined && Date.now() - createdAt < MOCK_ANALYSIS_MS
     ? { requestKey, status: 'PENDING', result: null }
     : {
         requestKey,
         status: 'COMPLETED',
         resultFormat: 'ENGINE_V2',
-        result: personalize(sajuResult, analysis?.name ?? '하늘'),
+        result: {
+          ...personalize(sajuResult, analysis?.name ?? '하늘'),
+          concernCategory: analysis?.concernCategory ?? sajuResult.concernCategory,
+        },
       };
 }
 
@@ -266,7 +281,11 @@ const publicSajuHandlers = [
     const existing = analysisOf(body.requestKey);
     if (existing) return apiResponse(existing, existing.status === 'PENDING' ? 202 : 200);
 
-    load().analyses[body.requestKey] = { startedAt: Date.now(), name: body.name.trim() };
+    load().analyses[body.requestKey] = {
+      startedAt: Date.now(),
+      name: body.name.trim(),
+      concernCategory: body.concernCategory,
+    };
     save();
     return apiResponse({ requestKey: body.requestKey, status: 'PENDING', result: null }, 202);
   }),

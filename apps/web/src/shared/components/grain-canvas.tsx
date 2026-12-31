@@ -6,8 +6,6 @@ import { GrainBackground, type GrainStage, type GrainTheme } from '@/shared/util
 
 type GrainCanvasProps = {
   stage: GrainStage;
-  /** 덩어리를 글자 아래로 내린다 (사주 분석 로딩) */
-  sink?: boolean;
 };
 
 /** 화면에 실제로 적용된 테마. (라이트 시안이 없는 화면은 시스템 설정과 달리 다크다) */
@@ -16,7 +14,7 @@ function currentTheme(): GrainTheme {
 }
 
 /** 부모를 가득 채우는 그레인 그라데이션. WebGL 을 쓸 수 없으면 정지한 CSS 그라데이션을 보여준다. */
-export function GrainCanvas({ stage, sink = false }: GrainCanvasProps) {
+export function GrainCanvas({ stage }: GrainCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const backgroundRef = useRef<GrainBackground>(null);
@@ -25,7 +23,6 @@ export function GrainCanvas({ stage, sink = false }: GrainCanvasProps) {
     (canvas: HTMLCanvasElement) =>
       new GrainBackground(canvas, {
         stage,
-        sink,
         theme: currentTheme(),
         animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       }),

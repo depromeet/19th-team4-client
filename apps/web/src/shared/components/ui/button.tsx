@@ -7,17 +7,20 @@ import { cn } from '@/shared/utils/cn';
 export function ButtonLink<T extends string>({
   href,
   onNavigate,
+  transitionTypes,
   children,
 }: {
   href: Route<T>;
   /** preventDefault 하면 이동하지 않는다 (클라이언트 컴포넌트에서만) */
   onNavigate?: ComponentProps<typeof Link>['onNavigate'];
+  transitionTypes?: string[];
   children: ReactNode;
 }) {
   return (
     <Link
       href={href}
       onNavigate={onNavigate}
+      transitionTypes={transitionTypes}
       className="flex h-14 cursor-pointer items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-button-pressed"
     >
       {children}

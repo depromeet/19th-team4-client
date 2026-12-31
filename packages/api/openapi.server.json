@@ -819,11 +819,17 @@
         "summary": "회원 탈퇴",
         "operationId": "deleteMe",
         "responses": {
-          "204": { "description": "탈퇴 완료" },
+          "204": {
+            "description": "탈퇴 완료"
+          },
           "401": {
             "description": "인증이 필요합니다.",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
             }
           }
         }
@@ -1411,6 +1417,16 @@
           },
           "targetYear": {
             "$ref": "#/components/schemas/YearFlowResult"
+          },
+          "lackingElements": {
+            "type": "array",
+            "description": "[제안] 부족한 기운 1–2개. 첫 값은 lackingElement와 같다",
+            "items": {
+              "type": "string",
+              "enum": ["WOOD", "FIRE", "EARTH", "METAL", "WATER"]
+            },
+            "minItems": 1,
+            "maxItems": 2
           }
         },
         "required": [
@@ -1763,9 +1779,447 @@
             "items": {
               "$ref": "#/components/schemas/ScreenNotice"
             }
+          },
+          "concernCategory": {
+            "type": ["string", "null"],
+            "description": "[제안] 분석할 때 고른 고민",
+            "enum": ["LOVE", "CAREER", "WEALTH", "STUDY", "HEALTH", "RELATIONSHIP", null]
+          },
+          "formOfAddress": {
+            "type": "string",
+            "description": "[제안] 이름 뒤 호칭까지 붙인 부름말. 예: 하늘님"
+          },
+          "stones": {
+            "description": "[제안] 결과 화면에 나오는 돌",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResultStones"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screens": {
+            "description": "[제안] 결과 화면별 문장",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResultScreens"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": ["calculation", "notices"]
+      },
+      "ResultStone": {
+        "type": "object",
+        "properties": {
+          "stem": {
+            "type": "string",
+            "enum": ["GAP", "EUL", "BYEONG", "JEONG", "MU", "GI", "GYEONG", "SIN", "IM", "GYE"]
+          },
+          "assetNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imageUrl": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "NeededStone": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "type": "string",
+            "enum": ["WOOD", "FIRE", "EARTH", "METAL", "WATER"]
+          },
+          "stem": {
+            "type": "string",
+            "enum": ["GAP", "EUL", "BYEONG", "JEONG", "MU", "GI", "GYEONG", "SIN", "IM", "GYE"]
+          },
+          "assetNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imageUrl": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ResultStones": {
+        "type": "object",
+        "properties": {
+          "mine": {
+            "$ref": "#/components/schemas/ResultStone"
+          },
+          "needed": {
+            "type": "array",
+            "description": "[제안] 필요한 기운의 돌. 쌓는 순서대로 2개",
+            "items": {
+              "$ref": "#/components/schemas/NeededStone"
+            }
+          },
+          "pastYear": {
+            "$ref": "#/components/schemas/ResultStone"
+          },
+          "targetYear": {
+            "type": "array",
+            "description": "[제안] 천간, 지지 순서로 2개",
+            "items": {
+              "$ref": "#/components/schemas/ResultStone"
+            }
+          }
+        }
+      },
+      "HighlightedText": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "highlight": {
+            "type": ["string", "null"],
+            "description": "[제안] text 안에서 형광펜을 칠할 부분. text에 그대로 들어 있는 글자여야 한다"
+          }
+        }
+      },
+      "ElementMeaning": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "type": "string",
+            "enum": ["WOOD", "FIRE", "EARTH", "METAL", "WATER"]
+          },
+          "meaning": {
+            "type": "string",
+            "description": "[제안] 이 사람에게 그 기운이 뜻하는 것. 예: 직장과 평가"
+          }
+        }
+      },
+      "ScreenChange": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "ScreenTopPeriod": {
+        "type": "object",
+        "properties": {
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthPeriod"
+            }
+          },
+          "action": {
+            "type": "string"
+          }
+        }
+      },
+      "ScreenTrait": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "integer",
+            "format": "int32",
+            "description": "[제안] 남에게 보이는 정도 0–100",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "IntroScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sentence": {
+            "type": "string"
+          }
+        }
+      },
+      "PastMonthsScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sentences": {
+            "type": "array",
+            "description": "[제안] 2문장",
+            "items": {
+              "$ref": "#/components/schemas/HighlightedText"
+            }
+          }
+        }
+      },
+      "YearEnergyScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": ["string", "null"],
+            "description": "[제안] targetEnergy는 화면의 고정 제목을 쓰므로 null"
+          },
+          "elements": {
+            "type": "array",
+            "description": "[제안] 천간과 지지 기운. 같으면 하나",
+            "items": {
+              "$ref": "#/components/schemas/ElementMeaning"
+            }
+          },
+          "sentences": {
+            "type": "array",
+            "description": "[제안] 2문장",
+            "items": {
+              "$ref": "#/components/schemas/HighlightedText"
+            }
+          }
+        }
+      },
+      "KeywordScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sentence": {
+            "$ref": "#/components/schemas/HighlightedText"
+          }
+        }
+      },
+      "FitScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "fits": {
+            "type": "array",
+            "description": "[제안] 3개",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cautions": {
+            "type": "array",
+            "description": "[제안] 3개",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DayMasterScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sentences": {
+            "type": "array",
+            "description": "[제안] 3문장",
+            "items": {
+              "$ref": "#/components/schemas/HighlightedText"
+            }
+          }
+        }
+      },
+      "ImpressionScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "traits": {
+            "type": "array",
+            "description": "[제안] 3개",
+            "items": {
+              "$ref": "#/components/schemas/ScreenTrait"
+            }
+          },
+          "sentences": {
+            "type": "array",
+            "description": "[제안] 2문장",
+            "items": {
+              "$ref": "#/components/schemas/HighlightedText"
+            }
+          }
+        }
+      },
+      "NeededEnergyScreen": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sentences": {
+            "type": "array",
+            "description": "[제안] 2문장",
+            "items": {
+              "$ref": "#/components/schemas/HighlightedText"
+            }
+          }
+        }
+      },
+      "RemedyScreen": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "description": "[제안] 3개. 화면은 첫 번째에서 멈춘다",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "$ref": "#/components/schemas/HighlightedText"
+          }
+        }
+      },
+      "ResultScreens": {
+        "type": "object",
+        "properties": {
+          "intro": {
+            "description": "[제안] 11-1",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntroScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pastMonths": {
+            "description": "[제안] 11-3",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PastMonthsScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pastEnergy": {
+            "description": "[제안] 11-4",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/YearEnergyScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keyword": {
+            "description": "[제안] 11-5",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KeywordScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetEnergy": {
+            "description": "[제안] 11-6",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/YearEnergyScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "description": "[제안] 11-7. 3개",
+            "items": {
+              "$ref": "#/components/schemas/ScreenChange"
+            }
+          },
+          "topThree": {
+            "type": "array",
+            "description": "[제안] 11-8. 3개",
+            "items": {
+              "$ref": "#/components/schemas/ScreenTopPeriod"
+            }
+          },
+          "fit": {
+            "description": "[제안] 11-9",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FitScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dayMaster": {
+            "description": "[제안] 11-10",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DayMasterScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "impression": {
+            "description": "[제안] 11-11",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImpressionScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "neededEnergy": {
+            "description": "[제안] 11-12",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NeededEnergyScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remedy": {
+            "description": "[제안] 11-13",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RemedyScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "ScreenNotice": {
         "type": "object",
@@ -1877,7 +2331,8 @@
           },
           "flowScore": {
             "type": ["integer", "null"],
-            "format": "int32"
+            "format": "int32",
+            "description": "[제안] pastYear에도 값을 채운다. 0–100"
           },
           "monthlyScores": {
             "type": "array",
@@ -1909,6 +2364,35 @@
           },
           "lowestPeriod": {
             "$ref": "#/components/schemas/MonthPeriod"
+          },
+          "bestMonths": {
+            "type": "array",
+            "description": "[제안] 점수가 가장 높은 달 1–2개. targetYear에만 있다",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "maxItems": 2
+          },
+          "restPeriod": {
+            "description": "[제안] 쉬어 갈 달. targetYear에만 있다",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MonthPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lowMonths": {
+            "type": "array",
+            "description": "[제안] 점수가 가장 낮은 달 1–2개. pastYear에만 있다",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "maxItems": 2
           }
         },
         "required": [

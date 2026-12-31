@@ -3,9 +3,8 @@
  * t 는 화면이 뜬 뒤 초, 좌표는 402×874 기준 px, y 는 safe-area 위 끝(Figma y 62)부터 잰다.
  */
 
-export const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
-const outCubic = (p: number) => 1 - (1 - p) ** 3;
-const inOutCubic = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - 4 * (1 - p) ** 3);
+import { clamp, easeInOutCubic, easeOutCubic } from '@/shared/utils/easing';
+
 export const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 
 /** 돌 너비 141px 가 배율 2.3 이다. 탑을 타고 올라갈 때는 배율을 줄여 탑 전체가 보이게 한다. */
@@ -81,15 +80,15 @@ export function camera(line: Timeline, steps: readonly number[], t: number): Cam
     const land = line.land[n]!;
     if (t < land - 0.12) break;
     const climbing = n > 2 && n < count - 1 && line.fast;
-    offset += steps[n]! * outCubic(clamp((t - land + 0.12) / (climbing ? 0.3 : 0.42)));
+    offset += steps[n]! * easeOutCubic(clamp((t - land + 0.12) / (climbing ? 0.3 : 0.42)));
     if (t >= land) landed++;
   }
   let scale = BASE_SCALE;
   if (line.fast) {
     const { from, to, minScale } = line.fast;
     const d = to - from;
-    const a = inOutCubic(clamp((t - from) / (d * 0.55)));
-    const b = inOutCubic(clamp((t - from - d * 0.62) / (d * 0.38 + 0.3)));
+    const a = easeInOutCubic(clamp((t - from) / (d * 0.55)));
+    const b = easeInOutCubic(clamp((t - from - d * 0.62) / (d * 0.38 + 0.3)));
     scale = BASE_SCALE * (minScale / BASE_SCALE) ** (a * (1 - b));
   }
   return { landed, offset, scale: scale / BASE_SCALE };
@@ -178,23 +177,23 @@ type SceneFrame = {
 };
 
 export function sceneFrame(line: Timeline, t: number, light: boolean): SceneFrame {
-  const haze = inOutCubic(clamp((t - 0.05) / 0.6));
+  const haze = easeInOutCubic(clamp((t - 0.05) / 0.6));
   const base = (light ? 0.72 : 0.62) * haze;
   const first = line.land[0] ?? 0;
   const grow = line.hit > first ? clamp((t - first) / (line.hit - first)) : 1;
   const flash =
     t > line.hit ? Math.exp(-(t - line.hit) * 2.6) * clamp((t - line.hit) / 0.08) * 0.35 : 0;
   const after = clamp((t - line.hit) / 0.5);
-  const reveal = (delay: number) => outCubic(clamp((t - line.up - delay) / 0.5));
+  const reveal = (delay: number) => easeOutCubic(clamp((t - line.up - delay) / 0.5));
   return {
     blur: haze,
     dim: base + (1 - base) * after,
     tint: t < first ? 0 : 0.12 + 0.5 * grow + 0.13 * after,
     cover: 1 - flash,
-    title: outCubic(clamp((t - 0.45) / 0.45)),
+    title: easeOutCubic(clamp((t - 0.45) / 0.45)),
     copy: reveal(0.45),
     wish: reveal(0.75),
     actions: reveal(1),
-    rise: inOutCubic(clamp((t - line.up) / 1.1)),
+    rise: easeInOutCubic(clamp((t - line.up) / 1.1)),
   };
 }

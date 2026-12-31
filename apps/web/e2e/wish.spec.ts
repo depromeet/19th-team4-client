@@ -3,18 +3,32 @@ import { expect, test } from '@playwright/test';
 test.describe('소원 입력', () => {
   test('결과에서 돌탑으로 갔다가 돌아오면 마지막 장을 이어서 볼 수 있다', async ({ page }) => {
     await page.goto('/saju/reading-1');
-    const invitation = page.getByRole('region', { name: '이제, 소원을 빌 차례예요' });
-    const finalDot = page.locator('[data-section-dot="10"]');
-    await invitation.scrollIntoViewIfNeeded();
-    await expect(finalDot).toHaveAttribute('data-active');
+    await page.getByRole('button', { name: '내 사주 풀이 보기' }).click();
+    await page.getByRole('button', { name: '한눈에 보기' }).click();
+    await page
+      .getByRole('navigation', { name: '목차' })
+      .getByRole('button', { name: '소원' })
+      .click();
+    // 돌이 다 쌓여 멈출 때까지 기다린다.
+    const topStone = page.locator('[data-stone="neededNext"]');
+    const stoneTop = async () => Math.round((await topStone.boundingBox())!.y);
+    let stacked = NaN;
+    await expect(async () => {
+      const before = stacked;
+      stacked = await stoneTop();
+      expect(stacked).toBe(before);
+      await expect(topStone).toBeVisible({ timeout: 1 });
+    }).toPass({ intervals: [500] });
+    await page.getByRole('link', { name: '내 돌탑 쌓으러 가기' }).click();
     await expect(page).toHaveURL(/\/towers\/new\?reading=reading-1$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/saju\/reading-1$/);
-    await expect(finalDot).toHaveAttribute('data-active');
-    // 한 번 넘어간 뒤에는 다시 자동으로 넘기지 않는다.
-    await page.waitForTimeout(3_500);
-    await expect(page).toHaveURL(/\/saju\/reading-1$/);
+    // 쌓인 돌이 다시 떨어지지 않는다.
+    await expect(topStone).toBeVisible();
+    expect(Math.abs((await stoneTop()) - stacked)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('status').filter({ hasText: '13장 중' })).toContainText('13번째');
+    await expect(page.getByRole('link', { name: '내 돌탑 쌓으러 가기' })).toBeVisible();
   });
 
   test('추천은 입력칸을 채우고, 고쳐 쓴 소원을 Enter 로 넘긴다', async ({ page }) => {
