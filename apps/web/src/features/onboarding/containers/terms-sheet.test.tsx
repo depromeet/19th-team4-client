@@ -1,15 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { saveAgreements } from '@/features/onboarding/api';
-import { TermsAgreement } from '@/features/onboarding/containers/terms-agreement';
+import { TermsSheet } from '@/features/onboarding/containers/terms-sheet';
 import { TOAST_MESSAGES } from '@/features/onboarding/constants';
-import { clearFlowDraft } from '@/shared/stores/flow-draft';
+import { clearFlowDraft, readFlowDraft } from '@/shared/stores/flow-draft';
 
-const push = vi.fn();
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
-}));
+const onAgreed = vi.fn();
 
 vi.mock('@/features/onboarding/api', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -17,7 +13,7 @@ vi.mock('@/features/onboarding/api', async (importOriginal) => ({
 }));
 
 function renderTerms() {
-  return render(<TermsAgreement />);
+  return render(<TermsSheet open onClose={() => {}} onAgreed={onAgreed} />);
 }
 
 function agreeAll() {
@@ -32,10 +28,10 @@ function setOnline(isOnline: boolean) {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(isOnline);
 }
 
-describe('TermsAgreement', () => {
+describe('TermsSheet', () => {
   beforeEach(() => {
     clearFlowDraft();
-    push.mockClear();
+    onAgreed.mockClear();
     vi.mocked(saveAgreements).mockReset().mockResolvedValue(undefined);
     setOnline(true);
   });
@@ -44,9 +40,9 @@ describe('TermsAgreement', () => {
     vi.restoreAllMocks();
   });
 
-  it('필수 약관에 모두 동의해야 다음 버튼이 활성화되고, 저장 후 다음 화면으로 간다', async () => {
+  it('필수 약관에 모두 동의해야 동의하기 버튼이 켜지고, 저장한 뒤 넘어간다', async () => {
     renderTerms();
-    const agreeButton = screen.getByRole('button', { name: '다음' });
+    const agreeButton = screen.getByRole('button', { name: '동의하기' });
     expect(agreeButton).toBeDisabled();
 
     fireEvent.click(screen.getByLabelText('(필수) 개인정보 수집·이용에 동의합니다.'));
@@ -59,7 +55,8 @@ describe('TermsAgreement', () => {
     expect(screen.getByLabelText('전체 이용약관에 동의합니다.')).not.toBeChecked();
 
     fireEvent.click(agreeButton);
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/onboarding'));
+    await waitFor(() => expect(onAgreed).toHaveBeenCalledOnce());
+    expect(readFlowDraft().onboarding?.agreed).toBe(true);
     expect(saveAgreements).toHaveBeenCalledWith({
       privacy: true,
       service: true,
@@ -88,7 +85,7 @@ describe('TermsAgreement', () => {
 
     agreeAll();
     expect(getCheckedStates().some(Boolean)).toBe(false);
-    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '동의하기' })).toBeDisabled();
   });
 
   it('저장에 실패하면 Toast 를 띄우고 체크 상태를 유지한다', async () => {
@@ -96,10 +93,10 @@ describe('TermsAgreement', () => {
     renderTerms();
     agreeAll();
 
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(TOAST_MESSAGES.agreementSaveFailed);
-    expect(push).not.toHaveBeenCalled();
+    expect(onAgreed).not.toHaveBeenCalled();
     expect(getCheckedStates().every(Boolean)).toBe(true);
   });
 
@@ -108,10 +105,10 @@ describe('TermsAgreement', () => {
     renderTerms();
     agreeAll();
 
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    fireEvent.click(screen.getByRole('button', { name: '동의하기' }));
 
     expect(screen.getByRole('status')).toHaveTextContent(TOAST_MESSAGES.offline);
     expect(saveAgreements).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
+    expect(onAgreed).not.toHaveBeenCalled();
   });
 });
