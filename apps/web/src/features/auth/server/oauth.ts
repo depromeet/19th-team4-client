@@ -1,4 +1,4 @@
-import type { LoginRequest } from '@moun/api/server';
+import type { LoginRequest, TokenResponse } from '@moun/api/server';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -89,36 +89,34 @@ async function completeOAuth(
   params: URLSearchParams,
 ) {
   const { provider, redirectUri } = callback;
-  const codes = params.getAll('code');
   const saved = await readOAuthState(request, callback, params.getAll('state'));
+  if (!saved) return redirect(new URL('/?loginError=1', redirectUri));
+
+  const finish = (path: string | URL, tokens?: TokenResponse | null) => {
+    const response = redirect(new URL(path, redirectUri));
+    saved.clear(response);
+    if (tokens !== undefined) setSession(response, tokens);
+    return response;
+  };
+
+  const codes = params.getAll('code');
   const body: LoginRequest | null =
-    saved && codes.length === 1 && codes[0] && !params.has('error')
+    codes.length === 1 && codes[0] && !params.has('error')
       ? { provider, code: codes[0], redirectUri, state: saved.state }
       : null;
 
-  function finish(url: URL) {
-    const response = redirect(url);
-    saved?.clear(response);
-    return response;
-  }
-
-  if (saved?.entry === 'withdraw') {
-    if (params.get('error') === 'access_denied') return finish(new URL('/my', redirectUri));
-    if (!body) return finish(new URL(withdrawalFailure(), redirectUri));
+  if (saved.entry === 'withdraw') {
+    if (params.get('error') === 'access_denied') return finish('/my');
+    if (!body) return finish(withdrawalFailure());
     const failure = await completeWithdrawal(request, saved.sessionBinding, body);
-    if (failure) return finish(new URL(failure, redirectUri));
-
-    const response = finish(new URL('/', redirectUri));
-    setSession(response, null);
-    return response;
+    return failure ? finish(failure) : finish('/', null);
   }
 
-  const entryPath = saved?.entry === 'notify' ? '/towers/new/notify' : '/';
-  const retry = new URL(saved?.returnTo ? loginPath(saved.returnTo) : entryPath, redirectUri);
-  if (saved?.reading) retry.searchParams.set('reading', saved.reading);
+  const entryPath = saved.entry === 'notify' ? '/towers/new/notify' : '/';
+  const retry = new URL(saved.returnTo ? loginPath(saved.returnTo) : entryPath, redirectUri);
+  if (saved.reading) retry.searchParams.set('reading', saved.reading);
   retry.searchParams.set('loginError', '1');
-
-  if (!saved || !body) return finish(retry);
+  if (!body) return finish(retry);
 
   try {
     const login = await backendFetch('/auth/login', {
@@ -129,10 +127,7 @@ async function completeOAuth(
     if (!login.ok) return finish(retry);
     const { data: tokens } = tokenResponse.parse(await login.json());
     const destination = saved.returnTo ?? (await onboardingPath(tokens.accessToken, saved.entry));
-    if (!destination) return finish(retry);
-    const response = finish(new URL(destination, redirectUri));
-    setSession(response, tokens);
-    return response;
+    return destination ? finish(destination, tokens) : finish(retry);
   } catch {
     return finish(retry);
   }

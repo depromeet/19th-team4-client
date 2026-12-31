@@ -54,7 +54,7 @@ test.describe('회원 탈퇴', () => {
     expect(requests).not.toContain('/api/me');
     await expect(page).toHaveURL(login);
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(page.getByText(/새 계정이 만들어져요/)).toBeVisible();
+    await expect(page.getByRole('main').getByText(/새 계정이 만들어져요/)).toBeVisible();
     await page.getByRole('link', { name: '계정 삭제 안내로 돌아가기' }).click();
     await expect(page).toHaveURL(guide);
     await expect(page.getByRole('link', { name: '이메일로 삭제 요청하기' })).toBeVisible();

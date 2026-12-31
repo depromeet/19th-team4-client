@@ -6,8 +6,13 @@ import { loginPath } from '@/shared/auth/return-path';
 import { backendFetch } from '@/shared/server/backend';
 import { ACCESS } from '@/shared/server/session';
 
-function sessionBinding(token: string) {
-  return createHash('sha256').update(token).digest('base64url');
+function withdrawalSession(request: NextRequest) {
+  const token = request.cookies.get(ACCESS)?.value;
+  if (!token) return null;
+  return {
+    headers: { Authorization: 'Bearer ' + token },
+    binding: createHash('sha256').update(token).digest('base64url'),
+  };
 }
 
 export function withdrawalFailure(status?: number) {
@@ -20,15 +25,15 @@ export async function prepareWithdrawal(
   request: NextRequest,
   provider: MyPageResponse['provider'],
 ) {
-  const token = request.cookies.get(ACCESS)?.value;
-  if (!token) return withdrawalFailure(401);
+  const session = withdrawalSession(request);
+  if (!session) return withdrawalFailure(401);
 
   try {
-    const response = await backendFetch('/me', { headers: { Authorization: 'Bearer ' + token } });
+    const response = await backendFetch('/me', { headers: session.headers });
     if (!response.ok) return withdrawalFailure(response.status);
     const { data }: { data: MyPageResponse } = await response.json();
     if (data.provider !== provider) return withdrawalFailure();
-    return { entry: 'withdraw', sessionBinding: sessionBinding(token) } as const;
+    return { entry: 'withdraw', sessionBinding: session.binding } as const;
   } catch {
     return withdrawalFailure();
   }
@@ -39,19 +44,18 @@ export async function completeWithdrawal(
   binding: string,
   body: WithdrawalRequest,
 ) {
-  const token = request.cookies.get(ACCESS)?.value;
-  if (!token) return withdrawalFailure(401);
-  if (binding !== sessionBinding(token)) return withdrawalFailure();
+  const session = withdrawalSession(request);
+  if (!session) return withdrawalFailure(401);
+  if (binding !== session.binding) return withdrawalFailure();
 
   try {
     // 인가 코드는 한 번만 쓸 수 있어 갱신 후 재시도하지 않는다.
     const response = await backendFetch('/me', {
       method: 'DELETE',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      headers: { ...session.headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (response.status !== 204) return withdrawalFailure(response.status);
-    return null;
+    return response.status === 204 ? null : withdrawalFailure(response.status);
   } catch {
     return withdrawalFailure();
   }
