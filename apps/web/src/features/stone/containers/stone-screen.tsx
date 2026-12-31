@@ -26,12 +26,18 @@ import { MissionError } from '@/features/stone/components/mission-error';
 import { MissionSkeleton } from '@/features/stone/components/mission-skeleton';
 import { StoneStackingControls } from '@/features/stone/components/stone-stacking-controls';
 import { TowerHeader } from '@/features/stone/components/tower-header';
-import { TowerStone } from '@/shared/components/ui/tower-stone';
+import { WishBloom } from '@/features/stone/components/wish-bloom';
 import { StoneRecordContainer } from '@/features/stone/containers/stone-record-container';
 import { useStoneSelection } from '@/features/stone/hooks/use-stone-selection';
+import {
+  clearDropOrigin,
+  playFoundationDrop,
+  readDropOrigin,
+} from '@/features/stone/utils/foundation-drop';
 import { STONE_STEP } from '@/features/stone/utils/landing';
 import { FloatingButton } from '@/shared/components/ui/floating-button';
 import { Toast } from '@/shared/components/ui/toast';
+import { TowerStone } from '@/shared/components/ui/tower-stone';
 import { useOnlineStatus } from '@/shared/hooks/use-online-status';
 import { cn } from '@/shared/utils/cn';
 import { formatHeight, stoneHeightMm, towerHeightMm } from '@/shared/utils/tower-height';
@@ -119,6 +125,9 @@ export function StoneScreen({
   const height = useMotionValue(initialHeight);
   const heightLabel = useTransform(height, (value) => formatHeight(Math.round(value)));
   const towerRef = useRef<HTMLDivElement>(null);
+  // 주춧돌 화면에서 바로 넘어왔으면 그 자리에서부터 돌이 떨어진다.
+  const [dropOrigin] = useState(() => (page === 'home' ? readDropOrigin() : null));
+  const revealClass = dropOrigin && styles.reveal;
 
   const stackedStones = stacking ? undefined : home?.stackedStones;
   const { selected, select } = useStoneSelection(towerRef, scrollRef, stackedStones);
@@ -141,6 +150,20 @@ export function StoneScreen({
     return () => animation.stop();
   }, [height, initialHeight, landing, targetHeight]);
 
+  const canDrop = Boolean(dropOrigin) && !homeState && stoneCount === 1;
+  useLayoutEffect(() => {
+    const image = towerRef.current?.querySelector('img');
+    const shadow = towerRef.current?.querySelector<HTMLElement>('[data-stone-shadow]');
+    if (!canDrop || !dropOrigin || !image || !shadow) return;
+    // 뒤로 돌아오거나 다시 그려도 한 번만 떨어지게, 다 떨어지면 자리를 지운다.
+    const timer = setTimeout(clearDropOrigin, 1_500);
+    const cancel = playFoundationDrop(image, shadow, dropOrigin);
+    return () => {
+      clearTimeout(timer);
+      cancel();
+    };
+  }, [canDrop, dropOrigin]);
+
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [stacking, stoneCount, scrollRef]);
@@ -160,9 +183,14 @@ export function StoneScreen({
           aria-hidden
           className="pointer-events-none absolute bottom-[calc(var(--tower-bottom)-8px)] left-1/2 -z-10 h-90 w-75 -translate-x-1/2 rounded-full bg-accent-normal opacity-12 blur-[35px]"
         />
+        {dropOrigin && <WishBloom className={styles.bloomOut} />}
         <div
           ref={observeHeader}
-          className={cn('absolute inset-x-0 top-0 z-50', recordOpen && 'pointer-events-none')}
+          className={cn(
+            'absolute inset-x-0 top-0 z-50',
+            recordOpen && 'pointer-events-none',
+            revealClass,
+          )}
         >
           {scrollable && (
             <div
@@ -230,14 +258,14 @@ export function StoneScreen({
               animate={{ opacity: hideHeight ? 0 : 1 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
-              {!stacking && <m.span>{heightLabel}</m.span>}
+              {!stacking && <m.span className={cn(revealClass)}>{heightLabel}</m.span>}
             </m.p>
             <div
               ref={towerRef}
               data-open={recordOpen}
               className={cn(styles.tower, 'relative flex shrink-0 flex-col-reverse items-center')}
             >
-              {stoneCount > 0 && <div aria-hidden className={styles.shadow} />}
+              {stoneCount > 0 && <div aria-hidden data-stone-shadow className={styles.shadow} />}
               {home?.stackedStones.map((stone, index) => {
                 const active = selected?.id === stone.id;
                 return (
