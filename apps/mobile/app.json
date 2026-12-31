@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.depromeet.moun",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.depromeet.moun",
@@ -22,7 +25,11 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-router", "@sentry/react-native/expo"],
+    "plugins": [
+      "expo-router",
+      "@sentry/react-native/expo",
+      "./plugins/with-adaptive-icon-inset.cjs"
+    ],
     "scheme": "moun",
     "experiments": {
       "typedRoutes": true
