@@ -46,7 +46,7 @@ export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
         </div>
       )}
 
-      <section className={fortune.rhythm ? 'mt-[30px]' : 'mt-12'}>
+      <section className="mt-12">
         <h2 className="text-title-lg font-bold text-label-strong">{fortune.message.title}</h2>
         <p className="mt-2 text-body-lg font-medium text-label-strong">{fortune.message.body}</p>
       </section>
@@ -61,7 +61,7 @@ export function TodayFortuneDetail({ fortune }: TodayFortuneDetailProps) {
           disabled={missionId === undefined}
           onClick={() => router.push(`/missions/${missionId}`)}
         >
-          다음
+          오늘의 개운법 보기
         </Button>
       </BottomActions>
     </div>

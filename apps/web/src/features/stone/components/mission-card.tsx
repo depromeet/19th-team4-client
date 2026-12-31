@@ -1,4 +1,4 @@
-import type { DailyMissionResponseElement } from '@moun/api/server';
+import type { MissionDetailElement } from '@moun/api/server';
 import { ELEMENT_HANJA } from '@/shared/utils/element';
 
 import { MissionCard as SharedMissionCard } from '@/shared/components/ui/mission-card';
@@ -6,7 +6,7 @@ import { MissionCard as SharedMissionCard } from '@/shared/components/ui/mission
 type MissionCardProps = {
   completed: boolean;
   title?: string;
-  element?: DailyMissionResponseElement;
+  element?: MissionDetailElement;
   onOpen?: () => void;
   pending?: boolean;
   onComplete?: () => void;

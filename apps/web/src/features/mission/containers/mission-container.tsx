@@ -41,8 +41,16 @@ export function MissionContainer({ params }: MissionContainerProps) {
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, response);
         // 홈 카드도 새 개운법을 가리키게 한다. (홈 캐시가 남아 있으면 이전 미션으로 이동한다)
+        const { id, missionDate, status, mission } = next;
+        const dailyMission = {
+          id,
+          missionDate,
+          status,
+          name: mission.name,
+          element: mission.element,
+        };
         queryClient.setQueryData<ApiResultHomeResponse>(getGetHomeQueryKey(), (current) =>
-          current?.data ? { ...current, data: { ...current.data, dailyMission: next } } : current,
+          current?.data ? { ...current, data: { ...current.data, dailyMission } } : current,
         );
       },
       // 이미 실천했거나 다 뽑았다면 화면을 최신 상태로 맞춘다.

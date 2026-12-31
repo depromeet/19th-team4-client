@@ -49,9 +49,9 @@ describe('toTodayFortune', () => {
   });
 
   it('일부 구간 점수가 없으면 차트를 숨긴다', () => {
-    expect(
-      toTodayFortune({ ...response, timeScores: { ...timeScores, 밤: null } }).rhythm,
-    ).toBeNull();
+    // 명세의 타입은 number 지만 ENGINE_V2 는 정하지 못한 구간에 null 을 보낸다.
+    const 밤 = null as unknown as number;
+    expect(toTodayFortune({ ...response, timeScores: { ...timeScores, 밤 } }).rhythm).toBeNull();
   });
 
   it('데이터가 없으면 404 오류를 던진다', () => {

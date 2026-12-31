@@ -1,4 +1,4 @@
-import { ApiError, type DailyMissionResponse } from '@moun/api/server';
+import { ApiError, type DailyMissionResponse, type MissionDetail } from '@moun/api/server';
 
 import { ELEMENT_HANJA } from '@/shared/utils/element';
 
@@ -16,7 +16,7 @@ export function missionCaption({
   element,
   durationMinutes,
   recommendedTime,
-}: Pick<DailyMissionResponse, 'element' | 'durationMinutes' | 'recommendedTime'>) {
+}: Pick<MissionDetail, 'element' | 'durationMinutes' | 'recommendedTime'>) {
   return [
     `${ELEMENT_HANJA[element]} 채우기`,
     durationMinutes != null && `${durationMinutes}분`,

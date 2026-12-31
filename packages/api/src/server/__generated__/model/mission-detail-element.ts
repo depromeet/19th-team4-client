@@ -5,10 +5,9 @@
  * OpenAPI spec version: v0
  */
 
-export type DailyMissionResponseElement =
-  (typeof DailyMissionResponseElement)[keyof typeof DailyMissionResponseElement];
+export type MissionDetailElement = (typeof MissionDetailElement)[keyof typeof MissionDetailElement];
 
-export const DailyMissionResponseElement = {
+export const MissionDetailElement = {
   WOOD: 'WOOD',
   FIRE: 'FIRE',
   EARTH: 'EARTH',

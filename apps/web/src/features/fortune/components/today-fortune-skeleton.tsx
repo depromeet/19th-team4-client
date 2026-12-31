@@ -18,7 +18,7 @@ export function TodayFortuneSkeleton() {
       </div>
 
       <BottomActions>
-        <Button disabled>다음</Button>
+        <Button disabled>오늘의 개운법 보기</Button>
       </BottomActions>
     </div>
   );
