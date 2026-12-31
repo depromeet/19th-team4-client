@@ -7,9 +7,23 @@ import { mobile, type Platform, variable } from './ota.ts';
 
 const repo = 'depromeet/19th-team4-client';
 
-export function release(platform: Platform) {
+export function release(
+  platform: Platform,
+  submitProfile: 'production' | 'closed' = 'production',
+  existingArchive?: string,
+) {
   if (process.env.CI || process.env.GITHUB_ACTIONS)
     throw new Error('Run this release locally, outside CI');
+  if (platform !== 'android' && submitProfile === 'closed') throw new Error('Android only');
+  if (existingArchive && submitProfile !== 'closed') throw new Error('Expected closed testing');
+  const verifyTrack = () => {
+    if (platform !== 'android') return;
+    const config = JSON.parse(readFileSync(join(mobile, 'eas.json'), 'utf8'));
+    const expected = submitProfile === 'closed' ? '출시 테스트' : 'internal';
+    if (config.submit[submitProfile]?.android?.track !== expected)
+      throw new Error(`Google Play 제출 대상이 ${expected} 트랙과 다릅니다`);
+  };
+  verifyTrack();
   const name = variable(platform);
   const cli = ['--yes', 'eas-cli@28.5.0'];
   const webUrl = execFileSync(
@@ -41,32 +55,45 @@ export function release(platform: Platform) {
   } catch {
     console.warn('GitHub 기준값 조회 실패. 자동 갱신을 건너뛰고 빌드와 제출을 계속합니다.');
   }
-  const downloads = join(homedir(), 'Downloads');
-  mkdirSync(downloads, { recursive: true });
-  const folder = mkdtempSync(join(downloads, 'moun-' + platform + '-'));
-  const archive = join(folder, platform === 'ios' ? 'moun.ipa' : 'moun.aab');
-  const eas = (command: string, ...args: string[]) =>
+  const eas = (command: 'build' | 'submit', ...args: string[]) =>
     execFileSync(
       'npx',
-      [...cli, command, '--profile', 'production', '--platform', platform, ...args],
+      [
+        ...cli,
+        command,
+        '--profile',
+        command === 'build' ? 'production' : submitProfile,
+        '--platform',
+        platform,
+        ...args,
+      ],
       {
         cwd: mobile,
         stdio: 'inherit',
         env:
-          platform === 'ios' && command === 'build'
+          (platform === 'ios' || submitProfile === 'closed') && command === 'build'
             ? { ...process.env, SENTRY_DISABLE_AUTO_UPLOAD: 'true' }
             : process.env,
       },
     );
-  process.stdout.write('빌드 파일: ' + archive + '\n');
-  eas('build', '--local', '--output', archive);
-  const runtime = extract(platform, archive, webUrl);
-  if (platform === 'android') {
-    const config = JSON.parse(readFileSync(join(mobile, 'eas.json'), 'utf8'));
-    if (config.submit.production.android.track !== 'internal')
-      throw new Error('Google Play internal 트랙만 제출할 수 있습니다');
+  let archive = existingArchive;
+  if (!archive) {
+    const downloads = join(homedir(), 'Downloads');
+    mkdirSync(downloads, { recursive: true });
+    const folder = mkdtempSync(join(downloads, 'moun-' + platform + '-'));
+    archive = join(folder, platform === 'ios' ? 'moun.ipa' : 'moun.aab');
+    process.stdout.write('빌드 파일: ' + archive + '\n');
+    eas('build', '--local', '--output', archive);
   }
-  eas('submit', '--path', archive, '--wait');
+  const runtime = extract(platform, archive, webUrl);
+  verifyTrack();
+  eas(
+    'submit',
+    '--path',
+    archive,
+    '--wait',
+    ...(submitProfile === 'closed' ? ['--non-interactive'] : []),
+  );
   process.stdout.write('제출 완료: ' + archive + '\n');
   const manual = [
     '재제출하지 말고 최신 제출 내역과 대조한 뒤 필요하면 기준값을 수동으로 갱신하세요.',

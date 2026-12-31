@@ -11,6 +11,7 @@
     "mobile:fingerprint": "node --experimental-strip-types apps/mobile/scripts/cli.ts extract",
     "mobile:release:ios": "node --experimental-strip-types apps/mobile/scripts/cli.ts release ios",
     "mobile:release:android": "node --experimental-strip-types apps/mobile/scripts/cli.ts release android",
+    "mobile:release:android:closed": "node --experimental-strip-types apps/mobile/scripts/cli.ts release android --closed",
     "build:web": "pnpm --filter web build",
     "lint": "pnpm -r --parallel lint",
     "lint:fix": "pnpm -r --parallel lint --fix",

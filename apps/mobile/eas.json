@@ -21,6 +21,12 @@
     }
   },
   "submit": {
+    "closed": {
+      "android": {
+        "track": "출시 테스트",
+        "releaseStatus": "completed"
+      }
+    },
     "production": {
       "ios": {
         "ascAppId": "6845638974"

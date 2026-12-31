@@ -1,5 +1,5 @@
 import { appendFileSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { artifact, compare, mobile, validateConfig } from './ota.ts';
 
 async function main() {
@@ -16,6 +16,18 @@ async function main() {
   }
   if (platform !== 'ios' && platform !== 'android') throw new Error('Expected ios or android');
   validateConfig(JSON.parse(readFileSync(join(mobile, 'app.json'), 'utf8')).expo, platform);
+  if (command === 'release' && platform === 'android' && value === '--closed') {
+    if (
+      extra.length &&
+      !(extra.length === 2 && extra[0] === '--path' && extra[1]?.endsWith('.aab'))
+    )
+      throw new Error('Expected --closed [--path <file.aab>]');
+    return (await import('./release.ts')).release(
+      'android',
+      'closed',
+      extra[1] ? resolve(extra[1]) : undefined,
+    );
+  }
   if (extra.length === 0) {
     if (command === 'check' && value) return compare(platform, value);
     if (command === 'extract' && value)

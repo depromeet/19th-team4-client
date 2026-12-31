@@ -67,7 +67,7 @@ OTA는 한 플랫폼만 게시돼도 워크플로가 성공할 수 있습니다.
 ## 로컬 빌드 및 제출
 
 > [!WARNING]
-> 두 릴리스 명령은 **현재 작업 폴더의 코드로 빌드하고 실제 스토어에 제출**합니다. 같은 플랫폼은 한 번에 한 명만 진행합니다.
+> 릴리스 명령은 **현재 작업 폴더의 코드로 빌드하고 실제 스토어에 제출**합니다. 같은 플랫폼은 한 번에 한 명만 진행합니다.
 
 먼저 `git status --short`로 미커밋 변경을 확인합니다. 변경 사항이 있다면 정리한 뒤 진행합니다. 최신 main을 제출하는 경우 다음 순서로 코드를 준비합니다.
 
@@ -99,6 +99,16 @@ pnpm mobile:release:android
 
 - 기존 Android Keystore와 EAS에 등록된 서비스 계정으로 `com.depromeet.moun` 앱의 `internal` 트랙에 제출합니다.
 - 제출 후 [Google Play Console](https://play.google.com/console/)에서 모운 → 테스트 → 내부 테스트로 이동해 릴리스 상태와 테스터 접근 여부를 확인합니다.
+
+### Android → Google Play 비공개 테스트
+
+```bash
+pnpm mobile:release:android:closed
+```
+
+production 설정으로 로컬 AAB를 빌드하고 검증한 뒤 EAS CLI의 `closed` 제출 프로필로 [비공개 테스트 → 출시 테스트](https://play.google.com/console/u/0/developers/6034174058264640836/app/4973534638584474262/tracks/4700272323573234140)에만 제출합니다. 이 명령은 Sentry 소스맵 자동 업로드를 끕니다. 내부 테스트와 비공개 테스트가 같은 Android fingerprint 변수를 사용하므로 두 트랙을 동시에 제출하지 마세요.
+
+이미 빌드한 **미제출** AAB를 사용할 때만 `pnpm mobile:release:android:closed --path /path/to/moun.aab`를 실행합니다. 기존 파일도 동일하게 검증합니다. 제출 후 Google Play 심사 및 테스터 제공 여부는 콘솔에서 확인합니다.
 
 인증서, 프로비저닝 프로파일 또는 서명 키를 새로 발급하거나 교체하라는 메시지가 나오면 중단하고 서명 담당자에게 확인합니다.
 

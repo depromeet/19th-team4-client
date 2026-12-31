@@ -81,6 +81,37 @@ it.each(['ios', 'android'] as const)(
   },
 );
 
+it('builds a production AAB and submits only to closed testing', () => {
+  extract.mockReturnValue(old);
+  release('android', 'closed');
+  expect(calls()).toEqual(['get', 'build', 'submit', 'get']);
+  expect(exec.mock.calls[1]![1]).toContain('production');
+  expect(exec.mock.calls[2]![1].slice(2)).toEqual([
+    'submit',
+    '--profile',
+    'closed',
+    '--platform',
+    'android',
+    '--path',
+    '/mock/moun.aab',
+    '--wait',
+    '--non-interactive',
+  ]);
+});
+
+it('validates a supplied AAB without rebuilding or updating the baseline on submission failure', () => {
+  exec.mockReturnValueOnce(old).mockImplementationOnce(fail);
+  expect(() => release('android', 'closed', '/existing.aab')).toThrow('failed');
+  expect(extract).toHaveBeenCalledWith('android', '/existing.aab', 'https://moun.today');
+  expect(calls()).toEqual(['get', 'submit']);
+  expect(exec.mock.calls[1]![1]).toContain('/existing.aab');
+});
+
+it('rejects closed testing for iOS', () => {
+  expect(() => release('ios', 'closed')).toThrow('Android only');
+  expect(exec).not.toHaveBeenCalled();
+});
+
 it.each(['', 'EXPO_PUBLIC_WEB_URL=http://localhost'])(
   'rejects invalid production URL %s before building',
   (value) => {
