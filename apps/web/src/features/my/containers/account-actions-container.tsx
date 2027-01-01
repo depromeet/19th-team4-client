@@ -1,10 +1,9 @@
 'use client';
 
 import { useLogout } from '@moun/api';
-import { useDeleteMe } from '@moun/api/server';
 import { useQueryClient } from '@tanstack/react-query';
-import { parseAsStringLiteral, useQueryState } from 'nuqs';
-import { Fragment } from 'react';
+import { parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { useEffect, useState } from 'react';
 
 import { errorMessage } from '@/shared/components/client-boundary';
 import { ConfirmDialog } from '@/shared/components/confirm-dialog';
@@ -12,68 +11,83 @@ import { clearFlowDraft } from '@/shared/stores/flow-draft';
 
 export function AccountActionsContainer() {
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useQueryState('dialog', parseAsStringLiteral(['logout', 'withdraw']));
+  const [{ dialog, withdrawalError }, setDialog] = useQueryStates({
+    dialog: parseAsStringLiteral(['logout', 'withdraw']),
+    withdrawalError: parseAsStringLiteral(['mismatch', 'failed']),
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const logout = useLogout({
+    mutation: {
+      onSuccess() {
+        clearFlowDraft();
+        queryClient.clear();
+        window.location.replace('/');
+      },
+    },
+  });
+  const busy = logout.isPending || submitting;
 
-  // 전체를 다시 불러와 Activity가 보존한 이전 계정 화면도 버린다.
-  const leave = () => {
-    clearFlowDraft();
-    queryClient.clear();
-    window.location.replace('/');
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => event.persisted && setSubmitting(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
+  function open(dialog: 'logout' | 'withdraw') {
+    logout.reset();
+    void setDialog({ dialog, withdrawalError: null }, { history: 'push' });
+  }
+
+  const close = () => void setDialog(null, { history: 'replace' });
+  const errors = {
+    mismatch: '가입할 때 사용한 카카오 계정과 달라요.',
+    failed: '탈퇴에 실패했어요. 다시 시도해 주세요.',
   };
-  const logout = useLogout({ mutation: { onSuccess: leave } });
-  const withdraw = useDeleteMe({ mutation: { onSuccess: leave } });
-  const busy = logout.isPending || withdraw.isPending;
-
-  const actions = [
-    {
-      kind: 'logout',
-      label: '로그아웃',
-      title: '로그아웃할까요?',
-      description: '다시 로그인하면 쌓은 돌탑을 그대로 볼 수 있어요.',
-      confirmLabel: '로그아웃',
-      mutation: logout,
-    },
-    {
-      kind: 'withdraw',
-      label: '회원 탈퇴',
-      title: '정말 탈퇴할까요?',
-      description: '쌓은 돌탑과 기록이 모두 사라지고 되돌릴 수 없어요.',
-      confirmLabel: '탈퇴하기',
-      mutation: withdraw,
-    },
-  ] as const;
 
   return (
-    <div className="flex justify-center gap-3 pt-2 text-body-sm font-normal text-label-alternative">
-      {actions.map(({ kind, label, mutation, ...copy }, index) => (
-        <Fragment key={kind}>
-          {index > 0 && (
-            <span aria-hidden className="text-label-assistive">
-              ·
-            </span>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              mutation.reset();
-              void setDialog(kind, { history: 'push' });
-            }}
-          >
-            {label}
-          </button>
-          <ConfirmDialog
-            {...copy}
-            open={dialog === kind}
-            // WebKit에서 닫기 이벤트가 두 번 와도 뒤로 가기를 두 번 하지 않는다.
-            onClose={() => void setDialog(null, { history: 'replace' })}
-            destructive={kind === 'withdraw'}
-            pending={busy}
-            error={mutation.error ? errorMessage(mutation.error) : null}
-            onConfirm={() => mutation.mutate()}
-          />
-        </Fragment>
-      ))}
-    </div>
+    <form
+      className="flex justify-center gap-3 pt-2 text-body-sm font-normal text-label-alternative"
+      id="withdrawal"
+      method="post"
+      action="/auth/withdrawal"
+      onSubmit={() => {
+        clearFlowDraft();
+        setSubmitting(true);
+      }}
+    >
+      <button type="button" disabled={busy} onClick={() => open('logout')}>
+        로그아웃
+      </button>
+      <span aria-hidden className="text-label-assistive">
+        ·
+      </span>
+      <button type="button" disabled={busy} onClick={() => open('withdraw')}>
+        회원 탈퇴
+      </button>
+
+      <ConfirmDialog
+        open={dialog === 'logout'}
+        onClose={close}
+        title="로그아웃할까요?"
+        description="다시 로그인하면 쌓은 돌탑을 그대로 볼 수 있어요."
+        confirmLabel="로그아웃"
+        error={logout.error ? errorMessage(logout.error) : null}
+        onConfirm={() => logout.mutate()}
+        pending={logout.isPending}
+      />
+      <ConfirmDialog
+        open={dialog === 'withdraw'}
+        onClose={close}
+        title="정말 탈퇴할까요?"
+        description={
+          '가입한 카카오 계정으로 다시 로그인하면\n탈퇴가 완료되고 모든 기록이 삭제돼요.\n삭제된 기록은 복구할 수 없어요.'
+        }
+        confirmLabel="탈퇴하기"
+        error={withdrawalError && errors[withdrawalError]}
+        form="withdrawal"
+        pending={submitting}
+        destructive
+      />
+    </form>
   );
 }

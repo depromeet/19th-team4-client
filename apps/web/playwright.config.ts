@@ -29,6 +29,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     // 백엔드 없이 MSW 목으로 테스트한다. (프로덕션 빌드는 명시적으로 켜야 한다)
     env: {
+      APP_ORIGIN: baseURL,
       NEXT_PUBLIC_API_MOCKING: 'enabled',
       NEXT_PUBLIC_API_BASE_URL: '',
     },

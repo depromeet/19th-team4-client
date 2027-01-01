@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, passthrough } from 'msw';
 
 import { getGetHealthMockHandler } from '../__generated__/health/health.msw';
 import {
@@ -542,8 +542,8 @@ const meHandlers = [
     return load().signedIn ? HttpResponse.json(getGetMeResponseMock()) : unauthorized();
   }),
   http.get('*/api/v1/me/notification-settings', async () => {
-    await latency();
     const state = load();
+    await latency();
     return state.signedIn ? HttpResponse.json(state.notificationSettings) : unauthorized();
   }),
   http.patch<never, UpdateNotificationSettingsRequest>(
@@ -568,17 +568,12 @@ const meHandlers = [
 ];
 
 const myPageHandlers = [
-  http.delete('/api/me', async () => {
-    await latency();
-    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
-    memory = { ...initialState(), signedIn: false };
-    save();
-    return new HttpResponse(null, { status: 204 });
-  }),
   http.get('/api/me', async () => {
+    const { signedIn } = load();
     await latency();
-    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    if (!signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     return apiResponse<MyPageResponse>({
+      provider: 'KAKAO',
       saju: {
         name: '하늘',
         birthDate: '2001-01-18',
@@ -607,6 +602,12 @@ const myPageHandlers = [
 ];
 
 const authHandlers = [
+  http.post('/auth/withdrawal', () => {
+    memory = { ...initialState(), signedIn: false };
+    save();
+    // HttpOnly 쿠키는 서버에서 지운다.
+    return passthrough();
+  }),
   http.post('*/api/v1/auth/logout', async () => {
     await latency();
     load().signedIn = false;

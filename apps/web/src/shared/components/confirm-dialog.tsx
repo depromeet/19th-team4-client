@@ -10,7 +10,6 @@ type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel: string;
-  onConfirm: () => void;
   /** 왼쪽 버튼 (기본 "취소", 누르면 닫는다) */
   cancelLabel?: string;
   /** 왼쪽 버튼을 눌렀을 때 (기본은 onClose) */
@@ -19,7 +18,7 @@ type ConfirmDialogProps = {
   error: string | null;
   destructive?: boolean;
   alert?: boolean;
-};
+} & ({ onConfirm: () => void; form?: never } | { form: string; onConfirm?: never });
 
 // 처리 중에 닫으면 요청 결과를 보여줄 수 없다.
 export function ConfirmDialog({
@@ -29,6 +28,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   onConfirm,
+  form,
   cancelLabel = '취소',
   onCancel,
   pending,
@@ -66,7 +66,8 @@ export function ConfirmDialog({
               </AlertDialog.Close>
             )}
             <button
-              type="button"
+              type={form ? 'submit' : 'button'}
+              form={form}
               disabled={pending}
               aria-busy={pending || undefined}
               onClick={onConfirm}

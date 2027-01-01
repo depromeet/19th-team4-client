@@ -1,8 +1,8 @@
 import { proxyRoutes, publicRoutes } from '@moun/api/proxy-routes';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
 import { BFF_ERRORS, apiError, backendFetch, isSameOrigin } from './backend';
-import { ACCESS, setSession } from './session';
+import { ACCESS } from './session';
 
 /** OpenAPI에 있는 경로와 메서드만 전달한다. 액세스 토큰은 인증이 필요한 요청에만 싣는다. */
 export async function proxyBackend(
@@ -12,7 +12,7 @@ export async function proxyBackend(
   const { path } = await context.params;
   const method = request.method;
 
-  if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'DELETE')
+  if (method !== 'GET' && method !== 'POST' && method !== 'PUT')
     return apiError(BFF_ERRORS.METHOD_NOT_ALLOWED);
 
   const resource = path.join('/');
@@ -48,17 +48,6 @@ export async function proxyBackend(
       body: body?.byteLength ? body : undefined,
       signal: request.signal,
     });
-
-    if (method === 'DELETE' && resource === 'me' && upstream.ok) {
-      // 202처럼 처리가 끝나지 않은 응답에서는 세션을 유지한다.
-      if (upstream.status !== 204) return apiError(BFF_ERRORS.BACKEND_UNAVAILABLE);
-      const response = new NextResponse(null, {
-        status: 204,
-        headers: { 'Cache-Control': 'private, no-store' },
-      });
-      setSession(response, null);
-      return response;
-    }
 
     return new Response(upstream.body, {
       status: upstream.status,

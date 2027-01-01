@@ -815,15 +815,61 @@
     },
     "/me": {
       "delete": {
-        "tags": ["마이페이지"],
+        "tags": ["회원"],
         "summary": "회원 탈퇴",
-        "operationId": "deleteMe",
+        "operationId": "withdraw",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "204": { "description": "탈퇴 완료" },
-          "401": {
-            "description": "인증이 필요합니다.",
+          "204": {
+            "description": "탈퇴 성공"
+          },
+          "400": {
+            "description": "INVALID_INPUT, AUTH_SOCIAL_CODE_REJECTED",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MISSING_ACCESS_TOKEN, INVALID_ACCESS_TOKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "AUTH_SOCIAL_ACCOUNT_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AUTH_SOCIAL_UNLINK_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
             }
           }
         }
@@ -2504,6 +2550,10 @@
       "MyPageResponse": {
         "type": "object",
         "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["KAKAO", "NAVER"]
+          },
           "saju": {
             "oneOf": [
               {
@@ -2527,7 +2577,7 @@
             "format": "int32"
           }
         },
-        "required": ["fulfilledWishCount", "longestStreakDays", "stackedStoneCount"]
+        "required": ["fulfilledWishCount", "longestStreakDays", "provider", "stackedStoneCount"]
       },
       "MyPageSajuResponse": {
         "type": "object",
@@ -3059,6 +3109,28 @@
           }
         },
         "required": ["id", "label"]
+      },
+      "WithdrawalRequest": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["KAKAO", "NAVER"]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "redirectUri": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["code", "provider", "redirectUri", "state"]
       }
     },
     "securitySchemes": {

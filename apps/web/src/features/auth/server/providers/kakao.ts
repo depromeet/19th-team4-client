@@ -2,7 +2,7 @@ import { appOrigin } from '@/shared/server/app-origin';
 
 import { createOAuthHandlers } from '../oauth';
 
-export const { startLogin, finishLogin } = createOAuthHandlers((request) => {
+export const { startLogin, startWithdrawal, finishLogin } = createOAuthHandlers((request) => {
   const clientId = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY;
   const callback = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
   if (!clientId || !callback) return null;
@@ -14,7 +14,7 @@ export const { startLogin, finishLogin } = createOAuthHandlers((request) => {
     method: 'GET',
     redirectUri,
     callbackParams: (request) => request.nextUrl.searchParams,
-    authorize(state) {
+    authorize(state, entry) {
       const url = new URL('https://kauth.kakao.com/oauth/authorize');
       url.search = new URLSearchParams({
         client_id: clientId,
@@ -22,6 +22,7 @@ export const { startLogin, finishLogin } = createOAuthHandlers((request) => {
         response_type: 'code',
         state,
       }).toString();
+      if (entry === 'withdraw') url.searchParams.set('prompt', 'login');
       return url;
     },
   };

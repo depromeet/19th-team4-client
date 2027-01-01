@@ -4,9 +4,11 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { MyPageResponseProvider } from './my-page-response-provider';
 import type { MyPageSajuResponse } from './my-page-saju-response';
 
 export interface MyPageResponse {
+  provider: MyPageResponseProvider;
   saju?: MyPageSajuResponse | null;
   stackedStoneCount: number;
   fulfilledWishCount: number;

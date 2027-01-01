@@ -13,7 +13,6 @@ export default defineTransformer((spec) => {
     'get /fortunes/today': ['getTodayFortune', 'fortunes'],
     'get /home': ['getHome', 'home'],
     'get /me': ['getMyPage', 'me'],
-    'delete /me': ['deleteMe', 'me'],
     'get /me/onboarding': ['getOnboardingStatus', 'me'],
     'get /me/saju/analysis': ['getMySajuAnalysis', 'me'],
     'post /me/saju': ['claimSajuAnalysis', 'me'],
@@ -27,6 +26,8 @@ export default defineTransformer((spec) => {
   };
 
   delete spec.paths?.['/error'];
+  // 회원 탈퇴는 OAuth 콜백에서만 요청한다.
+  delete spec.paths?.['/me']?.delete;
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const method of getProxyMethods()) {
       const operation = item?.[method];
