@@ -147,7 +147,7 @@ describe('OAuth 로그인', () => {
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
   });
 
-  it.each(['/my', '/my/profile', '/my/notices'])('로그인 후 %s로 복귀한다', async (path) => {
+  it.each(['/my', '/my/profile', '/my/policy'])('로그인 후 %s로 복귀한다', async (path) => {
     const { url, headers } = await begin('landing', path);
     vi.mocked(fetch).mockResolvedValueOnce(tokens());
     const response = await finishLogin(new NextRequest(url, { headers }));

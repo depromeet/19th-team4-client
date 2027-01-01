@@ -2,9 +2,6 @@ export function parseReturnPath(value: unknown) {
   const paths = [
     '/my',
     '/my/profile',
-    '/my/account',
-    '/my/notices',
-    '/my/inquiry',
     '/my/policy',
     '/my?dialog=logout',
     '/my?dialog=withdraw',

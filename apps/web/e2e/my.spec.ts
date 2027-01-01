@@ -11,7 +11,7 @@ test.describe('마이페이지', () => {
     await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
     await expect(page.getByText('2001.01.18 21:05 · 양력 · 여성')).toBeVisible();
     await expect(page.getByText('48개')).toBeVisible();
-    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '문의하기' })).toBeVisible();
 
     await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
     await expect(page).toHaveURL(/\/saju\/me$/);
@@ -62,7 +62,7 @@ test.describe('마이페이지', () => {
     await page.goto('/my');
     await expect(page.getByText('아직 사주 정보가 없어요')).toBeVisible();
     await expect(page.getByText('쌓은 돌')).toBeVisible();
-    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '문의하기' })).toBeVisible();
     await expect(page.getByRole('link', { name: '내 사주 풀이 다시 보기' })).toHaveCount(0);
   });
 
@@ -182,12 +182,26 @@ test.describe('마이페이지', () => {
     await expect(page.getByRole('link', { name: '처음 왔어요' })).toBeVisible();
   });
 
+  test('문의하기는 메일 앱을 열고, 로그인 정보와 공지사항은 없다', async ({ page }) => {
+    await page.goto('/my');
+    const href = await page.getByRole('link', { name: '문의하기' }).getAttribute('href');
+    const mail = new URL(href!);
+    expect(mail.protocol).toBe('mailto:');
+    expect(mail.pathname).toBe('mounsaju@gmail.com');
+    expect(mail.searchParams.get('subject')).toBe('[모운] 문의');
+    await expect(page.getByRole('link', { name: '로그인 정보' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '공지사항' })).toHaveCount(0);
+    for (const section of ['account', 'notices', 'inquiry']) {
+      expect((await page.goto(`/my/${section}`))?.status()).toBe(404);
+    }
+  });
+
   test('아직 없는 하위 화면은 준비 중으로 안내하고, 목록에 없는 경로는 404 다', async ({
     page,
   }) => {
     await page.goto('/my');
-    await page.getByRole('link', { name: '공지사항' }).click();
-    await expect(page).toHaveURL(/\/my\/notices$/);
+    await page.getByRole('link', { name: '약관 및 정책' }).click();
+    await expect(page).toHaveURL(/\/my\/policy$/);
     await expect(page.getByText('준비 중이에요.')).toBeVisible();
 
     const response = await page.goto('/my/__proto__');

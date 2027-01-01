@@ -46,10 +46,7 @@ it.each([
   ['/my?dialog=withdraw&_rsc=123', '/my?dialog=withdraw'],
   ['/my?dialog=logout', '/my?dialog=logout'],
   ['/my?dialog=unknown&returnTo=https://other.example', '/my'],
-  ['/my/account', '/my/account'],
   ['/my/profile', '/my/profile'],
-  ['/my/notices', '/my/notices'],
-  ['/my/inquiry', '/my/inquiry'],
   ['/my/policy', '/my/policy'],
 ])('비로그인 요청 %s는 허용한 주소만 담아 로그인으로 보낸다', (path, returnTo) => {
   const url = origin + path;

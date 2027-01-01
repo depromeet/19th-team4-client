@@ -70,8 +70,8 @@ test.describe('회원 탈퇴', () => {
   });
 
   test('마이페이지 하위 주소도 로그인 후 돌아갈 수 있다', async ({ page }) => {
-    await page.goto('/my/notices');
-    await expect(page).toHaveURL('/login?returnTo=%2Fmy%2Fnotices');
+    await page.goto('/my/policy');
+    await expect(page).toHaveURL('/login?returnTo=%2Fmy%2Fpolicy');
     await expect(page.getByText('로그인하면 마이페이지로 돌아가요.')).toBeVisible();
     await expect(page.getByText(/탈퇴/)).toHaveCount(0);
   });
