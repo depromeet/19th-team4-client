@@ -1,4 +1,6 @@
-import type { CalendarType } from '@/features/onboarding/types';
+import type { SajuAnalysisRequestCalendarType as CalendarType } from '@moun/api/server';
+
+import { FIELD_MESSAGES } from '@/shared/utils/profile-field';
 
 const MIN_BIRTH_YEAR = 1900;
 const MAX_LUNAR_DAY = 30;
@@ -86,4 +88,16 @@ export function isValidBirthDate(
   today: Date = new Date(),
 ): boolean {
   return getBirthDateStatus(value, calendarType, today) === 'valid';
+}
+
+/** 8자리를 다 쓴 날짜의 오류 문구. 쓰는 중이거나 맞으면 undefined */
+export function birthDateError(value: string, calendarType: CalendarType): string | undefined {
+  switch (getBirthDateStatus(value, calendarType)) {
+    case 'nonexistent':
+      return FIELD_MESSAGES.birthDateNonexistent;
+    case 'future':
+      return FIELD_MESSAGES.birthDateFuture;
+    case 'out-of-range':
+      return FIELD_MESSAGES.birthDateOutOfRange;
+  }
 }

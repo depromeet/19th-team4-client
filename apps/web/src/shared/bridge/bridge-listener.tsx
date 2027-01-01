@@ -4,7 +4,7 @@ import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { canGoBack } from '@/shared/utils/history';
+import { canGoBack, isBackBlocked } from '@/shared/utils/history';
 
 import { postToApp, subscribeApp } from './bridge';
 
@@ -16,6 +16,7 @@ export function BridgeListener() {
     const unsubscribe = subscribeApp((message) => {
       if (message.type === 'navigation.go') router.push(message.payload.path as Route);
       if (message.type === 'navigation.back') {
+        if (isBackBlocked()) return;
         if (canGoBack()) router.back();
         else postToApp({ type: 'navigation.exit' });
       }

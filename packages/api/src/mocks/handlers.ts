@@ -24,6 +24,7 @@ import type {
   DailyMissionResponse,
   HomeResponse,
   MyPageResponse,
+  MyPageSajuResponse,
   SajuAnalysisRequest,
   SajuAnalysisResponse,
   StoneResponse,
@@ -75,6 +76,8 @@ type MockState = {
   /** 홈 소원 문구와 일수를 바꿔 보려면 sessionStorage 상태에 넣는다. (없으면 MOCK_WISH, 12일째) */
   wish?: { content: string; dayCount: number };
   notificationSettings: NotificationSettings;
+  /** 마이페이지에서 바꾼 사주 정보. 바꾸기 전에는 없다. */
+  saju?: MyPageSajuResponse;
 };
 
 const STORAGE_KEY = 'mock-api-state-v6';
@@ -567,7 +570,33 @@ const meHandlers = [
   ),
 ];
 
+const MOCK_SAJU: MyPageSajuResponse = {
+  name: '하늘',
+  birthDate: '2001-01-18',
+  birthTime: '21:05',
+  calendarType: 'SOLAR',
+  gender: 'FEMALE',
+  leapMonth: false,
+  gemstoneName: '흙 속에 묻힌 보석',
+};
+
 const myPageHandlers = [
+  http.put<never, SajuAnalysisRequest>('/api/me/saju', async ({ request }) => {
+    await latency();
+    const state = load();
+    if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    const { requestKey, concernCategory, name, ...birth } = await request.json();
+    if (!requestKey || !concernCategory || !name?.trim() || !birth.birthDate) {
+      return apiProblem(400, 'INVALID_INPUT', '입력값을 확인해 주세요.');
+    }
+    state.analyses[requestKey] ??= { startedAt: Date.now(), name };
+    const analysis = analysisOf(requestKey)!;
+    if (analysis.status === 'COMPLETED') {
+      state.saju = { ...MOCK_SAJU, ...birth, leapMonth: birth.leapMonth ?? false, name };
+    }
+    save();
+    return apiResponse(analysis, analysis.status === 'PENDING' ? 202 : 200);
+  }),
   http.delete('/api/me', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
@@ -579,15 +608,7 @@ const myPageHandlers = [
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     return apiResponse<MyPageResponse>({
-      saju: {
-        name: '하늘',
-        birthDate: '2001-01-18',
-        birthTime: '21:05',
-        calendarType: 'SOLAR',
-        gender: 'FEMALE',
-        leapMonth: false,
-        gemstoneName: '흙 속에 묻힌 보석',
-      },
+      saju: load().saju ?? MOCK_SAJU,
       stackedStoneCount: 48,
       fulfilledWishCount: 1,
       longestStreakDays: 7,
@@ -600,7 +621,7 @@ const myPageHandlers = [
           requestKey: '45925a31-4a6e-4b24-b4c9-2ba5a02dfa68',
           status: 'COMPLETED',
           resultFormat: 'ENGINE_V2',
-          result: sajuResult,
+          result: personalize(sajuResult, load().saju?.name ?? MOCK_SAJU.name),
         })
       : apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
   }),

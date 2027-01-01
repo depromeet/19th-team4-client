@@ -17,7 +17,7 @@ import { DetailField } from '@/features/onboarding/components/detail-field';
 import { BirthDateField } from '@/features/onboarding/components/fields/birth-date-field';
 import { BirthTimeField } from '@/features/onboarding/components/fields/birth-time-field';
 import { NameField } from '@/features/onboarding/components/fields/name-field';
-import { NumberKeypad } from '@/features/onboarding/components/number-keypad';
+import { NumberKeypad } from '@/shared/components/ui/number-keypad';
 import { QuestionTitle } from '@/features/onboarding/components/question-title';
 import { SituationList } from '@/features/onboarding/components/situation-list';
 import {
@@ -36,7 +36,7 @@ import {
   REDUCED_ADVANCE_MS,
 } from '@/features/onboarding/utils/category-motion';
 import { toFlowProfile } from '@/features/onboarding/utils/flow-profile';
-import { pressKeypad, type KeypadKey } from '@/features/onboarding/utils/keypad';
+import { pressKeypad, type KeypadKey } from '@/shared/utils/keypad';
 import {
   getNextStep,
   getSituationQuestion,

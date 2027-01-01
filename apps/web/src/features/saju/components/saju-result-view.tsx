@@ -3,8 +3,9 @@
 import type { SajuAnalysisRequestConcernCategory, SajuAnalysisResult } from '@moun/api/server';
 import { useId, useRef } from 'react';
 
+import { CONCERN_LABEL, concernCategoryFromTiming } from '@/shared/utils/concern';
+
 import { useActiveSection } from '../hooks/use-active-section';
-import { CONCERN_LABEL, concernLabelFromTiming } from '../utils/topic';
 import { LackingElementChapter } from './chapters/lacking-element-chapter';
 import { BasicChapter } from './chapters/basic-chapter';
 import { TargetYearChapter } from './chapters/target-year-chapter';
@@ -40,6 +41,7 @@ export function SajuResultView({
     ? (`/towers/new?reading=${encodeURIComponent(demoId)}` as const)
     : '/towers/new';
   const { calculation, cards } = result;
+  const concern = concernCategory ?? concernCategoryFromTiming(cards?.concern.timing?.label);
   // 첫 화면(index 0) 다음부터 장마다 두 페이지, 마지막은 소원 빌기 페이지다.
   const { count, index, hideBar } = useActiveSection(containerRef);
 
@@ -63,11 +65,7 @@ export function SajuResultView({
       <TargetYearChapter flow={calculation.targetYear} card={cards?.targetYear} />
       {cards && (
         <ConcernChapter
-          label={
-            concernCategory
-              ? CONCERN_LABEL[concernCategory]
-              : (concernLabelFromTiming(cards.concern.timing?.label) ?? '고민 분야')
-          }
+          label={concern ? CONCERN_LABEL[concern] : '고민 분야'}
           card={cards.concern}
           quarterScores={calculation.targetYear.quarterScores}
         />

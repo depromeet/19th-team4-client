@@ -1,4 +1,4 @@
-import { getBirthDateStatus } from '@/features/onboarding/utils/birth-date';
+import { getBirthDateStatus } from '@/shared/utils/birth-date';
 
 describe('getBirthDateStatus', () => {
   const today = new Date(2026, 11, 6);

@@ -43,11 +43,11 @@ Expo 앱(`apps/mobile`)의 WebView 와 그 안의 Next.js 웹(`apps/web`)이 주
 
 ### 앱 → 웹
 
-| type              | payload     | 웹의 처리                                                       |
-| ----------------- | ----------- | --------------------------------------------------------------- |
-| `response`        | 요청별 결과 | 같은 `id` 의 요청을 완료                                        |
-| `navigation.go`   | `{ path }`  | `router.push(path)`                                             |
-| `navigation.back` | 없음        | 기록이 있으면 `router.back()`, 없으면 `navigation.exit` 를 보냄 |
+| type              | payload     | 웹의 처리                                                                                                 |
+| ----------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `response`        | 요청별 결과 | 같은 `id` 의 요청을 완료                                                                                  |
+| `navigation.go`   | `{ path }`  | `router.push(path)`                                                                                       |
+| `navigation.back` | 없음        | 화면이 막으면(`guardBack`) 이동하지 않음. 기록이 있으면 `router.back()`, 없으면 `navigation.exit` 를 보냄 |
 
 `path` 는 `/` 로 시작하는 웹 안의 경로만 허용합니다. `//host`, `/\host`, 탭·줄바꿈이 섞인 값은 무시합니다.
 

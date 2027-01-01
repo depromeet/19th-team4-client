@@ -1,7 +1,8 @@
 import { InlineField } from '@/features/onboarding/components/fields/inline-field';
-import { FIELD_MESSAGES, GENDER_OPTIONS, NAME_MAX_LENGTH } from '@/features/onboarding/constants';
+import { NAME_MAX_LENGTH } from '@/features/onboarding/constants';
+import { FIELD_MESSAGES, GENDER_OPTIONS } from '@/shared/utils/profile-field';
 import type { Gender } from '@/features/onboarding/types';
-import { hasInvalidNameCharacter } from '@/features/onboarding/utils/name';
+import { hasInvalidNameCharacter } from '@/shared/utils/name';
 import { SegmentedControl } from '@/shared/components/ui/segmented-control';
 
 type NameFieldProps = {

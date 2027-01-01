@@ -15,9 +15,9 @@ import {
   type OnboardingStep,
 } from '@/features/onboarding/constants';
 import type { OnboardingForm } from '@/features/onboarding/types';
-import { isValidBirthDate } from '@/features/onboarding/utils/birth-date';
-import { isValidBirthTime } from '@/features/onboarding/utils/birth-time';
-import { isValidName } from '@/features/onboarding/utils/name';
+import { isValidBirthDate } from '@/shared/utils/birth-date';
+import { isValidBirthTime } from '@/shared/utils/birth-time';
+import { isValidName } from '@/shared/utils/name';
 
 export function hasAgreedRequiredTerms(agreements: OnboardingForm['agreements']): boolean {
   return AGREEMENT_ITEMS.every(({ id, required }) => !required || agreements[id]);

@@ -10,6 +10,7 @@ import { AccountActionsContainer } from './account-actions-container';
 import { AccountMenuContainer } from './account-menu-container';
 import { NotificationSettingsContainer } from './notification-settings-container';
 import { ProfileContainer } from './profile-container';
+import { SajuSavedToast } from './saju-saved-toast';
 
 export function MyPageScreen() {
   return (
@@ -50,6 +51,7 @@ export function MyPageScreen() {
           </m.div>
         </ClientBoundary>
       </div>
+      <SajuSavedToast />
     </main>
   );
 }

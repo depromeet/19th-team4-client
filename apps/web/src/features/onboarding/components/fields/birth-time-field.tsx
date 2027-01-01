@@ -1,6 +1,7 @@
 import { InlineField } from '@/features/onboarding/components/fields/inline-field';
-import { FIELD_MESSAGES } from '@/features/onboarding/constants';
-import { getBirthTimeStatus } from '@/features/onboarding/utils/birth-time';
+import { UnknownTimeButton } from '@/shared/components/ui/unknown-time-button';
+import { FIELD_MESSAGES } from '@/shared/utils/profile-field';
+import { getBirthTimeStatus } from '@/shared/utils/birth-time';
 import { formatTimeInput } from '@/shared/utils/digit-input';
 
 type BirthTimeFieldProps = {
@@ -24,17 +25,7 @@ export function BirthTimeField({ value, onChange, onUnknown }: BirthTimeFieldPro
       autoComplete="off"
       enterKeyHint="next"
       error={outOfRange ? FIELD_MESSAGES.birthTimeOutOfRange : undefined}
-      trailing={
-        <button
-          type="button"
-          aria-label="태어난 시간 모름"
-          aria-pressed={unknown}
-          onClick={onUnknown}
-          className="h-10 w-15 shrink-0 cursor-pointer rounded-full bg-background-card text-body-md-strong text-label-assistive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus aria-pressed:bg-surface-selected aria-pressed:text-label-inverse motion-safe:transition-colors"
-        >
-          모름
-        </button>
-      }
+      trailing={<UnknownTimeButton unknown={unknown} onClick={onUnknown} />}
     />
   );
 }

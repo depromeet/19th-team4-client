@@ -1,4 +1,4 @@
-import { hasInvalidNameCharacter, isValidName } from '@/features/onboarding/utils/name';
+import { hasInvalidNameCharacter, isValidName } from '@/shared/utils/name';
 
 describe('hasInvalidNameCharacter', () => {
   it('한글·영문·공백은 허용하고, 조합 중인 자모도 오류로 보지 않는다', () => {

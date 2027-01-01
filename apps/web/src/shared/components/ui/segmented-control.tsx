@@ -19,6 +19,7 @@ type SegmentedControlProps<T extends string> = {
   value: T | null;
   onChange: (value: T) => void;
   'aria-label'?: string;
+  'aria-labelledby'?: string;
   disabled?: boolean;
   'aria-invalid'?: boolean;
   variant?: SegmentedVariant;

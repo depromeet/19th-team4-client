@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-import { KEYPAD_DIGITS, type KeypadKey } from '@/features/onboarding/utils/keypad';
+import { KEYPAD_DIGITS, type KeypadKey } from '@/shared/utils/keypad';
 import { cn } from '@/shared/utils/cn';
 
 const KEY_CLASS =

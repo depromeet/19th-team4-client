@@ -4,7 +4,7 @@ import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 
 import { IconButton } from '@/shared/components/ui/icon-button';
-import { canGoBack } from '@/shared/utils/history';
+import { canGoBack, isBackBlocked } from '@/shared/utils/history';
 
 type BackButtonProps = {
   /** 돌아갈 기록이 없을 때 갈 곳 */
@@ -22,6 +22,7 @@ export function BackButton({ fallback, icon = 'back', label = '뒤로 가기' }:
       icon={icon}
       aria-label={label}
       onClick={() => {
+        if (isBackBlocked()) return;
         if (canGoBack()) router.back();
         else router.replace(fallback);
       }}

@@ -1,4 +1,4 @@
-import { getBirthTimeStatus } from '@/features/onboarding/utils/birth-time';
+import { getBirthTimeStatus } from '@/shared/utils/birth-time';
 
 describe('getBirthTimeStatus', () => {
   it('00:00 ~ 23:59 만 통과하고, 4자리 미만은 incomplete', () => {
