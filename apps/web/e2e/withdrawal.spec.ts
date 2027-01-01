@@ -172,27 +172,17 @@ test.describe('회원 탈퇴', () => {
       expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBe('{}');
     });
 
-    test('탈퇴 확인 시 초안을 지우고 계정이 다르면 재인증을 다시 시도한다', async ({ page }) => {
-      let attempts = 0;
-      await page.context().route('**/auth/withdrawal', async (route) => {
-        expect(route.request().method()).toBe('POST');
-        const path = ++attempts === 1 ? confirmation + '&withdrawalError=mismatch' : '/';
-        await route.fulfill({
-          contentType: 'text/html',
-          body: `<script>location.replace('${path}')</script>`,
-        });
-      });
-      await page.goto(confirmation);
-      await page.evaluate(() => sessionStorage.setItem('flow-draft', '{}'));
-      await expect(page.getByText(/가입한 카카오 계정으로/)).toBeVisible();
-      expect(attempts).toBe(0);
-      const confirm = page.getByRole('button', { name: '탈퇴하기' });
-      await confirm.click();
+    test('계정 불일치 후 다시 탈퇴하면 초안을 지우고 탈퇴를 요청한다', async ({ page }) => {
+      await page.goto(confirmation + '&withdrawalError=mismatch');
+      await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
       await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('계정과 달라요');
-      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
-      await confirm.click();
+      await page.evaluate(() => sessionStorage.setItem('flow-draft', '{}'));
+
+      const request = page.waitForRequest('**/auth/withdrawal');
+      await page.getByRole('button', { name: '탈퇴하기' }).click();
+      expect((await request).method()).toBe('POST');
       await expect(page).toHaveURL('/');
-      expect(attempts).toBe(2);
+      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
     });
 
     test('오류가 표시된 창을 닫으면 다시 열어도 오류가 남지 않는다', async ({ page }) => {

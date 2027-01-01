@@ -542,8 +542,8 @@ const meHandlers = [
     return load().signedIn ? HttpResponse.json(getGetMeResponseMock()) : unauthorized();
   }),
   http.get('*/api/v1/me/notification-settings', async () => {
-    await latency();
     const state = load();
+    await latency();
     return state.signedIn ? HttpResponse.json(state.notificationSettings) : unauthorized();
   }),
   http.patch<never, UpdateNotificationSettingsRequest>(
@@ -569,8 +569,9 @@ const meHandlers = [
 
 const myPageHandlers = [
   http.get('/api/me', async () => {
+    const { signedIn } = load();
     await latency();
-    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    if (!signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     return apiResponse<MyPageResponse>({
       provider: 'KAKAO',
       saju: {
