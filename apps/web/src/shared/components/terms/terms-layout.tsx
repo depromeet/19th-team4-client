@@ -7,14 +7,16 @@ import { ScreenHeader } from '@/shared/components/layout/screen-header';
 type TermsLayoutProps = {
   title: string;
   fallback: Route;
-  action: React.ReactNode;
+  /** 바닥 버튼. 보기만 하는 화면에는 넣지 않는다 */
+  action?: React.ReactNode;
   children: React.ReactNode;
 };
 
 export function TermsLayout({ title, fallback, action, children }: TermsLayoutProps) {
   return (
-    <div className="flex flex-1 flex-col">
+    <main className="flex flex-1 flex-col">
       <ScreenHeader
+        className="-mx-2"
         left={<BackButton fallback={fallback} />}
         right={<span className="block size-11" />}
       >
@@ -25,15 +27,17 @@ export function TermsLayout({ title, fallback, action, children }: TermsLayoutPr
         {children}
       </div>
 
-      <BottomActions>
-        <div className="relative flex flex-col gap-2">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -inset-x-6 -top-6 -bottom-[max(env(safe-area-inset-bottom),1rem)] -z-10 bg-linear-to-t from-background-normal from-80% to-transparent"
-          />
-          {action}
-        </div>
-      </BottomActions>
-    </div>
+      {action && (
+        <BottomActions>
+          <div className="relative flex flex-col gap-2">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -inset-x-6 -top-6 -bottom-[max(env(safe-area-inset-bottom),1rem)] -z-10 bg-linear-to-t from-background-normal from-80% to-transparent"
+            />
+            {action}
+          </div>
+        </BottomActions>
+      )}
+    </main>
   );
 }

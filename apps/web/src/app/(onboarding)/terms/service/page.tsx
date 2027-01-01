@@ -1,4 +1,4 @@
-import { ServiceTerms } from '@/features/onboarding/components/service-terms';
+import { ServiceTerms } from '@/shared/components/terms/service-terms';
 import { TermsDetail } from '@/features/onboarding/containers/terms-detail';
 
 export default function ServiceTermsPage() {

@@ -196,14 +196,29 @@ test.describe('마이페이지', () => {
     }
   });
 
-  test('아직 없는 하위 화면은 준비 중으로 안내하고, 목록에 없는 경로는 404 다', async ({
+  test('약관 및 정책에서 전문을 보고, 뒤로 가면 목록을 거쳐 마이페이지로 돌아온다', async ({
     page,
   }) => {
     await page.goto('/my');
     await page.getByRole('link', { name: '약관 및 정책' }).click();
     await expect(page).toHaveURL(/\/my\/policy$/);
-    await expect(page.getByText('준비 중이에요.')).toBeVisible();
+    for (const [title, path, section] of [
+      ['이용약관', 'service', '제1조 (목적)'],
+      ['개인정보 수집·이용 동의', 'privacy', '1. 수집하는 개인정보 항목'],
+    ] as const) {
+      await page.getByRole('link', { name: title }).click();
+      await expect(page).toHaveURL(new RegExp(`/my/policy/${path}$`));
+      await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: section })).toBeVisible();
+      await expect(page.getByRole('button', { name: '동의하기' })).toHaveCount(0);
+      await page.getByRole('button', { name: '뒤로 가기' }).click();
+      await expect(page).toHaveURL(/\/my\/policy$/);
+    }
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page).toHaveURL(/\/my$/);
+  });
 
+  test('목록에 없는 하위 경로는 404 다', async ({ page }) => {
     const response = await page.goto('/my/__proto__');
     expect(response?.status()).toBe(404);
   });

@@ -1,4 +1,4 @@
-import { PrivacyConsent } from '@/features/onboarding/components/privacy-consent';
+import { PrivacyConsent } from '@/shared/components/terms/privacy-consent';
 import { TermsDetail } from '@/features/onboarding/containers/terms-detail';
 
 export default function PrivacyTermsPage() {

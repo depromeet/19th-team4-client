@@ -48,6 +48,8 @@ it.each([
   ['/my?dialog=unknown&returnTo=https://other.example', '/my'],
   ['/my/profile', '/my/profile'],
   ['/my/policy', '/my/policy'],
+  ['/my/policy/service', '/my/policy/service'],
+  ['/my/policy/privacy', '/my/policy/privacy'],
 ])('비로그인 요청 %s는 허용한 주소만 담아 로그인으로 보낸다', (path, returnTo) => {
   const url = origin + path;
   expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);

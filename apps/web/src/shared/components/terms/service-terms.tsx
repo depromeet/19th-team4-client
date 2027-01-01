@@ -1,4 +1,4 @@
-import { TermsList, TermsSection } from '@/features/onboarding/components/terms-blocks';
+import { TermsList, TermsSection } from '@/shared/components/terms/terms-blocks';
 
 export function ServiceTerms() {
   return (

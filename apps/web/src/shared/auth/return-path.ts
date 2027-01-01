@@ -3,6 +3,8 @@ export function parseReturnPath(value: unknown) {
     '/my',
     '/my/profile',
     '/my/policy',
+    '/my/policy/service',
+    '/my/policy/privacy',
     '/my?dialog=logout',
     '/my?dialog=withdraw',
   ] as const;

@@ -1,4 +1,4 @@
-import { TermsLayout } from '@/features/onboarding/components/terms-layout';
+import { TermsLayout } from '@/shared/components/terms/terms-layout';
 import { WithdrawalGuide } from '@/features/onboarding/components/withdrawal-guide';
 import { ButtonLink } from '@/shared/components/ui/button';
 

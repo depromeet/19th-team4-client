@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
-import { TermsLayout } from '@/features/onboarding/components/terms-layout';
+import { TermsLayout } from '@/shared/components/terms/terms-layout';
 import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-form';
 import type { AgreementId } from '@/features/onboarding/types';
 import { Button } from '@/shared/components/ui/button';

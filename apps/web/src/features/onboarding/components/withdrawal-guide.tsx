@@ -1,4 +1,4 @@
-import { TermsList, TermsSection } from './terms-blocks';
+import { TermsList, TermsSection } from '@/shared/components/terms/terms-blocks';
 
 export function WithdrawalGuide() {
   const email = 'depromeet-19th-team-4@googlegroups.com';
