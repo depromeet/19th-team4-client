@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOAuthHandlers } from './oauth';
 import { finishLogin, startLogin, startWithdrawal } from './providers/kakao';
 
+vi.mock('@/shared/apis/mocking', () => ({ isApiMockingEnabled: false }));
+
 describe('OAuth 로그인', () => {
   const app = 'https://app.example';
   const callback = app + '/auth/kakao/callback';

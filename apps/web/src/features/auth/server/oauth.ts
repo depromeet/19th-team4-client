@@ -2,6 +2,7 @@ import type { LoginRequest, TokenResponse } from '@moun/api/server';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { isApiMockingEnabled } from '@/shared/apis/mocking';
 import { loginPath, parseReturnPath } from '@/shared/auth/return-path';
 import { BFF_ERRORS, apiError, backendFetch, isSameOrigin } from '@/shared/server/backend';
 import { setSession, tokenResponse } from '@/shared/server/session';
@@ -52,6 +53,12 @@ export function createOAuthHandlers(configure: (request: NextRequest) => OAuthCo
 
     async startWithdrawal(request: NextRequest) {
       if (!isSameOrigin(request)) return apiError(BFF_ERRORS.INVALID_ORIGIN);
+      if (isApiMockingEnabled) {
+        const response = redirect(new URL('/', request.url));
+        setSession(response, null);
+        return response;
+      }
+
       const config = configure(request);
       if (!config) return redirect(new URL(withdrawalFailure(), request.url));
       const entry = await prepareWithdrawal(request, config.provider);

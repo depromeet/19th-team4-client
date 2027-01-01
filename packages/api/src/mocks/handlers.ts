@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, passthrough } from 'msw';
 
 import { getGetHealthMockHandler } from '../__generated__/health/health.msw';
 import {
@@ -601,6 +601,12 @@ const myPageHandlers = [
 ];
 
 const authHandlers = [
+  http.post('/auth/withdrawal', () => {
+    memory = { ...initialState(), signedIn: false };
+    save();
+    // HttpOnly 쿠키는 서버에서 지운다.
+    return passthrough();
+  }),
   http.post('*/api/v1/auth/logout', async () => {
     await latency();
     load().signedIn = false;

@@ -76,6 +76,27 @@ test.describe('회원 탈퇴', () => {
     await expect(page.getByText(/탈퇴/)).toHaveCount(0);
   });
 
+  test('목 모드에서 재인증 없이 탈퇴하면 목 데이터와 세션이 초기화된다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      { name: 'moun-access', value: 'mock', domain: 'localhost', path: '/', httpOnly: true },
+      { name: 'moun-refresh', value: 'mock', domain: 'localhost', path: '/api', httpOnly: true },
+    ]);
+    await page.goto('/my');
+    await expect(page.getByRole('link', { name: '로그인 정보 카카오' })).toBeVisible();
+    await page.getByRole('button', { name: '회원 탈퇴' }).click();
+    await page.getByRole('button', { name: '탈퇴하기' }).click();
+
+    await expect(page).toHaveURL('/');
+    expect((await context.cookies()).map(({ name }) => name)).not.toContain('moun-refresh');
+    await page.goto('/my');
+    await expect(page).toHaveURL('/login?returnTo=%2Fmy');
+    const state = await page.evaluate(() => sessionStorage.getItem('mock-api-state-v6'));
+    expect(JSON.parse(state!)).toMatchObject({ signedIn: false });
+  });
+
   test.describe('로그인한 계정', () => {
     test.beforeEach(signIn);
 
