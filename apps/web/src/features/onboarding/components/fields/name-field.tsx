@@ -1,55 +1,41 @@
-import { InlineField } from '@/features/onboarding/components/fields/inline-field';
-import { FIELD_MESSAGES, GENDER_OPTIONS, NAME_MAX_LENGTH } from '@/features/onboarding/constants';
-import type { Gender } from '@/features/onboarding/types';
+import { useId } from 'react';
+
+import { FIELD_MESSAGES, NAME_MAX_LENGTH } from '@/features/onboarding/constants';
 import { hasInvalidNameCharacter } from '@/features/onboarding/utils/name';
-import { SegmentedControl } from '@/shared/components/ui/segmented-control';
+import { Field, FieldHelper } from '@/shared/components/ui/field';
+import { TextField } from '@/shared/components/ui/text-field';
 
 type NameFieldProps = {
   value: string;
   onChange: (value: string) => void;
-  gender: Gender | null;
-  onGenderChange: (gender: Gender) => void;
-  /** 성별을 고르지 않고 넘어가려 했는지 */
-  genderMissing: boolean;
 };
 
-/**
- * 이름과 성별.
- * 리뉴얼 시안(05)에는 성별이 없지만, 사주 분석 API 가 성별을 꼭 받아야 해서 생년월일의 알약 자리와 같은 모양으로 둔다.
- */
-export function NameField({
-  value,
-  onChange,
-  gender,
-  onGenderChange,
-  genderMissing,
-}: NameFieldProps) {
+export function NameField({ value, onChange }: NameFieldProps) {
+  const id = useId();
+  const invalid = hasInvalidNameCharacter(value);
+
   return (
-    <InlineField
-      label="이름"
-      placeholder="홍길동"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      maxLength={NAME_MAX_LENGTH}
-      autoComplete="name"
-      enterKeyHint="done"
-      autoFocus
-      error={
-        hasInvalidNameCharacter(value)
-          ? FIELD_MESSAGES.nameInvalid
-          : genderMissing
-            ? FIELD_MESSAGES.genderRequired
-            : undefined
-      }
-      trailing={
-        <SegmentedControl
-          aria-label="성별"
-          variant="pill"
-          options={GENDER_OPTIONS}
-          value={gender}
-          onChange={onGenderChange}
-        />
-      }
-    />
+    <Field label="이름" htmlFor={id}>
+      <TextField
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onClear={() => onChange('')}
+        clearLabel="이름 지우기"
+        maxLength={NAME_MAX_LENGTH}
+        placeholder="김모운"
+        autoComplete="name"
+        enterKeyHint="next"
+        aria-invalid={invalid}
+        aria-describedby={id + '-help'}
+      />
+      {/* Figma 02~04: 안내 문구와 글자 수는 입력 중이 아니어도 늘 보인다. */}
+      <FieldHelper
+        id={id + '-help'}
+        invalid={invalid}
+        helper={invalid ? FIELD_MESSAGES.nameInvalid : FIELD_MESSAGES.nameHelper}
+        counter={`${value.length}/${NAME_MAX_LENGTH}`}
+      />
+    </Field>
   );
 }

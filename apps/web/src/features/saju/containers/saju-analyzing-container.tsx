@@ -46,7 +46,7 @@ function AnalysisAttempt() {
   // 연결이 끊겼던 사실은 [다시 시도]를 누를 때까지 남긴다. (Figma 360:4234)
   const [offline, setOffline] = useState(false);
   if (!online && !offline) setOffline(true);
-  // startedAt은 요청을 보낸 시각으로 시도를 구분한다(null이면 아직 보내지 않음). waitFrom은 20초 지연을 재는 시작 시각이다.
+  // startedAt은 시도 구분용, waitFrom은 대기 시간 계산용이다.
   const startedAt = useRef<number>(null);
   const waitFrom = useRef<number>(null);
   const {
@@ -55,7 +55,7 @@ function AnalysisAttempt() {
     isPending,
   } = useRequestSajuAnalysis({
     mutation: {
-      // 화면이 Activity 로 숨겨져 있어도 응답을 받도록 훅 옵션에 두고, 지난 시도의 늦은 응답은 버린다.
+      // 화면이 숨겨져도 응답을 받도록 훅에 등록한다.
       onMutate: () => startedAt.current,
       onSuccess: (response, _variables, attemptStartedAt) => {
         if (attemptStartedAt !== startedAt.current) return;
@@ -69,7 +69,7 @@ function AnalysisAttempt() {
     if (!profile || !concernCategory) return;
     startedAt.current = waitFrom.current = Date.now();
     setTimedOut(false);
-    // 지난 시도의 조회가 늦게 FAILED 를 돌려주면 새 시도까지 실패로 보이므로 먼저 끊는다.
+    // 이전 조회의 FAILED 응답이 새 시도를 덮지 않게 한다.
     void queryClient.cancelQueries({
       queryKey: getGetSajuAnalysisQueryKey(requestKey),
       exact: true,
@@ -92,7 +92,6 @@ function AnalysisAttempt() {
           : false,
     },
   });
-  // 다시 요청하거나 조회하는 동안에는 지난 조회 오류를 보지 않는다.
   const queryError = isPending || isFetching ? null : error;
   const status = data?.data?.status;
   const completed = status === 'COMPLETED';
@@ -118,12 +117,14 @@ function AnalysisAttempt() {
   const steps = analysisSteps(concernCategory, new Date().getFullYear() + 1);
   const progress = useAnalysisProgress(steps.length, completed, failed);
 
-  // 로딩이 끝나는 조건과 끝난 뒤의 이동. 결과 화면과의 연결은 아직 정해지지 않아 따로 바꿀 수 있게 둔다.
-  const loadingDone = progress.finished && completed;
   useEffect(() => {
-    if (loadingDone) router.replace('/saju/result');
-  }, [loadingDone, router]);
-  const backToInput = () => router.replace('/onboarding?step=birth-time');
+    if (progress.finished && completed) router.replace('/saju/result');
+  }, [completed, progress.finished, router]);
+  const invalidBirthDate =
+    requestError?.code === 'INVALID_INPUT' &&
+    requestError.errors?.some(({ field }) => field === 'birthDate' || field === 'calendarType');
+  const backToInput = () =>
+    router.replace(invalidBirthDate ? '/onboarding?step=birth-date' : '/onboarding?step=concern');
 
   if (!submitted && (!profile || !concernCategory)) {
     return (
@@ -131,7 +132,7 @@ function AnalysisAttempt() {
         title="먼저 정보를 알려주세요"
         description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
         action={
-          <Link href="/onboarding" className="text-body-md-strong text-accent-normal underline">
+          <Link href="/terms" className="text-body-md-strong text-accent-normal underline">
             정보 입력하러 가기
           </Link>
         }
@@ -139,8 +140,7 @@ function AnalysisAttempt() {
     );
   }
 
-  // 지연(조회 오류 포함)과 오프라인은 State View만 보여 준다.
-  // [다시 시도]: 조회 오류면 다시 조회하고, 오프라인에서 멈췄던 요청은 이어서 기다리고, 그 밖에는 같은 키로 다시 보낸다.
+  // 조회 실패는 재조회하고, 오프라인에서 멈춘 요청은 이어서 기다린다.
   if (timedOut || offline || queryError) {
     return (
       <StateMessage
@@ -168,7 +168,7 @@ function AnalysisAttempt() {
   return (
     <>
       <AnalyzingTitle>
-        {name ? `${name}님의 사주를\n읽고 있어요` : '사주를\n읽고 있어요'}
+        {name ? `${name}님의 돌을\n읽고 있어요` : '돌을\n읽고 있어요'}
       </AnalyzingTitle>
       <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />
       <p aria-live="polite" className="sr-only">
@@ -177,13 +177,17 @@ function AnalysisAttempt() {
             ? '분석이 끝났어요. 결과로 이동해요.'
             : `${steps[progress.completed]} 중`)}
       </p>
-      {/* Figma 06 A 분석 단계 실패: [확인]을 누르면 입력값을 그대로 둔 채 마지막 입력 화면으로 돌아간다. */}
+
       <ConfirmDialog
         alert
         open={failed}
         onClose={backToInput}
-        title="분석에 실패했어요"
-        description={'입력한 정보는 그대로 남아 있어요.\n잠시 후 다시 시도해주세요.'}
+        title={invalidBirthDate ? '입력 정보를 확인해 주세요' : '분석에 실패했어요'}
+        description={
+          invalidBirthDate
+            ? '생년월일과 양력·음력 선택을 다시 확인해 주세요.'
+            : '입력한 정보는 그대로 남아 있어요.\n잠시 후 다시 시도해주세요.'
+        }
         confirmLabel="확인"
         onConfirm={backToInput}
         pending={false}

@@ -11,15 +11,6 @@ const calendars = [
   { value: 'LUNAR', label: '음력' },
 ] as const;
 
-/** 숫자만 남겨 YYYY.MM.DD 로 끊는다 */
-export function formatDateInput(value: string): string {
-  return value
-    .replace(/\D/g, '')
-    .slice(0, 8)
-    .replace(/^(\d{4})(\d)/, '$1.$2')
-    .replace(/^(\d{4}\.\d{2})(\d)/, '$1.$2');
-}
-
 type CalendarType = (typeof calendars)[number]['value'];
 
 type DateFieldProps = {
@@ -53,7 +44,15 @@ export function DateField({
         enterKeyHint="next"
         placeholder="YYYY.MM.DD"
         value={value}
-        onChange={(event) => onChange(formatDateInput(event.target.value))}
+        onChange={(event) =>
+          onChange(
+            event.target.value
+              .replace(/\D/g, '')
+              .slice(0, 8)
+              .replace(/^(\d{4})(\d)/, '$1.$2')
+              .replace(/^(\d{4}\.\d{2})(\d)/, '$1.$2'),
+          )
+        }
         disabled={disabled}
         aria-invalid={!!error}
         aria-describedby={error ? id + '-help' : undefined}

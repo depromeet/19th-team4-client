@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { Stone } from '@/shared/components/ui/stone';
-import { WISH_TRANSITION } from '@/shared/components/wish-transition';
+import { WISH_TRANSITION, WishGemTransition } from '@/shared/components/wish-transition';
 
 /** 아직 비어 있는 돌탑 층 (아래부터). Figma 306×168 영역 기준 % */
 const EMPTY_STONES = [
@@ -17,7 +17,7 @@ type WishInvitationProps = { href: '/towers/new' | `/towers/new?reading=${string
 
 /**
  * 결과 마지막 페이지 (Figma Final, 자동 이동 바는 콘텐츠 수정본 358:1952)
- * 안내 문구가 다 보이면 3초를 세고 소원 입력으로 한 번 넘어간다. 앞 페이지로 가면 처음부터 다시 센다.
+ * 안내 문구가 다 보이면 3초를 세고 돌탑 소개로 한 번 넘어간다. 앞 페이지로 가면 처음부터 다시 센다.
  */
 export function WishInvitation({ href }: WishInvitationProps) {
   const headingId = useId();
@@ -30,8 +30,6 @@ export function WishInvitation({ href }: WishInvitationProps) {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // 다음 화면으로 넘어가며 이 화면이 숨겨진 것은 앞 페이지로 간 것이 아니다. (WebKit)
-        if (entry!.boundingClientRect.height === 0) return;
         const visible = entry!.intersectionRatio >= 1;
         setActive(visible);
         if (!visible) setAdvanced(false);
@@ -78,7 +76,10 @@ export function WishInvitation({ href }: WishInvitationProps) {
               }}
             />
           ))}
-          <Stone type="gemLarge" className="absolute top-[42.9%] left-[32%] w-[36.1%]" />
+          {/* 돌탑 소개로 넘어가면 그 화면의 원석 자리로 날아간다. */}
+          <WishGemTransition>
+            <Stone type="gemLarge" className="absolute top-[42.9%] left-[32%] w-[36.1%]" />
+          </WishGemTransition>
         </div>
         <div ref={textRef} className="flex flex-col gap-4 text-center">
           <h2 id={headingId} className="text-title-lg">

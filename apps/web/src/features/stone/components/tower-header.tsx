@@ -1,5 +1,6 @@
-import Link from 'next/link';
 import type { HomeResponse } from '@moun/api/server';
+import Link from 'next/link';
+
 import { Icon } from '@/shared/components/ui/icon';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/utils/cn';
@@ -17,7 +18,6 @@ const ACTION_CLASS =
 type Props = {
   recordOpen?: boolean;
   home?: HomeResponse;
-  previewWish?: string;
   homeState?: 'pending' | 'error';
   fortune?: string;
   /** 운세 응답의 날짜. 없으면(실패) 오늘 날짜를 쓴다. */
@@ -28,7 +28,6 @@ type Props = {
 
 export function TowerHeader({
   home,
-  previewWish,
   homeState,
   fortune,
   fortuneDate,
@@ -44,7 +43,7 @@ export function TowerHeader({
           ) : (
             <>
               <h1 className="truncate text-title-md">
-                {home?.wish.content ?? previewWish ?? '올해 안에 최종 합격하기'}
+                {home?.wish.content ?? '올해 안에 최종 합격하기'}
               </h1>
               <span className="shrink-0 text-body-lg text-label-assistive">
                 {home?.wish.dayCount ?? 12}일째

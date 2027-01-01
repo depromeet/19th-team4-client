@@ -1,7 +1,7 @@
 import { defineConfig, type OpenApiDocument } from 'orval';
 
 import serverSpec from './openapi.server.json';
-import { publicOperations, writeProxyRoutes } from './orval-proxy-routes';
+import { writeProxyRoutes } from './orval-proxy-routes';
 import transformServer from './orval-server-transformer';
 
 // 응답 지연은 실제 네트워크처럼 보이도록 400–600ms 사이에서 흔든다.
@@ -55,7 +55,6 @@ export default defineConfig({
         override: {
           ...override,
           mutator: { path: './src/http.ts', name: 'serverHttp' },
-          operations: publicOperations(server),
           query: { ...override.query, version: 5 },
         },
       },

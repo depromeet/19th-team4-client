@@ -19,14 +19,7 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        // 헤드리스 Chromium 은 WebGL 을 CPU 로 그려 느리므로, 꺼서 온보딩의 대체 배경으로 확인한다
-        launchOptions: { args: ['--disable-3d-apis'] },
-      },
-    },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-safari', use: { ...devices['iPhone 15'] } },
   ],
   webServer: {
@@ -38,7 +31,6 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_API_MOCKING: 'enabled',
       NEXT_PUBLIC_API_BASE_URL: '',
-      NEXT_PUBLIC_SAJU_API_BASE_URL: '',
     },
     timeout: 120_000,
   },

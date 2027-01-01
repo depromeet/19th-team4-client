@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
-import { WishScreen } from '@/features/tower/containers/wish-screen';
+import { TowerIntroScreen } from '@/features/tower/containers/tower-screens';
 
-export const metadata: Metadata = { title: '소원 입력' };
+export const metadata: Metadata = { title: '돌탑 소개' };
 
 export default function Page({ searchParams }: PageProps<'/towers/new'>) {
-  return <WishScreen searchParams={searchParams} />;
+  return <TowerIntroScreen searchParams={searchParams} />;
 }

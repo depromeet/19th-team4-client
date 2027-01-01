@@ -12,9 +12,7 @@ test.describe('사주 분석 → 결과', () => {
     await page.getByRole('button', { name: '사주 분석 시작 (예시 프로필)' }).click();
 
     await expect(page).toHaveURL(/\/saju\/analyzing\?topic=career/);
-    await expect(
-      page.getByRole('heading', { name: /하늘님의 사주를\s*읽고 있어요/ }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /하늘님의 돌을\s*읽고 있어요/ })).toBeVisible();
     await expect(
       page.getByRole('listitem').filter({ hasText: '취업운 먼저 살펴보기' }),
     ).toBeVisible();
@@ -33,7 +31,7 @@ test.describe('사주 분석 → 결과', () => {
       const fetch = window.fetch.bind(window);
       window.fetch = async (input, init) => {
         if (
-          input === '/saju/analyses' &&
+          input === '/api/saju/analyses' &&
           init?.method === 'POST' &&
           !sessionStorage.getItem('paused-analysis')
         ) {
@@ -75,11 +73,11 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page.getByText('먼저 정보를 알려주세요')).toBeVisible();
     await expect(page.getByRole('link', { name: '정보 입력하러 가기' })).toHaveAttribute(
       'href',
-      '/onboarding',
+      '/terms',
     );
   });
 
-  test('소원 빌러 가기 바는 첫 화면을 지나면 나타나고, 누르면 소원 입력으로 간다', async ({
+  test('소원 빌러 가기 바는 첫 화면을 지나면 나타나고, 누르면 돌탑 소개로 간다', async ({
     page,
   }) => {
     await page.goto('/saju/reading-1');
@@ -122,7 +120,7 @@ test.describe('사주 분석 → 결과', () => {
     await expect(page.getByRole('alert').filter({ hasText: '잠시 문제가 생겼어요' })).toBeVisible();
     await expect(page.getByRole('link', { name: '결과 닫기' })).toBeVisible();
     const refetched = page.waitForRequest(
-      (req) => new URL(req.url()).pathname === '/saju/analyses/reading-failed',
+      (req) => new URL(req.url()).pathname === '/api/saju/analyses/reading-failed',
     );
     await page.getByRole('button', { name: '다시 시도' }).click();
     await refetched;

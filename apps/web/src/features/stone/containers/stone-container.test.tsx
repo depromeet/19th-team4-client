@@ -167,7 +167,7 @@ it('로그인 토큰이 거절되면 임시 돌 화면 대신 로그인 만료�
   expect(screen.queryByText('돌 화면 미리보기')).not.toBeInTheDocument();
 });
 
-it('홈에 쌓지 않은 미션돌이 있으면 별도 쌓기 화면으로 복귀한다', async () => {
+it('쌓기 화면으로 이동하는 동안 홈의 돌탑을 유지한다', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
@@ -178,6 +178,8 @@ it('홈에 쌓지 않은 미션돌이 있으면 별도 쌓기 화면으로 복�
   );
   renderContainer();
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/towers/1/lift?stone=2'));
+  expect(screen.getByText('쌓인 돌 1개')).toBeInTheDocument();
+  expect(screen.getByText('소원')).toBeInTheDocument();
 });
 
 // 미션을 마치기 전에만 오늘의 미션을 조회한다.
@@ -188,7 +190,7 @@ it('홈의 미션과 ID가 같은 오늘의 미션 속성을 카드에 전달한
     'fetch',
     vi.fn(async (url: string) => {
       if (url.endsWith('/daily-missions/today'))
-        return Response.json({ status: 200, data: { id: 5, element: 'FIRE' } });
+        return Response.json({ status: 200, data: { id: 5, mission: { element: 'FIRE' } } });
       if (url.endsWith('/fortunes/today')) return Response.json({ status: 200, data: {} });
       return Response.json({ status: 200, data: { ...home, receivedStones: [], dailyMission } });
     }),
@@ -212,7 +214,7 @@ it('홈과 다른 미션의 응답은 배지에 사용하지 않는다', async (
   await waitFor(() =>
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/daily-missions/today'))).toBe(true),
   );
-  resolveMission(Response.json({ status: 200, data: { id: 99, element: 'FIRE' } }));
+  resolveMission(Response.json({ status: 200, data: { id: 99, mission: { element: 'FIRE' } } }));
   await waitFor(() =>
     expect(client.getQueryState(['/daily-missions/today'])?.status).toBe('success'),
   );

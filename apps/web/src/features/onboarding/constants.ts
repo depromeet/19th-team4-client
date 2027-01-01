@@ -1,9 +1,8 @@
 import type {
   AgreementId,
-  CalendarType,
+  ConcernCategory,
   Gender,
   OnboardingForm,
-  Situation,
 } from '@/features/onboarding/types';
 
 type AgreementItem = {
@@ -40,45 +39,32 @@ export const GENDER_OPTIONS: readonly { value: Gender; label: string }[] = [
   { value: 'MALE', label: '남자' },
 ];
 
-export const CALENDAR_OPTIONS: readonly { value: CalendarType; label: string }[] = [
-  { value: 'SOLAR', label: '양력' },
-  { value: 'LUNAR', label: '음력' },
+type ConcernOption = {
+  value: ConcernCategory;
+  title: string;
+  description: string;
+};
+
+export const CONCERN_OPTIONS: readonly ConcernOption[] = [
+  { value: 'LOVE', title: '연애·인연', description: '그 사람과 이어질까' },
+  { value: 'CAREER', title: '직장·취업', description: '지금 이 길이 맞을까' },
+  { value: 'WEALTH', title: '재물', description: '언제쯤 모일까' },
+  { value: 'STUDY', title: '학업·시험', description: '결과가 나올까' },
+  { value: 'HEALTH', title: '건강', description: '요즘 지친 이유' },
+  { value: 'RELATIONSHIP', title: '관계', description: '가족, 친구와의 사이' },
 ];
 
-export const SITUATION_OPTIONS: readonly { value: Situation; label: string }[] = [
-  { value: 'STUDENT', label: '학생이에요' },
-  { value: 'JOB_SEEKING', label: '구직 중이에요' },
-  { value: 'EMPLOYED', label: '회사에 다니고 있어요' },
-  { value: 'CHANGING_JOB', label: '이직하고 싶어요' },
-  { value: 'SELF_EMPLOYED', label: '내 일을 하고 있어요 (사업·프리랜서)' },
-];
-
-/**
- * 온보딩 순서 (URL 의 ?step= 값).
- * terms(약관)와 account(계정)는 따로 화면이 없고 birth-time 위에 시트로 뜬다.
- */
-export const ONBOARDING_STEPS = [
-  'situation',
-  'concern',
-  'name',
-  'birth-date',
-  'birth-time',
-  'terms',
-  'account',
-] as const;
+/** 정보 입력 단계 순서 (URL 의 ?step= 값) */
+export const ONBOARDING_STEPS = ['name', 'birth-date', 'birth-time', 'concern'] as const;
 
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
-export type SheetStep = 'terms' | 'account';
-export type QuestionStep = Exclude<OnboardingStep, SheetStep>;
 
-export const CONCERN_MAX_LENGTH = 50;
 export const NAME_MAX_LENGTH = 10;
 
 /** 입력칸 안내·오류 문구 (Figma 에러 · 상태 케이스) */
 export const FIELD_MESSAGES = {
-  concernTooLong: `${CONCERN_MAX_LENGTH}자까지 쓸 수 있어요`,
+  nameHelper: '한글·영문 최대 10자',
   nameInvalid: '한글·영문만 입력할 수 있어요',
-  genderRequired: '성별을 골라주세요',
   birthDateNonexistent: '존재하지 않는 날짜예요',
   birthDateFuture: '오늘 이후 날짜는 입력할 수 없어요',
   birthDateOutOfRange: '1900년 1월 1일 이후로 입력해주세요',
@@ -89,15 +75,15 @@ export const FIELD_MESSAGES = {
 export const TOAST_MESSAGES = {
   offline: '인터넷 연결을 확인해주세요',
   agreementSaveFailed: '동의 내용을 저장하지 못했어요. 다시 시도해주세요',
+  analysisRequestFailed: '잠시 후 다시 시도해주세요',
 } as const;
 
 export const INITIAL_ONBOARDING_FORM: OnboardingForm = {
   agreements: { privacy: false, service: false, age: false, marketing: false },
-  situation: null,
-  concernDetail: '',
   name: '',
   gender: null,
   birthDate: '',
   calendarType: 'SOLAR',
   birthTime: '',
+  concernCategory: null,
 };

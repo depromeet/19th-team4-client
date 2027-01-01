@@ -72,27 +72,32 @@ type MockState = {
   todayMission: DailyMissionResponse;
   receivedStone?: StoneResponse;
   stackedStones: StoneResponse[];
+  /** 홈 소원 문구와 일수를 바꿔 보려면 sessionStorage 상태에 넣는다. (없으면 MOCK_WISH, 12일째) */
+  wish?: { content: string; dayCount: number };
   notificationSettings: NotificationSettings;
 };
 
-const STORAGE_KEY = 'mock-api-state-v5';
+const STORAGE_KEY = 'mock-api-state-v6';
 
 function initialTodayMission(): DailyMissionResponse {
   const fixture = getGetMissionResponseMock();
   return {
     id: 1,
-    name: fixture.title,
     missionDate: seoulToday(),
     status: 'ASSIGNED',
     drawNo: 1,
     remainingRedraws: 1,
-    element: fixture.element,
-    description: '책상 위에 초록색 물건을 하나 올려두세요.',
-    durationMinutes: fixture.durationMinutes,
-    recommendedTime: '오전 추천',
-    illustrationUrl: fixture.illustrationUrl,
-    sajuReason: fixture.reason,
-    wishReason: fixture.wishConnection,
+    mission: {
+      code: 'wood-mock-01',
+      name: fixture.title,
+      element: fixture.element,
+      description: '책상 위에 초록색 물건을 하나 올려두세요.',
+      durationMinutes: fixture.durationMinutes,
+      recommendedTime: '오전 추천',
+      illustrationUrl: fixture.illustrationUrl,
+    },
+    sajuReason: { text: fixture.reason, source: 'WRITTEN' },
+    wishReason: { text: fixture.wishConnection, source: 'WRITTEN', status: 'READY' },
   };
 }
 
@@ -110,6 +115,8 @@ const initialState = (): MockState => ({
     type: id === 1 ? 'FOUNDATION' : 'MISSION',
     status: 'STACKED',
     element: 'WOOD',
+    assetNo: id === 1 ? null : id,
+    assetUrl: null,
     stoneDate: seoulToday(),
   })),
   notificationSettings: getGetNotificationSettingsResponseMock(),
@@ -245,7 +252,7 @@ function analysisOf(requestKey: string): SajuAnalysisResponse | undefined {
 }
 
 const publicSajuHandlers = [
-  http.post<never, SajuAnalysisRequest>('/saju/analyses', async ({ request }) => {
+  http.post<never, SajuAnalysisRequest>('/api/saju/analyses', async ({ request }) => {
     await latency();
     const body = await request.json();
     if (
@@ -263,7 +270,7 @@ const publicSajuHandlers = [
     save();
     return apiResponse({ requestKey: body.requestKey, status: 'PENDING', result: null }, 202);
   }),
-  http.get<{ requestKey: string }>('/saju/analyses/:requestKey', async ({ params }) => {
+  http.get<{ requestKey: string }>('/api/saju/analyses/:requestKey', async ({ params }) => {
     await latency();
     const analysis = analysisOf(params.requestKey);
     return analysis
@@ -271,7 +278,7 @@ const publicSajuHandlers = [
       : apiProblem(404, 'SAJU_ANALYSIS_NOT_FOUND', '사주 분석을 찾을 수 없어요.');
   }),
   http.get<{ requestKey: string }>(
-    '/saju/analyses/:requestKey/wish-suggestions',
+    '/api/saju/analyses/:requestKey/wish-suggestions',
     async ({ params }) => {
       await latency();
       const analysis = analysisOf(params.requestKey);
@@ -396,15 +403,18 @@ const todayMissionHandlers = [
     const next: DailyMissionResponse = {
       ...mission,
       id: 2,
-      name: '빨간 펜으로 오늘 할 일 한 줄 적기',
-      description: '오늘 할 일 하나를 빨간 펜으로 적어보세요.',
       drawNo: 2,
       remainingRedraws: 0,
-      element: 'FIRE',
-      durationMinutes: 1,
-      recommendedTime: '오후 추천',
-      sajuReason: '붉은 색으로 부족한 불의 기운을 채울 수 있어요.',
-      wishReason: '적어 둔 한 줄을 먼저 실천해 봐요.',
+      mission: {
+        code: 'fire-mock-01',
+        name: '빨간 펜으로 오늘 할 일 한 줄 적기',
+        element: 'FIRE',
+        description: '오늘 할 일 하나를 빨간 펜으로 적어보세요.',
+        durationMinutes: 1,
+        recommendedTime: '오후 추천',
+      },
+      sajuReason: { text: '붉은 색으로 부족한 불의 기운을 채울 수 있어요.', source: 'WRITTEN' },
+      wishReason: { text: '적어 둔 한 줄을 먼저 실천해 봐요.', source: 'WRITTEN', status: 'READY' },
     };
     state.todayMission = next;
     save();
@@ -432,7 +442,9 @@ const todayMissionHandlers = [
         wishId: 1,
         type: 'MISSION',
         status: 'RECEIVED',
-        element: mission.element,
+        element: mission.mission.element,
+        assetNo: 4,
+        assetUrl: null,
         stoneDate: mission.missionDate,
         dailyMissionId: mission.id,
       };
@@ -450,20 +462,21 @@ const MOCK_WISH = '올해 안에 취뽀하기';
 const homeHandlers = [
   http.get('/api/home', async () => {
     await latency();
-    const { signedIn, todayMission, stackedStones, receivedStone } = load();
+    const { signedIn, todayMission, stackedStones, receivedStone, wish } = load();
     if (!signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     return apiResponse<HomeResponse>({
       wish: {
         id: 1,
-        content: MOCK_WISH,
+        content: wish?.content ?? MOCK_WISH,
         startedOn: '2026-01-01',
-        dayCount: 12,
+        dayCount: wish?.dayCount ?? 12,
       },
       stackedStones,
       receivedStones: receivedStone?.status === 'RECEIVED' ? [receivedStone] : [],
       dailyMission: {
         id: todayMission.id,
-        name: todayMission.name,
+        name: todayMission.mission.name,
+        element: todayMission.mission.element,
         missionDate: todayMission.missionDate,
         status: todayMission.status,
       },
@@ -477,10 +490,11 @@ const homeHandlers = [
     if (!state.signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
     const stone = state.stackedStones.find(({ id }) => String(id) === params.id);
     if (!stone) return apiProblem(404, 'STONE_NOT_FOUND', '돌을 찾을 수 없어요.');
+    const detail = { date: stone.stoneDate, assetNo: stone.assetNo, assetUrl: stone.assetUrl };
     return apiResponse(
       stone.type === 'FOUNDATION'
-        ? { date: stone.stoneDate, content: MOCK_WISH }
-        : { date: stone.stoneDate, name: state.todayMission.name, record: null },
+        ? { ...detail, content: MOCK_WISH }
+        : { ...detail, name: state.todayMission.mission.name, record: null },
     );
   }),
   http.post<{ id: string }>('/api/stones/:id/stack', async ({ params }) => {
@@ -527,15 +541,6 @@ const meHandlers = [
     await latency();
     return load().signedIn ? HttpResponse.json(getGetMeResponseMock()) : unauthorized();
   }),
-  http.delete('*/api/v1/me', async () => {
-    await latency();
-    const state = load();
-    if (!state.signedIn) return unauthorized();
-    // 탈퇴하면 이 계정의 목 데이터도 지운다.
-    memory = { ...initialState(), signedIn: false };
-    save();
-    return new HttpResponse(null, { status: 204 });
-  }),
   http.get('*/api/v1/me/notification-settings', async () => {
     await latency();
     const state = load();
@@ -563,6 +568,13 @@ const meHandlers = [
 ];
 
 const myPageHandlers = [
+  http.delete('/api/me', async () => {
+    await latency();
+    if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');
+    memory = { ...initialState(), signedIn: false };
+    save();
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.get('/api/me', async () => {
     await latency();
     if (!load().signedIn) return apiProblem(401, 'MISSING_ACCESS_TOKEN', '인증이 필요합니다.');

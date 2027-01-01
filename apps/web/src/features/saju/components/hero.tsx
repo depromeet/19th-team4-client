@@ -30,7 +30,7 @@ export function Hero({ name, gem, calculation, timing, notices, firstChapterId }
         ? timingPeriods(timing.periods)
         : monthPeriod(targetYear.bestPeriod),
     },
-    { label: '비어 있는 기운', value: ELEMENT_NAME[lackingElement] },
+    { label: '필요한 기운', value: ELEMENT_NAME[lackingElement] },
   ];
 
   return (

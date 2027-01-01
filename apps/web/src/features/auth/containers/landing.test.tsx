@@ -1,71 +1,53 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
-import { SocialLoginButtons } from '../components/social-login-buttons';
-import { LoginSheet } from './login-sheet';
+import { Landing } from './landing';
+import { SocialLoginButtons } from './social-login-buttons';
 
-const replace = vi.hoisted(() => vi.fn());
-let search = '';
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace }),
-  useSearchParams: () => new URLSearchParams(search),
-}));
-
-const assign = vi.fn<(url: string) => void>();
-
-beforeEach(() => {
-  search = '';
-  vi.stubGlobal(
-    'window',
-    Object.create(window, {
-      location: { value: { assign, search: '', href: 'http://localhost/' } },
-    }),
-  );
-});
+function mockLocation(search = '?reading=reading-1') {
+  const assign = vi.fn<(url: string) => void>();
+  const location = { assign, href: 'https://app.example/' + search, search };
+  vi.stubGlobal('window', Object.create(window, { location: { value: location } }));
+  return assign;
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  assign.mockReset();
-  replace.mockReset();
   sessionStorage.clear();
+  vi.restoreAllMocks();
 });
 
-it('주소에 login 이 있을 때만 기존 계정 로그인 시트를 열고, 닫으면 주소에서 뗀다', () => {
-  const { rerender } = render(<LoginSheet />);
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+it('사주 확인은 약관으로 연결하고, 카카오 로그인은 초안 없이 바로 시작한다', () => {
+  const assign = mockLocation();
+  render(<Landing />);
+  expect(screen.getByRole('link', { name: '사주 확인하기' })).toHaveAttribute('href', '/terms');
+  fireEvent.click(screen.getByRole('button', { name: '카카오 로그인' }));
 
-  search = 'login=1';
-  rerender(<LoginSheet />);
-  expect(screen.getByRole('dialog', { name: '기존 계정으로 로그인하기' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '닫기' }));
-  expect(replace).toHaveBeenCalledWith('/', { scroll: false });
+  expect(assign).toHaveBeenCalledTimes(1);
+  expect(assign).toHaveBeenCalledWith('/auth/kakao/login?entry=landing');
+  expect(sessionStorage.getItem('kakao-oauth-state')).toBeNull();
 });
 
-it('카카오를 누르면 연결 중으로 바뀌고 다른 버튼을 막은 채 인증으로 이동한다', () => {
-  render(<SocialLoginButtons entry="landing" />);
-  fireEvent.click(screen.getByRole('button', { name: '카카오로 시작하기' }));
-
-  expect(assign).toHaveBeenCalledExactlyOnceWith('/auth/kakao/login?entry=landing');
-  expect(screen.getByRole('button', { name: /연결 중/ })).toHaveTextContent('연결 중…');
-  expect(screen.getByRole('button', { name: '네이버로 시작하기' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: '애플로 시작하기' })).toBeDisabled();
-});
-
-it('아직 연결되지 않은 로그인은 준비 중이라고 알리고 이동하지 않는다', () => {
-  render(<SocialLoginButtons entry="landing" />);
-  fireEvent.click(screen.getByRole('button', { name: '네이버로 시작하기' }));
-  expect(screen.getByRole('status')).toHaveTextContent('네이버 로그인은 준비 중이에요');
-  expect(assign).not.toHaveBeenCalled();
-});
-
-it('온보딩에서는 저장된 입력값이 있어야 인증을 시작한다', () => {
-  render(<SocialLoginButtons entry="onboarding" />);
+it('알림 화면에서는 초안이 있어야 인증을 시작하고 기존 사주 주소를 보존한다', () => {
+  const assign = mockLocation();
+  render(<SocialLoginButtons entry="notify" />);
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
   const button = screen.getByRole('button', { name: '카카오로 시작하기' });
   fireEvent.click(button);
   expect(screen.getByRole('alert')).toBeInTheDocument();
   expect(assign).not.toHaveBeenCalled();
+  expect(sessionStorage.getItem('kakao-oauth-state')).toBeNull();
 
   sessionStorage.setItem('flow-draft', JSON.stringify({ requestKey: 'reading-1' }));
   fireEvent.click(button);
-  expect(assign).toHaveBeenCalledExactlyOnceWith('/auth/kakao/login?entry=onboarding');
+  expect(assign).toHaveBeenCalledTimes(1);
+  expect(assign).toHaveBeenCalledWith('/auth/kakao/login?entry=notify&reading=reading-1');
+});
+
+it('알림 로그인 실패는 토스트로 알리고 주소에서 실패 표시만 지운다', () => {
+  const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+  mockLocation('?reading=reading-1&loginError=1');
+  render(<SocialLoginButtons entry="notify" />);
+  expect(screen.getByRole('alert')).toHaveTextContent('로그인을 완료하지 못했어요');
+  expect(String(replace.mock.calls[0]?.[2])).toBe('https://app.example/?reading=reading-1');
 });

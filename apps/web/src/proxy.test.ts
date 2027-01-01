@@ -26,9 +26,10 @@ it.each(['', 'moun-access=', 'moun-refresh=refresh'])(
 
 it.each([
   '/home',
-  '/terms/privacy',
+  '/login?returnTo=%2Fmy',
+  '/terms/withdrawal',
+  '/terms',
   '/onboarding?step=name',
-  '/saju/analyzing',
   '/auth/kakao/login',
   '/auth/kakao/callback?code=example',
   '/api/home',
@@ -38,4 +39,31 @@ it.each([
   '/_next/static/app.js',
 ])('%s는 미들웨어 대상에서 제외한다', (path) => {
   expect(unstable_doesMiddlewareMatch({ config, url: origin + path })).toBe(false);
+});
+
+it.each([
+  ['/my', '/my'],
+  ['/my?dialog=withdraw&_rsc=123', '/my?dialog=withdraw'],
+  ['/my?dialog=logout', '/my?dialog=logout'],
+  ['/my?dialog=unknown&returnTo=https://other.example', '/my'],
+  ['/my/account', '/my/account'],
+  ['/my/profile', '/my/profile'],
+  ['/my/notices', '/my/notices'],
+  ['/my/inquiry', '/my/inquiry'],
+  ['/my/policy', '/my/policy'],
+])('비로그인 요청 %s는 허용한 주소만 담아 로그인으로 보낸다', (path, returnTo) => {
+  const url = origin + path;
+  expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
+  const response = proxy(new NextRequest(url));
+  expect(response.status).toBe(307);
+  expect(response.headers.get('location')).toBe(
+    origin + '/login?returnTo=' + encodeURIComponent(returnTo),
+  );
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  const signedIn = proxy(new NextRequest(url, { headers: { cookie: 'moun-access=access' } }));
+  expect(signedIn.headers.has('location')).toBe(false);
+});
+
+it('목록에 없는 하위 페이지는 기존 404 처리를 따른다', () => {
+  expect(proxy(new NextRequest(origin + '/my/__proto__')).headers.has('location')).toBe(false);
 });

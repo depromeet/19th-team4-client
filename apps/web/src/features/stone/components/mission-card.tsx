@@ -1,4 +1,4 @@
-import type { DailyMissionResponseElement } from '@moun/api/server';
+import type { MissionDetailElement } from '@moun/api/server';
 import { ELEMENT_HANJA } from '@/shared/utils/element';
 
 import { MissionCard as SharedMissionCard } from '@/shared/components/ui/mission-card';
@@ -6,11 +6,20 @@ import { MissionCard as SharedMissionCard } from '@/shared/components/ui/mission
 type MissionCardProps = {
   completed: boolean;
   title?: string;
-  element?: DailyMissionResponseElement;
-  onComplete: () => void;
+  element?: MissionDetailElement;
+  onOpen?: () => void;
+  pending?: boolean;
+  onComplete?: () => void;
 };
 
-export function MissionCard({ completed, onComplete, title, element }: MissionCardProps) {
+export function MissionCard({
+  completed,
+  onOpen,
+  onComplete,
+  pending,
+  title,
+  element,
+}: MissionCardProps) {
   return (
     <SharedMissionCard
       state={completed ? 'locked' : 'default'}
@@ -21,6 +30,8 @@ export function MissionCard({ completed, onComplete, title, element }: MissionCa
           <span className="text-sm leading-5 font-semibold">{ELEMENT_HANJA[element]}</span>
         ) : undefined
       }
+      onOpen={completed ? undefined : onOpen}
+      pending={pending}
       // TODO(담당 미정): 34 "알림 받기"의 동작. 정해지기 전까지 누를 수만 있게 둔다.
       onAction={completed ? () => {} : onComplete}
     />

@@ -37,64 +37,37 @@ describe('http', () => {
   });
 });
 
-it('공개 요청은 백엔드로 직접 보내고 인증 헤더와 쿠키를 제외한다', async () => {
-  vi.stubEnv('NEXT_PUBLIC_BACKEND_API_BASE_URL', 'https://api.example/');
-  vi.resetModules();
-  const { publicHttp } = await import('./http');
-  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({}));
-  try {
-    await publicHttp('/notices', {
-      credentials: 'include',
-      headers: { authorization: 'Bearer token', Accept: 'application/json' },
-    });
-    const [url, init] = fetch.mock.calls[0]!;
-    expect(url).toBe('https://api.example/notices');
-    expect(init?.credentials).toBe('omit');
-    const headers = new Headers(init?.headers);
-    expect(headers.has('Authorization')).toBe(false);
-    expect(headers.get('Accept')).toBe('application/json');
-  } finally {
-    fetch.mockRestore();
-    vi.unstubAllEnvs();
-    vi.resetModules();
-  }
-});
-
-it('공개 사주 요청은 사주 서버로 보내고 실패 응답의 필드 오류를 보존한다', async () => {
-  vi.stubEnv('NEXT_PUBLIC_SAJU_API_BASE_URL', 'https://saju.example/');
-  vi.resetModules();
-  const { serverHttp, publicSajuHttp } = await import('./http');
+it('실패 응답의 필드 오류를 보존한다', async () => {
+  const { serverHttp } = await import('./http');
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
     Response.json(
       {
         status: 400,
         code: 'INVALID_INPUT',
         message: '입력을 확인해 주세요.',
-        errors: [{ field: 'birthDate', reason: '날짜 형식' }],
+        errors: [
+          { field: 'birthDate', reason: '날짜 형식' },
+          { field: 'calendarType' },
+          { reason: '필드 없음' },
+          { field: 'name', reason: 123 },
+        ],
       },
       { status: 400 },
     ),
   );
   try {
-    await expect(publicSajuHttp('/saju/analyses/key')).rejects.toMatchObject({
+    await expect(serverHttp('/saju/analyses/key')).rejects.toMatchObject({
       status: 400,
       code: 'INVALID_INPUT',
       message: '입력을 확인해 주세요.',
-      errors: [{ field: 'birthDate', reason: '날짜 형식' }],
+      errors: [{ field: 'birthDate', reason: '날짜 형식' }, { field: 'calendarType' }],
     });
-    await expect(serverHttp('/me/saju/analysis')).rejects.toMatchObject({ status: 400 });
-    expect(fetch.mock.calls).toEqual([
-      ['https://saju.example/saju/analyses/key', { credentials: 'omit', headers: new Headers() }],
-      ['/api/me/saju/analysis', { credentials: 'same-origin' }],
-    ]);
   } finally {
     fetch.mockRestore();
-    vi.unstubAllEnvs();
-    vi.resetModules();
   }
 });
 
-it('Orval은 보호 API만 쿠키 프록시로 보내고 토큰을 직접 전달하지 않는다', async () => {
+it('Orval은 공개 API까지 모두 프록시로 보내고 토큰을 직접 전달하지 않는다', async () => {
   const { getHome, getSajuAnalysis, stackStone } = await import('./server');
   const fetch = vi
     .spyOn(globalThis, 'fetch')
@@ -106,7 +79,7 @@ it('Orval은 보호 API만 쿠키 프록시로 보내고 토큰을 직접 전달
     expect(fetch.mock.calls.map(([url, init]) => [url, init?.credentials])).toEqual([
       ['/api/home', 'same-origin'],
       ['/api/stones/2/stack', 'same-origin'],
-      ['/saju/analyses/key', 'omit'],
+      ['/api/saju/analyses/key', 'same-origin'],
     ]);
     expect(
       fetch.mock.calls.every(([, init]) => !new Headers(init?.headers).has('authorization')),

@@ -41,8 +41,16 @@ export function MissionContainer({ params }: MissionContainerProps) {
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, response);
         // 홈 카드도 새 개운법을 가리키게 한다. (홈 캐시가 남아 있으면 이전 미션으로 이동한다)
+        const { id, missionDate, status, mission } = next;
+        const dailyMission = {
+          id,
+          missionDate,
+          status,
+          name: mission.name,
+          element: mission.element,
+        };
         queryClient.setQueryData<ApiResultHomeResponse>(getGetHomeQueryKey(), (current) =>
-          current?.data ? { ...current, data: { ...current.data, dailyMission: next } } : current,
+          current?.data ? { ...current, data: { ...current.data, dailyMission } } : current,
         );
       },
       // 이미 실천했거나 다 뽑았다면 화면을 최신 상태로 맞춘다.
@@ -58,14 +66,14 @@ export function MissionContainer({ params }: MissionContainerProps) {
   });
 
   // 다시 뽑았거나 이전 미션 주소로 들어오면 오늘의 미션으로 바꿔 보여준다.
-  const todayId = response.data ? String(response.data.id) : null;
-  const staleId = todayId !== null && todayId !== missionId;
+  const mission = requireMission(response.data);
+  const todayId = String(mission.id);
+  const staleId = todayId !== missionId;
   useEffect(() => {
     if (staleId) router.replace(missionPath(todayId));
   }, [router, staleId, todayId]);
 
   if (staleId) return null;
-  const mission = requireMission(response.data, missionId);
   const completed = mission.status === 'COMPLETED';
 
   return (

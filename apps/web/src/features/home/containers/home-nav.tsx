@@ -1,14 +1,14 @@
 'use client';
 
-import { isLivePublicSaju } from '@moun/api/server';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { isApiMockingEnabled } from '@/shared/apis/mocking';
 import { updateFlowDraft } from '@/shared/stores/flow-draft';
 
 const NAV_ITEMS = [
   { href: '/', label: '시작 화면' },
-  { href: '/onboarding', label: '정보 입력' },
+  { href: '/terms', label: '약관 동의' },
   { href: '/saju/reading-1', label: '사주 결과 (예시)' },
   { href: '/missions/1', label: '개운 미션 (예시)' },
   { href: '/fortune/today', label: '오늘의 운세 상세' },
@@ -47,7 +47,7 @@ export function HomeNav() {
       <button type="button" onClick={startSampleAnalysis} className={LINK_CLASS}>
         사주 분석 시작 (예시 프로필)
       </button>
-      {NAV_ITEMS.filter(({ href }) => !isLivePublicSaju || href !== '/saju/reading-1').map(
+      {NAV_ITEMS.filter(({ href }) => isApiMockingEnabled || href !== '/saju/reading-1').map(
         ({ href, label }) => (
           <Link key={href} href={href} className={LINK_CLASS}>
             {label}

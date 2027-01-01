@@ -288,57 +288,6 @@ export function useGetMeSuspense<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getDeleteMeUrl = () => {
-  return `/api/v1/me`;
-};
-
-/**
- * @summary 회원 탈퇴합니다.
- */
-export const deleteMe = async (options?: Parameters<typeof http>[1]): Promise<void> => {
-  return http<void>(getDeleteMeUrl(), {
-    ...options,
-    method: 'DELETE',
-  });
-};
-
-export const getDeleteMeMutationKey = () => ['deleteMe'] as const;
-
-export const getDeleteMeMutationOptions = <
-  TError = ErrorType<ProblemResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext>;
-  request?: SecondParameter<typeof http>;
-}): UseMutationOptions<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext> => {
-  const mutationKey = getDeleteMeMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMe>>, void> = () => {
-    return deleteMe(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteMeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMe>>>;
-
-export type DeleteMeMutationError = ErrorType<ProblemResponse>;
-
-/** @summary 회원 탈퇴합니다. */
-export const useDeleteMe = <TError = ErrorType<ProblemResponse>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext>;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<Awaited<ReturnType<typeof deleteMe>>, TError, void, TContext> => {
-  return useMutation(getDeleteMeMutationOptions(options), queryClient);
-};
 export const getGetNotificationSettingsUrl = () => {
   return `/api/v1/me/notification-settings`;
 };
