@@ -18,6 +18,29 @@ test.describe('마이페이지', () => {
     await expect(page.getByRole('heading', { name: '지난 한 해' }).first()).toBeVisible();
   });
 
+  test('다시 보기는 고른 분야를 보여주고 홈 버튼으로 끝나며, 닫으면 마이페이지로 돌아온다', async ({
+    page,
+  }) => {
+    await page.goto('/home');
+    await page.goto('/my');
+    await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
+    await expect(page).toHaveURL(/\/saju\/me$/);
+    await expect(page.getByRole('heading', { name: '취업운', exact: true }).first()).toBeAttached();
+    await expect(page.getByRole('heading', { name: '고민 분야' })).toHaveCount(0);
+
+    const guide = page.getByRole('region', { name: '돌을 하나씩 쌓아 소원을 이뤄요' });
+    await guide.scrollIntoViewIfNeeded();
+    await expect(guide.getByRole('link', { name: '홈으로 가기' })).toHaveAttribute('href', '/home');
+
+    // 앵커로 이동한 뒤에도 한 번에 닫히고, 마이페이지의 뒤로 가기는 결과로 되돌아가지 않는다.
+    await page.getByRole('link', { name: '내려서 하나씩 확인해 보세요' }).click();
+    await expect(page).toHaveURL(/\/saju\/me#/);
+    await page.getByRole('button', { name: '결과 닫기' }).click();
+    await expect(page).toHaveURL(/\/my$/);
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page).toHaveURL(/\/home$/);
+  });
+
   test('사주가 없는 계정도 마이의 통계를 볼 수 있다', async ({ page }) => {
     await page.addInitScript(() => {
       const fetch = window.fetch.bind(window);

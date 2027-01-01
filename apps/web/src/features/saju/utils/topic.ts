@@ -27,6 +27,11 @@ export const CONCERN_LABEL: Record<SajuAnalysisRequestConcernCategory, string> =
   RELATIONSHIP: '관계운',
 };
 
+/** 내 사주 분석 응답에는 분야가 없어, 분야로 시작하는 타일 문구(예: 취업운이 열리는 때)에서 찾는다. */
+export function concernLabelFromTiming(timingLabel?: string) {
+  return Object.values(CONCERN_LABEL).find((label) => timingLabel?.startsWith(label));
+}
+
 export function analysisSteps(
   concernCategory: SajuAnalysisRequestConcernCategory | null,
   nextYear: number,

@@ -25,4 +25,8 @@ export const STONE_ASSETS = {
     height: 156,
     padding: '11.52% 16.36% 5.76% 15.76%',
   },
+  /** 사주 결과 마지막 안내의 예시 돌탑 (Figma 11-14-1, 아래부터 신금·임수·나무) */
+  guideMetal: { src: '/images/stone/guide-metal.webp', width: 357, height: 306, padding: '0' },
+  guideWater: { src: '/images/stone/guide-water.webp', width: 324, height: 223, padding: '0' },
+  guideWood: { src: '/images/stone/guide-wood.webp', width: 269, height: 193, padding: '0' },
 } as const;

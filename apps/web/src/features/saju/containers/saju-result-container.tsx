@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  useGetMyPage,
-  useGetMySajuAnalysisSuspense,
-  useGetSajuAnalysisSuspense,
-} from '@moun/api/server';
+import { useGetSajuAnalysisSuspense } from '@moun/api/server';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect } from 'react';
@@ -23,8 +19,6 @@ export function SajuResultContainer({ params }: { params: Promise<{ id: string }
   const profile = useFlowDraft((draft) => draft.profile);
   const demoId = isApiMockingEnabled && id.startsWith('reading-') ? id : undefined;
   const requestKey = id === 'result' ? activeRequestKey : demoId;
-
-  if (id === 'me') return <MyResult />;
 
   if (!requestKey) {
     return (
@@ -82,23 +76,6 @@ function PublicResult({
       result={analysis.result}
       // 데모 결과는 사용자의 분야가 아니므로 기본 색으로 둔다.
       concernCategory={demoId ? undefined : concernCategory}
-    />
-  );
-}
-
-function MyResult() {
-  const { data: myPage } = useGetMyPage();
-  const {
-    data: { data: analysis },
-  } = useGetMySajuAnalysisSuspense();
-  if (analysis?.status !== 'COMPLETED' || !analysis.result) {
-    return <StateMessage title="아직 사주 정보가 없어요" />;
-  }
-  return (
-    <SajuResultView
-      name={myPage?.data?.saju?.name}
-      result={analysis.result}
-      canChooseWish={false}
     />
   );
 }

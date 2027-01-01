@@ -1,7 +1,6 @@
 'use client';
 
 import { useGetMyPageSuspense } from '@moun/api/server';
-import type { Route } from 'next';
 
 import { MenuGroup, MenuLinkRow } from '../components/menu-list';
 import { ProfileSummary } from '../components/profile-summary';
@@ -16,7 +15,7 @@ export function ProfileContainer() {
       <ProfileSummary myPage={myPage} />
       {myPage.saju && (
         <MenuGroup title="내 사주">
-          <MenuLinkRow label="내 사주 풀이 다시 보기" href={'/saju/me' as Route} />
+          <MenuLinkRow label="내 사주 풀이 다시 보기" href="/saju/me" />
           <MenuLinkRow label="사주 정보 수정" href="/my/profile" />
         </MenuGroup>
       )}

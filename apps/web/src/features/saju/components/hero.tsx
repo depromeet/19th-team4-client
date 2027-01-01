@@ -1,5 +1,6 @@
 import type { CalculationResult, ConcernTiming, GemResult, ScreenNotice } from '@moun/api/server';
 import * as m from 'motion/react-m';
+import Link from 'next/link';
 
 import { Card } from '@/shared/components/ui/card';
 import { Stone } from '@/shared/components/ui/stone';
@@ -68,21 +69,30 @@ export function Hero({ name, gem, calculation, timing, notices, firstChapterId }
       </m.dl>
       <ResultNotices className="mt-4" notices={notices} target="hero" />
 
-      <m.a
-        {...riseIn(5)}
-        href={`#${firstChapterId}`}
-        className="mt-auto flex flex-col items-center gap-1 pt-12 text-body-sm text-label-alternative"
-      >
-        내려서 하나씩 확인해 보세요
-        {/* 계속 움직이지 않게 몇 번만 튀고 멈춘다 */}
-        {/* 화살표 색은 테마의 제목색을 따른다 (SVG 는 모양만 쓴다). */}
-        <m.span
-          animate={{ y: [0, 8, 0] }}
-          transition={{ duration: 0.9, ease: 'easeInOut', repeat: 2, repeatDelay: 0.4, delay: 1.2 }}
-          className="h-9 w-6 bg-label-strong"
-          style={{ mask: `url(${chevronsDown.src}) center / contain no-repeat` }}
-        />
-      </m.a>
+      <m.div {...riseIn(5)} className="mt-auto pt-12">
+        {/* 닫기(뒤로 가기)가 한 번에 이전 화면으로 가도록 방문 기록을 쌓지 않는다. */}
+        <Link
+          replace
+          href={`#${firstChapterId}`}
+          className="flex flex-col items-center gap-1 text-body-sm text-label-alternative"
+        >
+          내려서 하나씩 확인해 보세요
+          {/* 계속 움직이지 않게 몇 번만 튀고 멈춘다 */}
+          {/* 화살표 색은 테마의 제목색을 따른다 (SVG 는 모양만 쓴다). */}
+          <m.span
+            animate={{ y: [0, 8, 0] }}
+            transition={{
+              duration: 0.9,
+              ease: 'easeInOut',
+              repeat: 2,
+              repeatDelay: 0.4,
+              delay: 1.2,
+            }}
+            className="h-9 w-6 bg-label-strong"
+            style={{ mask: `url(${chevronsDown.src}) center / contain no-repeat` }}
+          />
+        </Link>
+      </m.div>
     </div>
   );
 }
