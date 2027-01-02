@@ -76,7 +76,9 @@ export function MissionContainer({ params }: MissionContainerProps) {
   }, [router, staleId, todayId]);
 
   const completed = mission.status === 'COMPLETED';
-  const guide = useRedrawGuide(!staleId && !completed && mission.remainingRedraws > 0);
+  const hasRedraws = mission.remainingRedraws > 0;
+  const guide = useRedrawGuide(!staleId && !completed && hasRedraws);
+
   if (staleId) return null;
 
   return (
@@ -90,7 +92,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
             aria-busy={redraw.isPending}
             onClick={() => {
               // 다 쓴 뒤에도 눌리고, 언제 다시 생기는지 Toast 로 알린다.
-              if (mission.remainingRedraws === 0)
+              if (!hasRedraws)
                 return showToast('다시 뽑기는 내일 오전 9시에 다시 생겨요', 'default');
               redraw.reset();
               setConfirmingRedraw(true);

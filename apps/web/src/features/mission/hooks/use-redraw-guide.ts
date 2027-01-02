@@ -1,32 +1,25 @@
 import { useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'moun:mission:redraw-guide-seen';
+import { markRedrawGuideSeen } from '../utils/redraw-guide-storage';
 
 export function useRedrawGuide(eligible: boolean) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!eligible) return;
-
-    let timer: ReturnType<typeof setTimeout>;
-    const frame = requestAnimationFrame(() => {
-      try {
-        if (localStorage.getItem(STORAGE_KEY)) return;
-        localStorage.setItem(STORAGE_KEY, '1');
-      } catch {
-        // 저장소가 차단돼도 상세 화면을 가리거나 매번 안내하지 않는다.
-        return;
-      }
-      setOpen(true);
-      timer = setTimeout(() => setOpen(false), 4000);
-    });
-
+    // 실제로 화면이 표시될 때만 최초 노출로 기록한다.
+    const frame = requestAnimationFrame(() => setOpen(markRedrawGuideSeen()));
     return () => {
       cancelAnimationFrame(frame);
-      clearTimeout(timer);
       setOpen(false);
     };
   }, [eligible]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), 4000);
+    return () => clearTimeout(timer);
+  }, [open]);
 
   return { open: eligible && open, close: () => setOpen(false) };
 }
