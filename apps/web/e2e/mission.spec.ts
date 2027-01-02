@@ -8,7 +8,29 @@ const heightOf = (ids: number[]) => formatHeight(towerHeightMm(ids.map((id) => (
 const recordRequest = (page: Page) =>
   page.waitForRequest((req) => req.method() === 'POST' && req.url().endsWith('/complete'));
 
+test('처음에는 다시 뽑기 버튼을 눌러도 안내만 닫히고, 재방문하면 바로 다시 뽑을 수 있다', async ({
+  page,
+}) => {
+  await page.goto('/missions/1');
+  const guide = page.getByRole('dialog', { name: '하루 한 번 다른 개운법을 뽑을 수 있어요' });
+  await expect(guide).toBeVisible();
+
+  const icon = await page.locator('[aria-label="미션 다시 뽑기"]').boundingBox();
+  if (!icon) throw new Error('다시 뽑기 버튼이 보이지 않아요');
+  await page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
+  await expect(guide).toBeHidden();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole('button', { name: '미션 다시 뽑기' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+});
+
 test.describe('개운 미션 상세 → 실천 기록', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('moun:mission:redraw-guide-seen', '1'));
+  });
+
   test('다시 뽑기는 확인한 뒤에 새 미션으로 바뀌고, 횟수를 다 쓰면 언제 다시 생기는지 알린다', async ({
     page,
   }) => {
@@ -280,6 +302,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await page.goto('/home');
   await page.getByRole('button', { name: /상세 보기/ }).click();
   await expect(page).toHaveURL(/\/missions\/5$/);
+  await page.getByRole('button', { name: '다시 뽑기 안내 닫기' }).click();
   await page.getByRole('button', { name: '실천했어요' }).click();
   await page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' }).fill('오늘 실천했어요');
   const resumeHome = await pauseRequest(page, '/home');

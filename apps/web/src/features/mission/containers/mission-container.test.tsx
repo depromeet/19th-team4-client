@@ -1,6 +1,6 @@
 import { getGetHomeQueryKey } from '@moun/api/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -60,9 +60,47 @@ function newClient() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
   replace.mockReset();
   vi.unstubAllGlobals();
 });
+
+it('첫 안내는 4초 후 닫히고 다시 들어오면 뜨지 않는다', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ status: 200, data: mission })),
+  );
+  await renderMission('5', newClient());
+  act(() => vi.advanceTimersToNextFrame());
+  const guide = screen.getByRole('dialog', { name: /하루 한 번/ });
+  act(() => vi.advanceTimersByTime(3999));
+  expect(guide).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(1));
+  expect(guide).not.toBeInTheDocument();
+
+  cleanup();
+  await renderMission('5', newClient());
+  act(() => vi.advanceTimersToNextFrame());
+  expect(screen.getByRole('button', { name: '미션 다시 뽑기' })).toBeEnabled();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it.each([{ status: 'COMPLETED' }, { remainingRedraws: 0 }])(
+  '다시 뽑을 수 없을 때는 첫 안내를 띄우지 않는다 (%o)',
+  async (state) => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ status: 200, data: { ...mission, ...state } })),
+    );
+    await renderMission('5', newClient());
+    act(() => vi.advanceTimersToNextFrame());
+    expect(screen.getByRole('heading', { name: mission.mission.name })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  },
+);
 
 it('다시 뽑으면 홈 캐시의 개운법도 새 미션으로 바꾼다', async () => {
   vi.stubGlobal(
@@ -72,6 +110,7 @@ it('다시 뽑으면 홈 캐시의 개운법도 새 미션으로 바꾼다', asy
     ),
   );
   const client = newClient();
+  localStorage.setItem('moun:mission:redraw-guide-seen', '1');
   client.setQueryData(getGetHomeQueryKey(), { status: 200, data: home });
   await renderMission('5', client);
   fireEvent.click(await screen.findByRole('button', { name: '미션 다시 뽑기' }));
@@ -113,6 +152,7 @@ it.each([
 ])(
   '소원 설명이 $status 여도 사주 설명과 실천 버튼을 보여준다',
   async ({ shown, ...wishReason }) => {
+    localStorage.setItem('moun:mission:redraw-guide-seen', '1');
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({ status: 200, data: { ...mission, wishReason } })),

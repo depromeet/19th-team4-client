@@ -19,6 +19,8 @@ import { Toast } from '@/shared/components/ui/toast';
 import { useToast } from '@/shared/hooks/use-toast';
 
 import { MissionDetail } from '../components/mission-detail';
+import { RedrawGuide } from '../components/redraw-guide';
+import { useRedrawGuide } from '../hooks/use-redraw-guide';
 import { missionPath, requireMission, redrawNotice } from '../utils/mission';
 
 type MissionContainerProps = { params: Promise<{ id: string }> };
@@ -73,8 +75,9 @@ export function MissionContainer({ params }: MissionContainerProps) {
     if (staleId) router.replace(missionPath(todayId));
   }, [router, staleId, todayId]);
 
-  if (staleId) return null;
   const completed = mission.status === 'COMPLETED';
+  const guide = useRedrawGuide(!staleId && !completed && mission.remainingRedraws > 0);
+  if (staleId) return null;
 
   return (
     <>
@@ -94,6 +97,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
             }}
             className="disabled:opacity-40"
           />
+          {guide.open && <RedrawGuide onClose={guide.close} />}
         </div>
       )}
 
