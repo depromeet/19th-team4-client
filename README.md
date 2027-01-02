@@ -95,7 +95,7 @@ pnpm --filter @moun/api codegen
 
 - 응답 예시(`example`)가 그대로 목 데이터가 되고, 상태가 필요한 API 는 `src/mocks/handlers.ts` 에서 직접 다룹니다. 모든 목 응답은 400–600ms 지연됩니다.
 - 브라우저는 같은 출처의 `/api/*`로 요청합니다. Next.js 서버만 `BACKEND_API_BASE_URL`을 읽어 백엔드에 연결합니다.
-- 운영 API로 확인하려면 `apps/web/.env.local`에 `BACKEND_API_BASE_URL=https://api.moun.today`와 `NEXT_PUBLIC_API_MOCKING=disabled`를 설정하고 `pnpm dev:web`을 실행합니다. 파일이 없으면 `apps/web/.env.example`을 복사해 사용합니다. 이때 쓰기 요청은 운영 데이터에 반영됩니다.
+- 운영 API로 확인하려면 `apps/web/.env.local`에 `BACKEND_API_BASE_URL=https://api.moun.today`와 `NEXT_PUBLIC_API_MOCKING=disabled`를 설정하고 `pnpm dev:web`을 실행합니다. 파일이 없으면 `apps/web/.env.example`을 복사해 사용합니다. 쓰기 요청은 운영 데이터에 반영됩니다. 카카오 로그인 콜백은 MSW가 켜져 있어도 서버에서 직접 호출하므로 목만 사용할 때는 백엔드 주소를 비워 둡니다.
 - 웹은 브라우저의 MSW 워커가 응답합니다. 개발 서버는 자동으로 켜고(`NEXT_PUBLIC_API_MOCKING=disabled` 로 끔), 프로덕션 빌드는 `NEXT_PUBLIC_API_MOCKING=enabled` 일 때만 켭니다. Playwright 는 목을 켠 채로 실행합니다.
 - 예시 데이터: 사주 결과 `reading-1`, 개운 미션 `mission-1`. 그 밖의 id 는 404 로 응답하고, 목 상태는 탭의 sessionStorage 에 남아 새로고침해도 이어집니다.
 
