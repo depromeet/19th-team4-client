@@ -29,8 +29,7 @@ function algorithm(iv: Uint8Array<ArrayBuffer>, callback: OAuthCallback) {
 
 const oauthEntry = z.discriminatedUnion('entry', [
   z.object({
-    entry: z.enum(['landing', 'notify']),
-    reading: z.string().max(128),
+    entry: z.enum(['landing', 'onboarding', 'wish']),
     returnTo: z.custom<ReturnPath>((path) => parseReturnPath(path) !== undefined).optional(),
   }),
   z.object({ entry: z.literal('withdraw'), sessionBinding: z.string() }),

@@ -7,12 +7,17 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 // 안내 문구가 화면에 보이는 비율을 테스트에서 정한다.
-let intersect: (ratio: number) => void;
+let intersect: (ratio: number, height?: number) => void;
 vi.stubGlobal(
   'IntersectionObserver',
   class {
-    constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
-      intersect = (ratio) => act(() => callback([{ intersectionRatio: ratio }]));
+    constructor(
+      callback: (
+        entries: { intersectionRatio: number; boundingClientRect: { height: number } }[],
+      ) => void,
+    ) {
+      intersect = (ratio, height = 84) =>
+        act(() => callback([{ intersectionRatio: ratio, boundingClientRect: { height } }]));
     }
     observe() {}
     disconnect() {}
@@ -41,7 +46,8 @@ it('다 보인 지 3초 뒤 한 번만 넘어가고, 일부만 보이거나 앞 
   act(() => vi.advanceTimersByTime(1_000));
   expect(push).toHaveBeenCalledTimes(1);
 
-  // 돌탑 소개에 갔다가 뒤로 돌아온다.
+  // 소원 입력에 갔다가 뒤로 돌아온다. WebKit 은 화면이 숨겨질 때 크기 0 으로 한 번 더 알린다.
+  intersect(0, 0);
   rerender(view('hidden'));
   rerender(view('visible'));
   intersect(1);

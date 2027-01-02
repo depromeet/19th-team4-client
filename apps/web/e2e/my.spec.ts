@@ -143,7 +143,7 @@ test.describe('마이페이지', () => {
 
     // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
-    await expect(page.getByRole('link', { name: '사주 확인하기' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '처음 왔어요' })).toBeVisible();
     for (const key of ['flow-draft', 'auth-tokens', 'onboarding-status']) {
       await expect
         .poll(() => page.evaluate((name) => sessionStorage.getItem(name), key))

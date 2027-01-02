@@ -124,7 +124,9 @@ function AnalysisAttempt() {
     requestError?.code === 'INVALID_INPUT' &&
     requestError.errors?.some(({ field }) => field === 'birthDate' || field === 'calendarType');
   const backToInput = () =>
-    router.replace(invalidBirthDate ? '/onboarding?step=birth-date' : '/onboarding?step=concern');
+    router.replace(
+      invalidBirthDate ? '/onboarding?step=birth-date' : '/onboarding?step=birth-time',
+    );
 
   if (!submitted && (!profile || !concernCategory)) {
     return (
@@ -132,7 +134,7 @@ function AnalysisAttempt() {
         title="먼저 정보를 알려주세요"
         description="이름과 생년월일이 있어야 사주를 읽을 수 있어요."
         action={
-          <Link href="/terms" className="text-body-md-strong text-accent-normal underline">
+          <Link href="/onboarding" className="text-body-md-strong text-accent-normal underline">
             정보 입력하러 가기
           </Link>
         }
@@ -140,36 +142,44 @@ function AnalysisAttempt() {
     );
   }
 
+  const title = (
+    <AnalyzingTitle>
+      {name ? `${name}님의 사주를\n읽고 있어요` : '사주를\n읽고 있어요'}
+    </AnalyzingTitle>
+  );
+
   // 조회 실패는 재조회하고, 오프라인에서 멈춘 요청은 이어서 기다린다.
   if (timedOut || offline || queryError) {
     return (
-      <StateMessage
-        role="alert"
-        {...STATE_PRESETS[offline ? 'network' : 'timeout']}
-        action={
-          <StateMessageButton
-            disabled={!online}
-            onClick={() => {
-              setOffline(false);
-              if ((!isPending || !offline) && !queryError && profile && concernCategory)
-                return start();
-              waitFrom.current = Date.now();
-              setTimedOut(false);
-              if (!isPending) void refetch();
-            }}
-          >
-            다시 시도
-          </StateMessageButton>
-        }
-      />
+      <>
+        {title}
+        <StateMessage
+          role="alert"
+          className="flex-none pt-34.25 pb-10"
+          {...STATE_PRESETS[offline ? 'network' : 'timeout']}
+          action={
+            <StateMessageButton
+              disabled={!online}
+              onClick={() => {
+                setOffline(false);
+                if ((!isPending || !offline) && !queryError && profile && concernCategory)
+                  return start();
+                waitFrom.current = Date.now();
+                setTimedOut(false);
+                if (!isPending) void refetch();
+              }}
+            >
+              다시 시도
+            </StateMessageButton>
+          }
+        />
+      </>
     );
   }
 
   return (
     <>
-      <AnalyzingTitle>
-        {name ? `${name}님의 돌을\n읽고 있어요` : '돌을\n읽고 있어요'}
-      </AnalyzingTitle>
+      {title}
       <AnalyzingSteps steps={steps} completed={progress.completed} failed={failed} />
       <p aria-live="polite" className="sr-only">
         {!failed &&

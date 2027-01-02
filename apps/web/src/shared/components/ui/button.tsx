@@ -1,19 +1,23 @@
 import type { Route } from 'next';
 import Link from 'next/link';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 
 import { cn } from '@/shared/utils/cn';
 
 export function ButtonLink<T extends string>({
   href,
+  onNavigate,
   children,
 }: {
   href: Route<T>;
+  /** preventDefault 하면 이동하지 않는다 (클라이언트 컴포넌트에서만) */
+  onNavigate?: ComponentProps<typeof Link>['onNavigate'];
   children: ReactNode;
 }) {
   return (
     <Link
       href={href}
+      onNavigate={onNavigate}
       className="flex h-14 cursor-pointer items-center justify-center rounded-16 bg-button-normal text-title-sm text-label-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus active:bg-button-pressed"
     >
       {children}

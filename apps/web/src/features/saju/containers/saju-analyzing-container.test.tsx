@@ -113,7 +113,7 @@ it('분석 요청이 실패하면 진행 중이던 단계를 실패로 두고 �
   expect(screen.queryByText('생각보다 오래 걸리고 있어요')).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: '확인' }));
-  expect(replace).toHaveBeenCalledWith('/onboarding?step=concern');
+  expect(replace).toHaveBeenCalledWith('/onboarding?step=birth-time');
 });
 
 it('연결이 끊기면 Network 상태를 보여주고, 연결된 뒤 [다시 시도]는 요청을 두 번 보내지 않는다', async () => {
@@ -168,8 +168,8 @@ it('지난 실패 결과가 남은 같은 키로 다시 분석하면 실패 Aler
 it.each([
   ['birthDate', 'birth-date', '생년월일'],
   ['calendarType', 'birth-date', '생년월일'],
-  ['name', 'concern', '분석에 실패했어요'],
-  [undefined, 'concern', '분석에 실패했어요'],
+  ['name', 'birth-time', '분석에 실패했어요'],
+  [undefined, 'birth-time', '분석에 실패했어요'],
 ] as const)('입력 오류의 필드가 %s이면 %s 단계로 돌아간다', async (field, step, message) => {
   const errors = field ? [{ field }] : undefined;
   fetchMock.mockResolvedValueOnce(

@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { isApiMockingEnabled } from '@/shared/apis/mocking';
-import { loginPath, parseReturnPath } from '@/shared/auth/return-path';
+import { loginPath, parseReturnPath, type ReturnPath } from '@/shared/auth/return-path';
 import { BFF_ERRORS, apiError, backendFetch, isSameOrigin } from '@/shared/server/backend';
 import { setSession, tokenResponse } from '@/shared/server/session';
 
@@ -44,11 +44,10 @@ export function createOAuthHandlers(configure: (request: NextRequest) => OAuthCo
       if (!config) return apiError(BFF_ERRORS.OAUTH_NOT_CONFIGURED);
       const params = request.nextUrl.searchParams;
       const returnTo = parseReturnPath(params.get('returnTo'));
-      const entry = !returnTo && params.get('entry') === 'notify' ? 'notify' : 'landing';
-      const reading = entry === 'notify' ? (params.get('reading') ?? '') : '';
-      if (reading.length > 128) return apiError(BFF_ERRORS.INVALID_READING);
+      const requested = returnTo ? null : params.get('entry');
+      const entry = requested === 'wish' || requested === 'onboarding' ? requested : 'landing';
 
-      return authorize(config, { entry, reading, returnTo });
+      return authorize(config, { entry, returnTo });
     },
 
     async startWithdrawal(request: NextRequest) {
@@ -76,7 +75,39 @@ export function createOAuthHandlers(configure: (request: NextRequest) => OAuthCo
   };
 }
 
-async function onboardingPath(accessToken: string, entry: 'landing' | 'notify') {
+type LoginEntry = Exclude<OAuthEntry['entry'], 'withdraw'>;
+
+/** 로그인한 뒤 활성 소원이 없을 때 이어 갈 화면 */
+const NEXT_PATH: Record<LoginEntry, string> = {
+  landing: '/onboarding',
+  onboarding: '/saju/analyzing',
+  wish: '/towers/new/complete',
+};
+
+/** 로그인하지 못했을 때 다시 시도할 화면 */
+const RETRY_PATH: Record<LoginEntry, string> = {
+  landing: '/?sheet=login',
+  onboarding: '/onboarding?step=birth-time&sheet=account',
+  wish: '/towers/new/complete',
+};
+
+/** 로그인하지 못했을 때 돌아갈 주소. state 를 읽지 못했으면 환영 화면의 로그인 시트로 보낸다. */
+function loginRetry(
+  { provider, redirectUri }: OAuthCallback,
+  params: URLSearchParams,
+  entry: LoginEntry = 'landing',
+  returnTo?: ReturnPath,
+) {
+  const retry = new URL(returnTo ? loginPath(returnTo) : RETRY_PATH[entry], redirectUri);
+  const inSheet = !returnTo && entry !== 'wish';
+  // 시트는 실패한 계정의 이름을 알리고, 사용자가 직접 취소했으면 알리지 않는다.
+  if (!inSheet) retry.searchParams.set('loginError', '1');
+  else if (params.get('error') !== 'access_denied')
+    retry.searchParams.set('loginError', provider.toLowerCase());
+  return retry;
+}
+
+async function onboardingPath(accessToken: string, entry: LoginEntry) {
   const response = await backendFetch('/me/onboarding', {
     headers: { Authorization: 'Bearer ' + accessToken },
   });
@@ -87,7 +118,7 @@ async function onboardingPath(accessToken: string, entry: 'landing' | 'notify') 
 
   const { data } = onboarding.parse(await response.json());
   if (data.hasActiveWish) return '/home';
-  return entry === 'landing' ? '/terms' : '/towers/new/complete';
+  return NEXT_PATH[entry];
 }
 
 async function completeOAuth(
@@ -97,7 +128,7 @@ async function completeOAuth(
 ) {
   const { provider, redirectUri } = callback;
   const saved = await readOAuthState(request, callback, params.getAll('state'));
-  if (!saved) return redirect(new URL('/?loginError=1', redirectUri));
+  if (!saved) return redirect(loginRetry(callback, params));
 
   const finish = (path: string | URL, tokens?: TokenResponse | null) => {
     const response = redirect(new URL(path, redirectUri));
@@ -119,10 +150,7 @@ async function completeOAuth(
     return failure ? finish(failure) : finish('/', null);
   }
 
-  const entryPath = saved.entry === 'notify' ? '/towers/new/notify' : '/';
-  const retry = new URL(saved.returnTo ? loginPath(saved.returnTo) : entryPath, redirectUri);
-  if (saved.reading) retry.searchParams.set('reading', saved.reading);
-  retry.searchParams.set('loginError', '1');
+  const retry = loginRetry(callback, params, saved.entry, saved.returnTo);
   if (!body) return finish(retry);
 
   try {

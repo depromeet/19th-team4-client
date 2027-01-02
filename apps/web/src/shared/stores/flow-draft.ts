@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { wishTextSchema } from '@/shared/utils/wish';
 
 /**
- * 로그인 전 흐름(약관·정보 입력 → 사주 분석 → 소원 선택 → 알림 안내)에서 모은 값.
+ * 로그인 전후로 이어지는 흐름(정보 입력·약관 동의 → 사주 분석 → 소원 입력)에서 모은 값.
  * 로그인(OAuth) 리다이렉트를 거쳐도 남도록 sessionStorage 에 두고, 로그인 후 서버로 보낸 뒤 비운다.
  * 개인정보(이름·생년월일)가 들어 있으므로 URL 에 넣지 않는다.
  */
@@ -64,7 +64,7 @@ const legacyWishSchema = z
   }));
 
 const flowDraftSchema = z.object({
-  /** 약관 동의 ~ 정보 입력 중인 값. 새로고침해도 이어서 입력한다. (형식 검사는 각 단계에서 한다) */
+  /** 정보 입력 ~ 약관 동의 중인 값. 새로고침해도 이어서 입력한다. (형식 검사는 각 단계에서 한다) */
   onboarding: z
     .object({
       agreements: z.object({
@@ -79,6 +79,11 @@ const flowDraftSchema = z.object({
       calendarType: z.enum(SajuAnalysisRequestCalendarType),
       birthTime: z.string().nullable(),
       concernCategory: z.enum(SajuAnalysisRequestConcernCategory).nullable(),
+      /** 고민 분야 안의 상황과 직접 쓴 고민. 아직 분석 요청에는 보낼 자리가 없다 */
+      situation: z.string().nullable().default(null),
+      detail: z.string().default(''),
+      /** 약관 동의를 마쳤는지. 마쳤으면 약관 시트를 다시 열지 않는다 */
+      agreed: z.boolean().default(false),
     })
     .optional()
     .catch(undefined),
@@ -87,21 +92,9 @@ const flowDraftSchema = z.object({
   submitted: z.boolean().optional().catch(undefined),
   requestKey: requestKeySchema.optional().catch(undefined),
   wish: wishSchema.or(legacyWishSchema).optional().catch(undefined),
-  /** 로그인 전에 고른 알림 수신 여부. 가입 후 알림 설정으로 보낸다. */
-  notifications: z
-    .object({ morningFortune: z.boolean(), eveningRecord: z.boolean() })
-    .optional()
-    .catch(undefined),
 });
 
 export type FlowDraft = z.infer<typeof flowDraftSchema>;
-export type NotificationChoice = NonNullable<FlowDraft['notifications']>;
-
-const DEFAULT_NOTIFICATIONS: NotificationChoice = { morningFortune: true, eveningRecord: true };
-
-export function resolveNotifications(draft: FlowDraft): NotificationChoice {
-  return draft.notifications ?? DEFAULT_NOTIFICATIONS;
-}
 
 /** 이 분석에서 고른 소원 (다른 분석에서 고른 소원은 쓰지 않는다) */
 export function wishFor(draft: FlowDraft, requestKey: string | null) {

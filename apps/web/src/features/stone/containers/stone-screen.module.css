@@ -137,3 +137,22 @@
     transition: none;
   }
 }
+
+/* 주춧돌이 떨어지는 동안 배경빛은 걷히고, 바닥에 닿을 때(0.72초) 홈의 나머지가 나타난다. */
+.bloomOut {
+  animation: fade 0.9s ease-out reverse both;
+}
+
+.reveal {
+  animation: fade 0.5s ease-out 0.72s both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

@@ -7,15 +7,15 @@ const GEM_IMAGE = { src: '/images/stone/gem.webp', width: 370, height: 285 } as 
  * 박스 너비를 채운 이미지에 그대로 주면 레이아웃 박스와 보이는 돌의 자리가 Figma 와 같다.
  */
 export const STONE_ASSETS = {
-  /** 원석 (Figma `image` 의 원석 프레임 227.7×196.65. 사주 입력, 분석 중, 돌탑 소개) */
+  /** 원석 (Figma `image` 의 원석 프레임 227.7×196.65. 사주 입력, 분석 중) */
   gem: { ...GEM_IMAGE, padding: '26.35% 23.14% 18.29% 22.69%' },
   /** 같은 원석을 박스에 더 크게 둔 Asset/원석 Size=L (228×196.9. 사주 결과) */
   gemLarge: { ...GEM_IMAGE, padding: '25% 20.47% 15.41% 19.88%' },
   /** 주춧돌 (Asset/돌 주춧돌 220×78) */
   foundation: {
     src: '/images/stone/foundation.webp',
-    width: 237,
-    height: 182,
+    width: 512,
+    height: 392,
     padding: '5.15% 32.12% 2.73% 31.97%',
   },
   /** 미션돌 (Asset/돌 미션돌 220×142) */

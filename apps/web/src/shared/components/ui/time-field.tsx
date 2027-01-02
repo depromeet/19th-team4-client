@@ -2,6 +2,8 @@
 
 import { useId, type Ref } from 'react';
 
+import { formatTimeInput } from '@/shared/utils/digit-input';
+
 import { Check } from './check';
 import { Field, FieldHelper } from './field';
 import { TextField } from './text-field';
@@ -36,14 +38,7 @@ export function TimeField({
         enterKeyHint="next"
         placeholder={unknown ? '--:--' : 'HH:MM'}
         value={unknown ? '' : value}
-        onChange={(event) =>
-          onChange(
-            event.target.value
-              .replace(/\D/g, '')
-              .slice(0, 4)
-              .replace(/^(\d{2})(\d)/, '$1:$2'),
-          )
-        }
+        onChange={(event) => onChange(formatTimeInput(event.target.value))}
         disabled={unknown}
         aria-invalid={invalid}
         aria-describedby={helper ? id + '-help' : undefined}

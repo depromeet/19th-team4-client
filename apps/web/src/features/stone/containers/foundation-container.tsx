@@ -4,23 +4,24 @@ import { ApiError } from '@moun/api';
 import {
   claimSajuAnalysis,
   createWish,
-  getGetHomeQueryKey,
+  getGetHomeQueryOptions,
   getGetTodayMissionQueryOptions,
   getOnboardingStatus,
   stackStone,
   type StoneResponse,
 } from '@moun/api/server';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
+import { useReducedMotion } from 'motion/react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   FoundationScreen,
   FoundationSkeleton,
 } from '@/features/stone/components/foundation-screen';
+import { saveDropOrigin, stoneRect } from '@/features/stone/utils/foundation-drop';
 import { StateMessage, StateMessageButton } from '@/shared/components/state-message';
-import { useFlowDraft, type FlowDraft } from '@/shared/stores/flow-draft';
+import { useFlowDraft, wishFor, type FlowDraft } from '@/shared/stores/flow-draft';
 
 /**
  * 로그인 직후 사주를 계정에 연결하고 고른 소원으로 주춧돌을 받는다.
@@ -48,7 +49,12 @@ async function initialize(
   return foundation.status === 'RECEIVED' ? foundation : null;
 }
 
-export function FoundationContainer() {
+type FoundationContainerProps = {
+  /** 저장하다 로그인이 풀렸을 때 다시 로그인하는 버튼 */
+  loginActions: ReactNode;
+};
+
+export function FoundationContainer({ loginActions }: FoundationContainerProps) {
   const router = useRouter();
   const draftWish = useFlowDraft((draft) => draft.wish);
   const draftName = useFlowDraft((draft) => draft.profile?.name);
@@ -61,33 +67,40 @@ export function FoundationContainer() {
     queryFn: () => initialize(requestKey, draftWish),
   });
   const foundation = initialization.data;
+  const wish = useFlowDraft((draft) => wishFor(draft, draft.requestKey ?? null));
 
   useEffect(() => {
     if (foundation === null) router.replace('/home');
   }, [foundation, router]);
 
-  if (initialization.error instanceof ApiError && initialization.error.status === 401) {
+  const { error, errorUpdatedAt } = initialization;
+  const needsLogin = error instanceof ApiError && error.status === 401;
+  // 이미 다른 소원을 빌고 있으면 서버가 새 소원을 거절한다. 기존 돌탑을 이어간다고 알린다.
+  const hasOtherWish = error instanceof ApiError && error.code === 'WISH_ALREADY_EXISTS';
+  const saveFailed = error !== null && !needsLogin && !hasOtherWish;
+
+  // 저장하지 못하면 소원 입력으로 돌려보내 알린다. 쓴 소원은 초안에 남아 있어 바로 다시 시도할 수 있다.
+  // 다시 시도하러 돌아온 화면이 지난 실패로 또 돌려보내지 않게, 실패마다 한 번만 보낸다.
+  const handledError = useRef(0);
+  useEffect(() => {
+    if (!saveFailed || handledError.current === errorUpdatedAt) return;
+    handledError.current = errorUpdatedAt;
+    router.replace(wish ? '/towers/new?saveError=1' : '/towers/new');
+  }, [saveFailed, errorUpdatedAt, router, wish]);
+
+  if (needsLogin) {
     return (
-      <StateMessage
-        role="alert"
-        title="로그인이 필요해요"
-        description="다시 로그인한 뒤 이용해 주세요."
-        action={
-          <Link
-            href="/towers/new/notify"
-            className="text-body-md-strong text-accent-normal underline"
-          >
-            로그인으로 이동
-          </Link>
-        }
-      />
+      <>
+        <StateMessage
+          role="alert"
+          title="로그인이 필요해요"
+          description="다시 로그인하면 소원을 이어서 저장할게요."
+        />
+        {loginActions}
+      </>
     );
   }
-  // 이미 다른 소원을 빌고 있으면 서버가 새 소원을 거절한다. 기존 돌탑을 이어간다고 알린다.
-  if (
-    initialization.error instanceof ApiError &&
-    initialization.error.code === 'WISH_ALREADY_EXISTS'
-  ) {
+  if (hasOtherWish) {
     return (
       <StateMessage
         title="이미 빌고 있는 소원이 있어요"
@@ -102,66 +115,93 @@ export function FoundationContainer() {
       />
     );
   }
-  if (initialization.isError) {
-    return (
-      <StateMessage
-        role="alert"
-        title="주춧돌을 만들지 못했어요"
-        description={
-          initialization.error instanceof Error
-            ? initialization.error.message
-            : '사주 분석과 소원을 확인한 뒤 다시 시도해 주세요.'
-        }
-        action={
-          <StateMessageButton onClick={() => void initialization.refetch()}>
-            다시 시도
-          </StateMessageButton>
-        }
-      />
-    );
-  }
-  if (!foundation) return <FoundationSkeleton />;
-  return <FoundationStage stone={foundation} previewName={draftName} />;
+  // 소원 확인은 사주 연결과 소원 저장을 기다리는 동안 보여준다. 확인할 소원이 없거나 저장하지 못했으면 다른 화면으로 가는 중이다.
+  if (!wish || saveFailed || foundation === null) return <FoundationSkeleton />;
+  return <FoundationStage wish={wish.content} stone={foundation} previewName={draftName} />;
 }
 
-function FoundationStage({ stone, previewName }: { stone: StoneResponse; previewName?: string }) {
+/** 소원 확인을 보여주는 시간 */
+const WISH_MS = 4_200;
+/** 주춧돌을 보여주는 시간 */
+const FOUNDATION_MS = 3_500;
+/** 홈으로 떠나기 전에 글자가 사라지는 시간 */
+const LEAVE_MS = 200;
+
+type FoundationStageProps = {
+  wish: string;
+  /** 아직 받는 중이면 undefined */
+  stone: StoneResponse | undefined;
+  previewName?: string;
+};
+
+function FoundationStage({ wish, stone, previewName }: FoundationStageProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  // isPending 은 다시 그린 뒤에 반영되므로, 연속 클릭은 ref 로 바로 막는다.
-  const placing = useRef(false);
-  const stacking = useMutation({
+  const reducedMotion = Boolean(useReducedMotion());
+  const stoneRef = useRef<HTMLDivElement>(null);
+  const [wishShown, setWishShown] = useState(false);
+  const [foundationShown, setFoundationShown] = useState(false);
+  const phase = wishShown && stone ? 'foundation' : 'wish';
+
+  const stoneId = stone?.id;
+  const { mutate, isError, isSuccess } = useMutation({
     // 2xx 라도 쌓이지 않은 돌이면 실패로 본다.
-    mutationFn: async () => {
-      const { data } = await stackStone(stone.id);
+    mutationFn: async (id: number) => {
+      const { data } = await stackStone(id);
       if (data?.status !== 'STACKED') throw new Error('주춧돌을 놓지 못했어요.');
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: getGetHomeQueryKey() });
-      router.replace('/home');
-    },
-    onError: () => {
-      placing.current = false;
+      // 홈에 들어가자마자 돌이 떨어지도록 홈을 미리 받는다. 실패하면 홈이 다시 받는다.
+      await queryClient
+        .fetchQuery({ ...getGetHomeQueryOptions(), staleTime: 0, retry: false })
+        .catch(() => {});
     },
   });
 
-  // 주춧돌을 보는 동안 오늘의 개운법 생성을 미리 시작해 홈 진입 대기를 줄인다.
-  // 홈 응답은 돌을 쌓으면 바뀌므로 미리 받지 않는다.
+  // 소원 확인을 보는 동안 오늘의 개운법 생성을 미리 시작해 홈 진입 대기를 줄인다.
   useEffect(() => {
-    void queryClient.prefetchQuery(getGetTodayMissionQueryOptions());
-  }, [queryClient]);
+    if (stoneId !== undefined) void queryClient.prefetchQuery(getGetTodayMissionQueryOptions());
+  }, [queryClient, stoneId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setWishShown(true), WISH_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // 주춧돌 화면이 뜨면 돌을 놓는다. 같은 돌을 두 번 놓지 않는다.
+  const placedId = useRef<number>(null);
+  useEffect(() => {
+    if (phase !== 'foundation' || stoneId === undefined) return;
+    if (placedId.current !== stoneId) {
+      placedId.current = stoneId;
+      mutate(stoneId);
+    }
+    const timer = setTimeout(() => setFoundationShown(true), FOUNDATION_MS);
+    return () => clearTimeout(timer);
+  }, [mutate, phase, stoneId]);
+
+  const leaving = foundationShown && isSuccess;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => {
+      const image = stoneRef.current?.querySelector('img');
+      if (image && !reducedMotion) saveDropOrigin(stoneRect(image));
+      router.replace('/home');
+    }, LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, reducedMotion, router]);
 
   return (
     <FoundationScreen
+      phase={phase}
+      wish={wish}
       previewName={previewName}
       stone={stone}
-      stackError={stacking.isError}
-      // 홈으로 넘어가는 동안에도 버튼을 막아 둔다.
-      stackingPending={stacking.isPending || stacking.isSuccess}
-      onPlace={() => {
-        if (placing.current) return;
-        placing.current = true;
-        stacking.mutate();
+      reducedMotion={reducedMotion}
+      leaving={leaving}
+      stackError={isError}
+      onRetry={() => {
+        if (stoneId !== undefined) mutate(stoneId);
       }}
+      stoneRef={stoneRef}
     />
   );
 }

@@ -20,7 +20,7 @@ export function SocialLoginButton({
   const text =
     label ??
     {
-      naver: '네이버 로그인',
+      naver: '네이버로 시작하기',
       kakao: '카카오로 시작하기',
       apple: '애플로 시작하기',
     }[provider];
