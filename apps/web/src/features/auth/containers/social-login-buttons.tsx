@@ -48,6 +48,10 @@ export function SocialLoginButtons(props: LoginProps) {
   }, []);
 
   function start(provider: LoginProvider) {
+    if (!provider.path) {
+      showToast(`${provider.name} 로그인은 준비 중이에요`, 'default');
+      return;
+    }
     if (inSheet && !navigator.onLine) {
       showToast(OFFLINE_MESSAGE, 'offline');
       return;
@@ -62,7 +66,9 @@ export function SocialLoginButtons(props: LoginProps) {
     }
   }
 
-  const buttons = getLoginProviders().map((provider) => (
+  // 연동 전인 계정은 디자인에 있는 시트에서만 보여준다.
+  const providers = getLoginProviders().filter(({ path }) => inSheet || path);
+  const buttons = providers.map((provider) => (
     <SocialLoginButton
       key={provider.id}
       provider={provider.id}

@@ -122,3 +122,24 @@ it('인터넷이 끊기면 시트에서 로그인을 시작하지 않는다', ()
   expect(screen.getByRole('status')).toHaveTextContent('인터넷 연결을 확인해주세요');
   expect(assign).not.toHaveBeenCalled();
 });
+
+it('시트에는 연동 전인 계정도 보여주고, 누르면 준비 중이라고 알린다', () => {
+  const assign = mockLocation();
+  render(<SocialLoginButtons entry="onboarding" />);
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    '네이버로 시작하기',
+    '카카오로 시작하기',
+    '애플로 시작하기',
+  ]);
+  for (const name of ['네이버', '애플']) {
+    fireEvent.click(screen.getByRole('button', { name: `${name}로 시작하기` }));
+    expect(screen.getByRole('status')).toHaveTextContent(`${name} 로그인은 준비 중이에요`);
+  }
+  expect(assign).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: '카카오로 시작하기' })).toBeEnabled();
+});
+
+it('소원을 저장하다 로그인할 때는 연동한 계정만 보여준다', () => {
+  render(<SocialLoginButtons entry="wish" />);
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+});
