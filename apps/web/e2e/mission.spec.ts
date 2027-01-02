@@ -16,6 +16,8 @@ test('처음에는 다시 뽑기 버튼을 눌러도 안내만 닫히고, 재방
   await expect(guide).toBeVisible();
 
   const icon = await visibleBox(page.locator('[aria-label="미션 다시 뽑기"]'));
+  const highlight = guide.getByRole('button', { name: '다시 뽑기 안내 닫기' });
+  expect(await visibleBox(highlight)).toEqual(icon);
   await page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
   await expect(guide).toBeHidden();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -23,6 +25,20 @@ test('처음에는 다시 뽑기 버튼을 눌러도 안내만 닫히고, 재방
   await page.reload();
   await page.getByRole('button', { name: '미션 다시 뽑기' }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
+});
+
+test('안내가 떠 있을 때 실천 버튼 위치를 눌러도 안내만 닫힌다', async ({ page, isMobile }) => {
+  await page.goto('/missions/1');
+  const guide = page.getByRole('dialog', { name: /하루 한 번/ });
+  await expect(guide).toBeVisible();
+  const button = await visibleBox(page.getByText('실천했어요', { exact: true }));
+  const x = button.x + button.width / 2;
+  const y = button.y + button.height / 2;
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(guide).toBeHidden();
+  await expect(page.getByRole('button', { name: '실천했어요' })).toBeEnabled();
+  await expect(page).toHaveURL(/\/missions\/1$/);
 });
 
 async function openMission(page: Page, id = 1) {

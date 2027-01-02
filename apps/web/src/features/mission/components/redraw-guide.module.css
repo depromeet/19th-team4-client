@@ -1,0 +1,47 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 60%);
+  cursor: pointer;
+}
+
+/* WebKit에서도 배경이 흐려지도록 Figma의 위 → 아래 블러를 영역별로 근사한다. */
+main:has(.backdrop) {
+  [data-shell-bloom],
+  header {
+    filter: blur(2.7px);
+  }
+
+  article > header {
+    filter: blur(2.3px);
+  }
+
+  article > div {
+    filter: blur(1.8px);
+  }
+
+  article > dl {
+    filter: blur(0.8px);
+  }
+}
+
+/* 402px 시안의 여백을 버튼 오른쪽 끝 기준으로 맞춘다. 빛과 문구는 두 테마가 같다. */
+.glow {
+  position: absolute;
+  top: -13px;
+  right: -16px;
+  width: 402px;
+  height: 258px;
+  padding: 90px 50px 0 0;
+  background: radial-gradient(circle 101.58px at 277.75px 112.29px, #26beff33, transparent);
+  pointer-events: none;
+}
+
+.title {
+  width: fit-content;
+  min-width: 133px;
+  margin-left: auto;
+  background: linear-gradient(127.11deg, #26beff -4%, #baeaff 96.95%);
+  background-clip: text;
+  color: transparent;
+}

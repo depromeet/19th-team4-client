@@ -1,38 +1,37 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { useRef } from 'react';
 
-/** 다시 뽑기 버튼과 같은 위치에 원형 구멍을 내고, 첫 탭은 어디서든 안내만 닫는다. */
+import { IconButton } from '@/shared/components/ui/icon-button';
+
+import styles from './redraw-guide.module.css';
+
 export function RedrawGuide({ onClose }: { onClose: () => void }) {
   const anchor = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
 
   return (
     <Dialog.Root open onOpenChange={onClose}>
       <div ref={anchor} className="absolute inset-0 z-10" />
       <Dialog.Portal container={anchor}>
-        <Dialog.Popup className="absolute inset-0 flex items-center outline-none">
-          <div className="size-11 rounded-full shadow-[0_0_0_150vmax_rgb(0_0_0/65%)]" />
-          <div className="absolute top-14 -right-28 h-28 w-112 bg-radial-[closest-side] from-black/70 from-20% to-transparent" />
-          <svg
-            aria-hidden
-            width="24"
-            height="38"
-            viewBox="0 0 24 38"
-            className="absolute top-14 right-2 fill-none stroke-static-white"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M4 34Q23 27 14 3M9 12l5-9 8 6" />
-          </svg>
-          <Dialog.Title className="absolute top-[83px] right-[34px] text-right text-body-md-strong whitespace-nowrap text-static-white">
-            하루 한 번 다른 개운법을
-            <br />
-            뽑을 수 있어요
-          </Dialog.Title>
+        <Dialog.Backdrop className={styles.backdrop} />
+        <Dialog.Popup
+          ref={popup}
+          initialFocus={popup}
+          className="absolute inset-x-0 top-1.5 outline-none"
+        >
           <Dialog.Close
-            aria-label="다시 뽑기 안내 닫기"
-            className="fixed inset-0 cursor-pointer outline-none"
+            render={<IconButton icon="reroll" aria-label="다시 뽑기 안내 닫기" />}
+            className="shadow-[0_0_40px_#26beff33]"
           />
+          <div className={styles.glow}>
+            <Dialog.Title
+              className={`${styles.title} text-center text-body-md-strong whitespace-nowrap`}
+            >
+              하루 한 번 다른 개운법을
+              <br />
+              뽑을 수 있어요
+            </Dialog.Title>
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
