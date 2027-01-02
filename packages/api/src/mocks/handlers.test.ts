@@ -129,20 +129,11 @@ describe('개운 미션 목', () => {
 });
 
 describe('계정 목', () => {
-  it('로그아웃하면 내 정보는 401, 탈퇴도 같다', async () => {
+  it('로그아웃하면 내 정보와 미션 조회에 401을 반환한다', async () => {
     expect((await getMe()).name).toBe('하늘');
     await logout();
     await expect(getMe()).rejects.toMatchObject({ status: 401 });
     await expect(getMission(MOCK_IDS.mission)).rejects.toMatchObject({ status: 401 });
-    resetMockState();
-    vi.stubGlobal('location', { href: 'http://localhost/' });
-    try {
-      const response = await fetch('http://localhost/api/me', { method: 'DELETE' });
-      expect(response.status).toBe(204);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-    await expect(getMe()).rejects.toMatchObject({ status: 401 });
   });
 });
 

@@ -12,8 +12,8 @@ export function WithdrawalGuide() {
       <p>사사십육이 운영하는 모운에서 계정과 기록을 삭제하는 방법을 안내합니다.</p>
       <TermsSection title="1. 계정 삭제 방법">
         <p>
-          앱에서 마이페이지 &gt; 회원 탈퇴를 선택하거나 아래 버튼을 눌러 주세요. 로그인 후 확인
-          창에서 ‘탈퇴하기’를 누르면 계정이 삭제됩니다.
+          앱에서 마이페이지 &gt; 회원 탈퇴를 선택하거나 아래 버튼을 눌러 주세요. 확인 창에서
+          ‘탈퇴하기’를 누른 뒤 가입한 카카오 계정으로 다시 로그인하면 계정이 삭제됩니다.
         </p>
         <div className="flex flex-col gap-1 rounded-16 bg-background-card px-4 py-3.5">
           <p>로그인이 어려우신가요?</p>

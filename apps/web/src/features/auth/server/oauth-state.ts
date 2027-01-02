@@ -27,27 +27,22 @@ function algorithm(iv: Uint8Array<ArrayBuffer>, callback: OAuthCallback) {
   return { name: 'AES-GCM', iv, additionalData };
 }
 
-function parseLoginState(value: unknown) {
-  return z
-    .object({
-      entry: z.enum(['landing', 'onboarding', 'wish']),
-      returnTo: z.custom<ReturnPath>((path) => parseReturnPath(path) !== undefined).optional(),
-      createdAt: z.number(),
-    })
-    .parse(value);
-}
+const oauthEntry = z.discriminatedUnion('entry', [
+  z.object({
+    entry: z.enum(['landing', 'onboarding', 'wish']),
+    returnTo: z.custom<ReturnPath>((path) => parseReturnPath(path) !== undefined).optional(),
+  }),
+  z.object({ entry: z.literal('withdraw'), sessionBinding: z.string() }),
+]);
 
-export type LoginState = ReturnType<typeof parseLoginState>;
+export type OAuthEntry = z.infer<typeof oauthEntry>;
 
 function importKey(bytes: Uint8Array<ArrayBuffer>) {
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
 // 여러 탭에서 동시에 로그인할 수 있도록 요청별로 키를 보관한다.
-export async function createLoginState(
-  callback: OAuthCallback,
-  data: Omit<LoginState, 'createdAt'>,
-) {
+export async function createOAuthState(callback: OAuthCallback, data: OAuthEntry) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const secret = crypto.getRandomValues(new Uint8Array(32));
   const payload = JSON.stringify({ ...data, createdAt: Date.now() });
@@ -69,7 +64,7 @@ export async function createLoginState(
   };
 }
 
-export async function readLoginState(
+export async function readOAuthState(
   request: NextRequest,
   callback: OAuthCallback,
   values: string[],
@@ -90,7 +85,9 @@ export async function readLoginState(
       await importKey(Buffer.from(secret, 'base64url')),
       encrypted,
     );
-    const saved = parseLoginState(JSON.parse(new TextDecoder().decode(plaintext)));
+    const saved = oauthEntry
+      .and(z.object({ createdAt: z.number() }))
+      .parse(JSON.parse(new TextDecoder().decode(plaintext)));
     const age = Date.now() - saved.createdAt;
     const cookie = options(callback);
     if (age < 0 || age > cookie.maxAge * 1000) return null;

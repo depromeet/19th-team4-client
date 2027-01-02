@@ -11,14 +11,17 @@ test.describe('마이페이지', () => {
     await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
     await expect(page.getByText('2001.01.18 21:05 · 양력 · 여성')).toBeVisible();
     await expect(page.getByText('48개')).toBeVisible();
-    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '로그인 정보 카카오' })).toHaveAttribute(
+      'href',
+      '/my/account',
+    );
 
     await page.getByRole('link', { name: '내 사주 풀이 다시 보기' }).click();
     await expect(page).toHaveURL(/\/saju\/me$/);
     await expect(page.getByRole('heading', { name: '지난 한 해' }).first()).toBeVisible();
   });
 
-  test('사주가 없는 계정도 마이의 통계를 볼 수 있다', async ({ page }) => {
+  test('사주가 없는 계정도 통계와 로그인 수단을 볼 수 있다', async ({ page }) => {
     await page.addInitScript(() => {
       const fetch = window.fetch.bind(window);
       window.fetch = (input, init) =>
@@ -27,6 +30,7 @@ test.describe('마이페이지', () => {
               Response.json({
                 status: 200,
                 data: {
+                  provider: 'KAKAO',
                   saju: null,
                   stackedStoneCount: 0,
                   fulfilledWishCount: 0,
@@ -39,7 +43,7 @@ test.describe('마이페이지', () => {
     await page.goto('/my');
     await expect(page.getByText('아직 사주 정보가 없어요')).toBeVisible();
     await expect(page.getByText('쌓은 돌')).toBeVisible();
-    await expect(page.getByRole('link', { name: '로그인 정보' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '로그인 정보 카카오' })).toBeVisible();
     await expect(page.getByRole('link', { name: '내 사주 풀이 다시 보기' })).toHaveCount(0);
   });
 
@@ -140,23 +144,14 @@ test.describe('마이페이지', () => {
     // 전체를 다시 불러오므로 넉넉히 기다린다.
     await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
     await expect(page.getByRole('link', { name: '처음 왔어요' })).toBeVisible();
-    expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
-    expect(await page.evaluate(() => sessionStorage.getItem('auth-tokens'))).toBeNull();
-    expect(await page.evaluate(() => sessionStorage.getItem('onboarding-status'))).toBeNull();
+    for (const key of ['flow-draft', 'auth-tokens', 'onboarding-status']) {
+      await expect
+        .poll(() => page.evaluate((name) => sessionStorage.getItem(name), key))
+        .toBeNull();
+    }
     await page.goto('/my');
     await expect(page).toHaveURL('/login?returnTo=%2Fmy');
     await expect(page.getByRole('heading', { name: '로그인이 필요해요' })).toBeVisible();
-  });
-
-  test('탈퇴하면 DELETE 를 보내고 처음으로 간다', async ({ page }) => {
-    await page.goto('/my');
-    await page.getByRole('button', { name: '회원 탈퇴' }).click();
-    const request = page.waitForRequest((req) => req.method() === 'DELETE');
-    await page.getByRole('button', { name: '탈퇴하기' }).click();
-    expect((await request).url()).toMatch(/\/api\/me$/);
-    // 전체를 다시 불러오므로 넉넉히 기다린다.
-    await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
-    await expect(page.getByRole('link', { name: '처음 왔어요' })).toBeVisible();
   });
 
   test('아직 없는 하위 화면은 준비 중으로 안내하고, 목록에 없는 경로는 404 다', async ({

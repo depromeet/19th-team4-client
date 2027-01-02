@@ -54,7 +54,7 @@ test.describe('회원 탈퇴', () => {
     expect(requests).not.toContain('/api/me');
     await expect(page).toHaveURL(login);
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(page.getByText(/새 계정이 만들어져요/)).toBeVisible();
+    await expect(page.getByRole('main').getByText(/새 계정이 만들어져요/)).toBeVisible();
     await page.getByRole('link', { name: '계정 삭제 안내로 돌아가기' }).click();
     await expect(page).toHaveURL(guide);
     await expect(page.getByRole('link', { name: '이메일로 삭제 요청하기' })).toBeVisible();
@@ -74,6 +74,27 @@ test.describe('회원 탈퇴', () => {
     await expect(page).toHaveURL('/login?returnTo=%2Fmy%2Fnotices');
     await expect(page.getByText('로그인하면 마이페이지로 돌아가요.')).toBeVisible();
     await expect(page.getByText(/탈퇴/)).toHaveCount(0);
+  });
+
+  test('목 모드에서 재인증 없이 탈퇴하면 목 데이터와 세션이 초기화된다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      { name: 'moun-access', value: 'mock', domain: 'localhost', path: '/', httpOnly: true },
+      { name: 'moun-refresh', value: 'mock', domain: 'localhost', path: '/api', httpOnly: true },
+    ]);
+    await page.goto('/my');
+    await expect(page.getByRole('link', { name: '로그인 정보 카카오' })).toBeVisible();
+    await page.getByRole('button', { name: '회원 탈퇴' }).click();
+    await page.getByRole('button', { name: '탈퇴하기' }).click();
+
+    await expect(page).toHaveURL('/');
+    expect((await context.cookies()).map(({ name }) => name)).not.toContain('moun-refresh');
+    await page.goto('/my');
+    await expect(page).toHaveURL('/login?returnTo=%2Fmy');
+    const state = await page.evaluate(() => sessionStorage.getItem('mock-api-state-v6'));
+    expect(JSON.parse(state!)).toMatchObject({ signedIn: false });
   });
 
   test.describe('로그인한 계정', () => {
@@ -98,6 +119,8 @@ test.describe('회원 탈퇴', () => {
       await page.goto('/my');
       await expect(page.getByLabel('내 정보를 불러오는 중')).toBeVisible();
       await expect(page.getByRole('switch', { name: '아침 운세' })).toBeVisible();
+      const loginInfo = page.getByRole('link', { name: '로그인 정보' });
+      await expect(loginInfo).toHaveAccessibleName('로그인 정보');
       const withdraw = page.getByRole('button', { name: '회원 탈퇴' });
       await withdraw.click();
       await expect(page.getByRole('alertdialog')).toBeVisible();
@@ -105,6 +128,7 @@ test.describe('회원 탈퇴', () => {
       await page.evaluate(() => window.dispatchEvent(new Event('release-profile')));
       const profile = page.getByText('흙 속에 묻힌 보석');
       await expect(profile).toBeVisible();
+      await expect(loginInfo).toHaveAccessibleName('로그인 정보 카카오');
       await withdraw.click();
       await expect(page.getByRole('alertdialog')).toBeVisible();
       await expect(profile).toBeVisible();
@@ -131,65 +155,45 @@ test.describe('회원 탈퇴', () => {
     test('로그인 상태에서는 바로 확인 창을 열고 취소하면 삭제 요청을 보내지 않는다', async ({
       page,
     }) => {
-      const methods: string[] = [];
+      const requests: string[] = [];
       page.on('request', (req) => {
-        if (new URL(req.url()).pathname === '/api/me') methods.push(req.method());
+        requests.push(new URL(req.url()).pathname);
       });
       await page.goto(guide);
       const link = page.getByRole('link', { name: '회원 탈퇴하기' });
       await expect(link).toBeVisible();
-      expect(methods).toEqual([]);
+      expect(requests).not.toContain('/api/me');
+      await page.evaluate(() => sessionStorage.setItem('flow-draft', '{}'));
       await link.click();
       await expect(page).toHaveURL(confirmation);
       await page.getByRole('button', { name: '취소' }).click();
       await expect(page).toHaveURL('/my');
-      expect(methods).not.toContain('DELETE');
+      expect(requests).not.toContain('/auth/withdrawal');
+      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBe('{}');
     });
 
-    test('탈퇴 실패 시 확인 창에서 재시도할 수 있고 성공 후에는 다시 로그인해야 한다', async ({
-      page,
-    }) => {
-      await page.addInitScript(() => {
-        const fetch = window.fetch.bind(window);
-        let failed = false;
-        window.fetch = (input, init) => {
-          if (input === '/api/me' && init?.method === 'DELETE' && !failed) {
-            failed = true;
-            return Promise.resolve(
-              Response.json({ message: '삭제하지 못했어요.' }, { status: 500 }),
-            );
-          }
-          return fetch(input, init);
-        };
-      });
-      await page.goto(confirmation);
-      const confirm = page.getByRole('button', { name: '탈퇴하기' });
-      await confirm.click();
-      await expect(page.getByRole('alertdialog').getByRole('alert')).toHaveText(
-        '삭제하지 못했어요.',
-      );
-      await confirm.click();
-      await expect(confirm).toBeDisabled();
-      await expect(page).toHaveURL('/');
-      await page.goto(confirmation);
-      await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeVisible();
-      await expect(page).toHaveURL(login);
-      await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    });
+    test('계정 불일치 후 다시 탈퇴하면 초안을 지우고 탈퇴를 요청한다', async ({ page }) => {
+      await page.goto(confirmation + '&withdrawalError=mismatch');
+      await expect(page.getByText('흙 속에 묻힌 보석')).toBeVisible();
+      await expect(page.getByRole('alertdialog').getByRole('alert')).toContainText('계정과 달라요');
+      await page.evaluate(() => sessionStorage.setItem('flow-draft', '{}'));
 
-    test('최종 확인 중 세션이 만료되면 탈퇴 주소를 보존하고 다시 로그인한다', async ({ page }) => {
-      await page.addInitScript(() => {
-        const fetch = window.fetch.bind(window);
-        window.fetch = (input, init) =>
-          input === '/api/me' && init?.method === 'DELETE'
-            ? Promise.resolve(Response.json({ code: 'MISSING_ACCESS_TOKEN' }, { status: 401 }))
-            : fetch(input, init);
-      });
-      await page.goto(confirmation);
+      const request = page.waitForRequest('**/auth/withdrawal');
       await page.getByRole('button', { name: '탈퇴하기' }).click();
-      await expect(page.getByRole('button', { name: '카카오 로그인' })).toBeEnabled();
-      await expect(page).toHaveURL(login);
-      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      expect((await request).method()).toBe('POST');
+      await expect(page).toHaveURL('/');
+      expect(await page.evaluate(() => sessionStorage.getItem('flow-draft'))).toBeNull();
+    });
+
+    test('오류가 표시된 창을 닫으면 다시 열어도 오류가 남지 않는다', async ({ page }) => {
+      await page.goto(confirmation + '&withdrawalError=failed');
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog.getByRole('alert')).toContainText('다시 시도');
+      await dialog.getByRole('button', { name: '취소' }).click();
+      await expect(page).toHaveURL('/my');
+      await page.getByRole('button', { name: '회원 탈퇴' }).click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('alert')).toHaveCount(0);
     });
   });
 });

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import type { OpenApiDocument, OpenApiOperationObject } from 'orval';
 
 export function getProxyMethods() {
-  return ['get', 'post', 'put', 'delete'] as const;
+  return ['get', 'post', 'put'] as const;
 }
 
 function accessFor(spec: OpenApiDocument, operation: OpenApiOperationObject) {
