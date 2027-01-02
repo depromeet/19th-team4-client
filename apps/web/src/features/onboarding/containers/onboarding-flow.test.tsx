@@ -144,22 +144,45 @@ describe('OnboardingFlow', () => {
     expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
   });
 
-  it('생년월일과 시간은 입력칸을 누르면 올라오는 숫자 키패드로 쓰고 지운다', () => {
-    renderFlow('step=birth-time', { ...filled, birthTime: '' });
-    expect(screen.queryByRole('group', { name: '숫자 키패드' })).not.toBeInTheDocument();
-    const field = screen.getByRole('textbox', { name: '태어난 시간' });
-    expect(field).toHaveAttribute('inputmode', 'none');
-    act(() => field.focus());
-    ['2', '1', '0', '6', '지우기', '5'].forEach(click);
-    expect(field).toHaveValue('21:05');
-    expect(readFlowDraft().onboarding?.birthTime).toBe('21:05');
-    expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
+  it('생년월일과 시간은 기기의 숫자 키보드로 쓴다', () => {
+    const view = renderFlow('step=birth-date');
+    expect(screen.getByRole('textbox', { name: '생년월일' })).toHaveAttribute(
+      'inputmode',
+      'numeric',
+    );
+    view.unmount();
+    renderFlow('step=birth-time');
+    expect(screen.getByRole('textbox', { name: '태어난 시간' })).toHaveAttribute(
+      'inputmode',
+      'numeric',
+    );
   });
 
-  it('시간을 모르면 바로 약관 시트로 넘어간다', () => {
+  it.each([
+    ['가운데 숫자를 지우면', '200.01.18', 3, '2000.11.8', 3],
+    ['가운데에 숫자를 쓰면', '20091.01.18', 4, '2009.10.11', 4],
+    ['점을 지우면', '200101.18', 4, '2001.01.18', 4],
+    ['끝에 이어 쓰면', '20010', 5, '2001.0', 6],
+  ])('%s 커서가 쓰던 자리에 남는다', (_, typed, at, value, caret) => {
+    renderFlow('step=birth-date', {
+      ...filled,
+      birthDate: typed === '20010' ? '2001' : '2001.01.18',
+    });
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: '생년월일' });
+    fireEvent.input(field, { target: { value: typed, selectionStart: at, selectionEnd: at } });
+    expect(field).toHaveValue(value);
+    expect(field.selectionStart).toBe(caret);
+    expect(readFlowDraft().onboarding?.birthDate).toBe(value);
+  });
+
+  it('시간을 모르면 입력칸을 잠그고 잠시 뒤 약관 시트로 넘어간다', () => {
+    vi.useFakeTimers();
     renderFlow('step=birth-time', { ...filled, birthTime: '' });
     click('태어난 시간 모름');
     expect(readFlowDraft().onboarding?.birthTime).toBeNull();
+    expect(screen.getByRole('textbox', { name: '태어난 시간' })).toBeDisabled();
+    expect(router.push).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(380));
     expect(router.push).toHaveBeenCalledExactlyOnceWith('/onboarding?step=birth-time&sheet=terms');
   });
 

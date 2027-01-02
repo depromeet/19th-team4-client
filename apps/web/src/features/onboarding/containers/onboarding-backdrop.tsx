@@ -7,6 +7,7 @@ import { useOnboardingForm } from '@/features/onboarding/hooks/use-onboarding-fo
 import { parseOnboardingStep, resolveAccessibleStep } from '@/features/onboarding/utils/steps';
 import { BrowserBoundary } from '@/shared/components/client-boundary';
 import { GrainCanvas } from '@/shared/components/grain-canvas';
+import { useKeyboardInset } from '@/shared/hooks/use-keyboard-inset';
 import type { GrainStage } from '@/shared/utils/grain-background';
 
 /** 고민을 묻는 동안은 1단계에 머물고, 그 뒤로 질문마다 한 단계씩 바뀐다 */
@@ -22,6 +23,7 @@ const STEP_STAGE: Record<OnboardingStep, GrainStage> = {
 function StagedBackdrop() {
   const searchParams = useSearchParams();
   const { form } = useOnboardingForm();
+  const keyboardInset = useKeyboardInset();
   const step = resolveAccessibleStep(parseOnboardingStep(searchParams.get('step')), form);
   return (
     <>
@@ -33,11 +35,12 @@ function StagedBackdrop() {
           className="absolute top-1/2 left-1/2 h-110 w-90 -translate-1/2 rounded-full bg-background-normal opacity-42 blur-[80px]"
         />
       ) : (
-        // 숫자 키패드가 올라오면 글자를 따라 함께 올라간다. 비는 아래쪽은 키패드가 덮는다.
+        // 키보드가 올라오면 글자를 따라 함께 올라간다. 비는 아래쪽은 키보드가 덮는다.
         <div
           // 가운데 빛과 같은 요소로 이어지면 자리가 미끄러지므로 key 로 나눈다.
           key="gradient"
-          className="absolute inset-x-0 bottom-0 h-137 bg-linear-to-t from-background-normal to-transparent ease-out in-[body:has([data-keypad])]:-translate-y-50 motion-safe:transition-[translate] motion-safe:duration-250"
+          className="absolute inset-x-0 bottom-0 h-137 bg-linear-to-t from-background-normal to-transparent"
+          style={{ translate: `0 ${-keyboardInset}px` }}
         />
       )}
     </>

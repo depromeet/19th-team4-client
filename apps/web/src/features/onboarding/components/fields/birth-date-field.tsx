@@ -2,6 +2,7 @@ import { InlineField } from '@/features/onboarding/components/fields/inline-fiel
 import { CALENDAR_OPTIONS, FIELD_MESSAGES } from '@/features/onboarding/constants';
 import type { CalendarType } from '@/features/onboarding/types';
 import { getBirthDateStatus, type BirthDateStatus } from '@/features/onboarding/utils/birth-date';
+import { formatDigits } from '@/features/onboarding/utils/digit-field';
 import { formatDateInput } from '@/shared/utils/digit-input';
 import { SegmentedControl } from '@/shared/components/ui/segmented-control';
 
@@ -29,9 +30,8 @@ export function BirthDateField({
       label="생년월일"
       placeholder="2000.01.01"
       value={value}
-      onChange={(event) => onChange(formatDateInput(event.target.value))}
-      // 기기 키보드 대신 화면 아래의 숫자 키패드(NumberKeypad)로 쓴다
-      inputMode="none"
+      onChange={(event) => onChange(formatDigits(event, formatDateInput))}
+      inputMode="numeric"
       autoComplete="off"
       enterKeyHint="next"
       error={ERROR_MESSAGES[getBirthDateStatus(value, calendarType)]}

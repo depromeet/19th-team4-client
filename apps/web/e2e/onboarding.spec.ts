@@ -41,12 +41,18 @@ async function answerUntilBirthTime(page: Page) {
   await expect(date).toHaveValue('1999.02.30');
   await expect(page.getByText('존재하지 않는 날짜예요')).toBeVisible();
   await expect(next).toBeDisabled();
-  // 숫자 키패드로 마지막 두 자리를 고친다. 누르는 동안 입력칸의 포커스가 남아 있어야 한다.
-  const keypad = page.getByRole('group', { name: '숫자 키패드' });
-  for (const key of ['지우기', '지우기', '2', '8'])
-    await keypad.getByRole('button', { name: key, exact: true }).dispatchEvent('click');
+  // 가운데(02월의 2)를 고쳐도 커서가 끝으로 밀리지 않는다.
+  await date.evaluate((input: HTMLInputElement) => input.setSelectionRange(7, 7));
+  await date.press('Backspace');
+  await date.press('3');
+  await expect(date).toHaveValue('1999.03.30');
+  await date.press('Backspace');
+  await date.press('2');
+  await date.evaluate((input: HTMLInputElement) => input.setSelectionRange(10, 10));
+  await date.press('Backspace');
+  await date.press('Backspace');
+  await date.pressSequentially('28');
   await expect(date).toHaveValue('1999.02.28');
-  await expect(date).toBeFocused();
   await press(page, '다음');
   await expect(page).toHaveURL(/step=birth-time$/);
 }

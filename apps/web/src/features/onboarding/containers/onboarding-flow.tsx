@@ -1,11 +1,10 @@
 'use client';
 
 import { useGetOnboardingStatus } from '@moun/api/server';
-import { AnimatePresence, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
 
 import { isOffline } from '@/features/onboarding/api';
 import {
@@ -17,7 +16,6 @@ import { DetailField } from '@/features/onboarding/components/detail-field';
 import { BirthDateField } from '@/features/onboarding/components/fields/birth-date-field';
 import { BirthTimeField } from '@/features/onboarding/components/fields/birth-time-field';
 import { NameField } from '@/features/onboarding/components/fields/name-field';
-import { NumberKeypad } from '@/features/onboarding/components/number-keypad';
 import { QuestionTitle } from '@/features/onboarding/components/question-title';
 import { SituationList } from '@/features/onboarding/components/situation-list';
 import {
@@ -36,7 +34,6 @@ import {
   REDUCED_ADVANCE_MS,
 } from '@/features/onboarding/utils/category-motion';
 import { toFlowProfile } from '@/features/onboarding/utils/flow-profile';
-import { pressKeypad, type KeypadKey } from '@/features/onboarding/utils/keypad';
 import {
   getNextStep,
   getSituationQuestion,
@@ -56,8 +53,7 @@ import { useSheetRoute } from '@/shared/hooks/use-sheet-route';
 import { useToast } from '@/shared/hooks/use-toast';
 import { updateFlowDraft } from '@/shared/stores/flow-draft';
 import { cn } from '@/shared/utils/cn';
-import { formatDateInput, formatTimeInput } from '@/shared/utils/digit-input';
-import { EASE_OUT, riseIn } from '@/shared/utils/motion';
+import { riseIn } from '@/shared/utils/motion';
 
 /** 고른 고민 분야가 다음 화면 제목으로 날아가는 중 */
 type Flight = {
@@ -121,8 +117,8 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
   const { openSheet, closeSheet } = useSheetRoute(getStepHref('birth-time'));
   const isLoggedIn = useGetOnboardingStatus({ query: { retry: false } }).isSuccess;
   const keyboardInset = useKeyboardInset();
-  /** 글자를 쓰는 중인 입력칸 */
-  const [focusedInput, setFocusedInput] = useState<HTMLInputElement | null>(null);
+  /** 입력칸에 글자를 쓰는 중인지 */
+  const [writing, setWriting] = useState(false);
 
   const requestedStep = parseOnboardingStep(searchParams.get('step'));
   const step = resolveAccessibleStep(requestedStep, form);
@@ -143,7 +139,7 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
   useEffect(
     () => () => {
       clearTimeout(pickTimer.current);
-      setFocusedInput(null);
+      setWriting(false);
     },
     [step],
   );
@@ -244,7 +240,10 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (canProceed) proceed(form);
+    if (!canProceed) return;
+    // 자동으로 넘어가기를 기다리는 중에 눌러도 한 번만 넘어간다.
+    clearTimeout(pickTimer.current);
+    proceed(form);
   };
 
   const renderField = (): ReactNode => {
@@ -292,7 +291,15 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
           <BirthTimeField
             value={form.birthTime}
             onChange={(birthTime) => updateForm({ birthTime })}
-            onUnknown={() => proceedWith({ birthTime: null })}
+            onUnknownToggle={() => {
+              if (form.birthTime !== null) {
+                pick({ birthTime: null });
+                return;
+              }
+              // 다시 누르면 잠금을 풀고 예약해 둔 넘어가기를 취소한다.
+              clearTimeout(pickTimer.current);
+              updateForm({ birthTime: '' });
+            }}
           />
         );
     }
@@ -303,33 +310,15 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
   const titleLead = flight ? getTitleLead(flight.label, flight.toTitle) : '';
   const titleEnter = categoryEnter(0);
   const isBirthStep = step === 'birth-date' || step === 'birth-time';
-  // 생년월일·시간은 숫자 키패드로 쓴다. 시트가 열리면 '다음'과 함께 내려간다.
-  const showKeypad = isBirthStep && focusedInput !== null && !sheet;
-  // 키패드와 함께 올라오고, 다 채운 뒤에는 키패드를 내려도 남는다.
-  const showNext = !sheet && (showKeypad || ((isBirthStep || step === 'name') && canProceed));
-
-  const handleKeypad = (key: KeypadKey) => {
-    if (!focusedInput) return;
-    const isDate = step === 'birth-date';
-    const { value, selectionStart, selectionEnd } = focusedInput;
-    const next = pressKeypad(
-      value,
-      { start: selectionStart ?? value.length, end: selectionEnd ?? value.length },
-      key,
-      isDate ? formatDateInput : formatTimeInput,
-    );
-    // 바꾼 값이 입력칸에 들어간 뒤 커서를 옮겨야, 이어서 누른 키가 알맞은 자리에 들어간다.
-    flushSync(() => updateForm(isDate ? { birthDate: next.value } : { birthTime: next.value }));
-    focusedInput.setSelectionRange(next.caret, next.caret);
-  };
+  // 생년월일·시간은 쓰기 시작하면 나오고, 다 채운 뒤에는 키보드를 내려도 남는다.
+  const showNext =
+    !sheet && ((isBirthStep && writing) || ((isBirthStep || step === 'name') && canProceed));
 
   return (
     <>
       <form
         noValidate
         onSubmit={handleSubmit}
-        // 배경(OnboardingBackdrop)의 그라데이션이 키패드만큼 올라간다.
-        data-keypad={showKeypad || undefined}
         className="flex flex-1 flex-col"
         // 셸이 이미 띄운 하단 safe-area 만큼은 뺀다.
         style={{
@@ -378,11 +367,9 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
             className={cn(isCategory ? 'mt-9' : copy.description ? 'mt-5' : 'mt-3.5')}
             // 알약 안의 숨은 라디오가 아니라 글자를 쓰는 칸만 센다.
             onFocus={({ target }) =>
-              setFocusedInput(
-                target instanceof HTMLInputElement && target.type === 'text' ? target : null,
-              )
+              setWriting(target instanceof HTMLInputElement && target.type === 'text')
             }
-            onBlur={() => setFocusedInput(null)}
+            onBlur={() => setWriting(false)}
           >
             {renderField()}
           </div>
@@ -399,29 +386,12 @@ export function OnboardingFlow({ accountButtons }: { accountButtons: ReactNode }
         )}
         {showNext && (
           // 키보드를 내리지 않고 누를 수 있게 포커스를 지킨다.
-          <div
-            className={cn('-mx-2', showKeypad ? 'pb-2' : 'pb-4')}
-            onMouseDown={(event) => event.preventDefault()}
-          >
+          <div className="-mx-2 pb-4" onMouseDown={(event) => event.preventDefault()}>
             <Button type="submit" disabled={!canProceed}>
               다음
             </Button>
           </div>
         )}
-        <AnimatePresence initial={false}>
-          {showKeypad && (
-            <m.div
-              key="keypad"
-              className="-mx-6 -mb-[env(safe-area-inset-bottom)] shrink-0 overflow-hidden"
-              initial={{ height: 0 }}
-              animate={{ height: 'auto' }}
-              exit={{ height: 0 }}
-              transition={{ duration: 0.25, ease: EASE_OUT }}
-            >
-              <NumberKeypad onKey={handleKeypad} />
-            </m.div>
-          )}
-        </AnimatePresence>
       </form>
 
       {flight && (

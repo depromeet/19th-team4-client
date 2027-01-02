@@ -2,8 +2,12 @@ import type { CalendarType } from '@/features/onboarding/types';
 
 const MIN_BIRTH_YEAR = 1900;
 const MAX_LUNAR_DAY = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** 한국은 서머타임이 없어 UTC+9 로 고정이다 */
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-const lunarFormatter = new Intl.DateTimeFormat('en-u-ca-chinese', {
+const lunarFormatter = new Intl.DateTimeFormat('en-u-ca-dangi', {
+  timeZone: 'UTC',
   year: 'numeric',
   month: 'numeric',
   day: 'numeric',
@@ -25,6 +29,17 @@ function getLunarDateKey(date: Date): number {
   );
 }
 
+/** 음력에 30일까지 있는 달인지. 윤달 여부는 입력받지 않으므로 평달·윤달 중 하나만 맞아도 통과한다 */
+function hasThirtiethDay(year: number, month: number): boolean {
+  // 음력 날짜는 같은 숫자의 양력 날짜보다 늦어도 석 달 안에 온다
+  const start = Date.UTC(year, month - 1, 30);
+  return Array.from({ length: 90 }, (_, offset) =>
+    getLunarDateKey(new Date(start + offset * DAY_MS)),
+  )
+    .map((key) => [Math.floor(key / 10000), Math.floor((key % 10000) / 200), key % 100])
+    .some(([y, m, d]) => y === year && m === month && d === 30);
+}
+
 /**
  * 생년월일 검증 결과.
  * - incomplete: 아직 8자리를 다 입력하지 않음 (오류 문구 없이 다음 버튼만 비활성)
@@ -36,7 +51,7 @@ export type BirthDateStatus = 'valid' | 'incomplete' | 'out-of-range' | 'nonexis
 
 /**
  * YYYY.MM.DD 를 검증한다.
- * 음력은 윤달·월별 일수를 알 수 없어 1~30일 범위만 확인한다. (윤달 여부는 서버 만세력에서 확인)
+ * 음력은 30일이 있는 달인지까지 확인한다. 오늘은 한국 시간 기준이다.
  */
 export function getBirthDateStatus(
   value: string,
@@ -60,7 +75,7 @@ export function getBirthDateStatus(
   }
 
   if (calendarType === 'LUNAR') {
-    if (day > MAX_LUNAR_DAY) {
+    if (day > MAX_LUNAR_DAY || (day === MAX_LUNAR_DAY && !hasThirtiethDay(year, month))) {
       return 'nonexistent';
     }
   } else {
@@ -71,12 +86,13 @@ export function getBirthDateStatus(
     }
   }
 
+  const now = new Date(today.getTime() + KST_OFFSET_MS);
   // 음력 입력은 오늘도 음력으로 바꿔 같은 달력끼리 비교한다.
   if (calendarType === 'LUNAR') {
-    return year * 10000 + month * 200 + day <= getLunarDateKey(today) ? 'valid' : 'future';
+    return year * 10000 + month * 200 + day <= getLunarDateKey(now) ? 'valid' : 'future';
   }
 
-  const todayKey = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+  const todayKey = now.getUTCFullYear() * 10000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
   return year * 10000 + month * 100 + day <= todayKey ? 'valid' : 'future';
 }
 

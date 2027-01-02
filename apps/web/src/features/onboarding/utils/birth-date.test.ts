@@ -23,6 +23,18 @@ describe('getBirthDateStatus', () => {
     expect(getBirthDateStatus('2001.02.31', 'LUNAR', today)).toBe('nonexistent');
   });
 
+  it('음력 30일은 그 달(평달·윤달)에 있을 때만 통과한다', () => {
+    // 2025년 음력 2월은 29일까지, 3월은 30일까지
+    expect(getBirthDateStatus('2025.02.30', 'LUNAR', today)).toBe('nonexistent');
+    expect(getBirthDateStatus('2025.03.30', 'LUNAR', today)).toBe('valid');
+  });
+
+  it('오늘은 한국 시간으로 판단한다', () => {
+    // UTC 12월 6일 15시 = 한국 12월 7일 0시
+    const midnight = new Date('2026-12-06T15:00:00Z');
+    expect(getBirthDateStatus('2026.12.07', 'SOLAR', midnight)).toBe('valid');
+  });
+
   it('1900년 1월 1일 이전은 지원 범위 밖', () => {
     expect(getBirthDateStatus('1899.12.31', 'SOLAR', today)).toBe('out-of-range');
     expect(getBirthDateStatus('1900.01.01', 'SOLAR', today)).toBe('valid');
