@@ -5,19 +5,19 @@ import { IconButton } from '@/shared/components/ui/icon-button';
 
 import styles from './redraw-guide.module.css';
 
-export function RedrawGuide({ onClose }: { onClose: () => void }) {
+export function RedrawGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
   const anchor = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
 
   return (
-    <Dialog.Root open onOpenChange={onClose}>
-      <div ref={anchor} className="absolute inset-0 z-10" />
+    <Dialog.Root open={open} onOpenChange={onClose}>
+      <div ref={anchor} className="absolute inset-0 z-10 empty:hidden" />
       <Dialog.Portal container={anchor}>
         <Dialog.Backdrop className={styles.backdrop} />
         <Dialog.Popup
           ref={popup}
           initialFocus={popup}
-          className="absolute inset-x-0 top-1.5 outline-none"
+          className={`${styles.popup} absolute inset-x-0 top-1.5 outline-none`}
         >
           <Dialog.Close
             render={<IconButton icon="reroll" aria-label="다시 뽑기 안내 닫기" />}

@@ -99,7 +99,7 @@ export function MissionContainer({ params }: MissionContainerProps) {
             }}
             className="disabled:opacity-40"
           />
-          {guide.open && <RedrawGuide onClose={guide.close} />}
+          <RedrawGuide open={guide.open} onClose={guide.close} />
         </div>
       )}
 

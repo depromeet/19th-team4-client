@@ -5,23 +5,62 @@
   cursor: pointer;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  main:has(.backdrop) {
+    --guide-transition: 240ms ease-out;
+
+    &:has(.backdrop[data-ending-style]) {
+      --guide-transition: 180ms ease-in-out;
+    }
+
+    &:has(.backdrop:is([data-starting-style], [data-ending-style])) {
+      --guide-blur: 0px;
+    }
+
+    [data-shell-bloom],
+    header,
+    article > div,
+    article > dl {
+      transition: filter var(--guide-transition);
+    }
+  }
+
+  .backdrop,
+  .popup {
+    transition: opacity var(--guide-transition);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+    }
+  }
+
+  .glow {
+    transition: translate var(--guide-transition);
+  }
+
+  .popup:is([data-starting-style], [data-ending-style]) .glow {
+    translate: 0 -6px;
+  }
+}
+
 /* WebKit에서도 배경이 흐려지도록 Figma의 위 → 아래 블러를 영역별로 근사한다. */
 main:has(.backdrop) {
   [data-shell-bloom],
   header {
-    filter: blur(2.7px);
+    filter: blur(var(--guide-blur, 2.7px));
   }
 
   article > header {
-    filter: blur(2.3px);
+    filter: blur(var(--guide-blur, 2.3px));
   }
 
   article > div {
-    filter: blur(1.8px);
+    filter: blur(var(--guide-blur, 1.8px));
   }
 
   article > dl {
-    filter: blur(0.8px);
+    filter: blur(var(--guide-blur, 0.8px));
   }
 }
 
