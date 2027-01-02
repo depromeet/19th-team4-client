@@ -19,6 +19,8 @@ import { Toast } from '@/shared/components/ui/toast';
 import { useToast } from '@/shared/hooks/use-toast';
 
 import { MissionDetail } from '../components/mission-detail';
+import { RedrawGuide } from '../components/redraw-guide';
+import { useRedrawGuide } from '../hooks/use-redraw-guide';
 import { missionPath, requireMission, redrawNotice } from '../utils/mission';
 
 type MissionContainerProps = { params: Promise<{ id: string }> };
@@ -73,8 +75,11 @@ export function MissionContainer({ params }: MissionContainerProps) {
     if (staleId) router.replace(missionPath(todayId));
   }, [router, staleId, todayId]);
 
-  if (staleId) return null;
   const completed = mission.status === 'COMPLETED';
+  const hasRedraws = mission.remainingRedraws > 0;
+  const guide = useRedrawGuide(!staleId && !completed && hasRedraws);
+
+  if (staleId) return null;
 
   return (
     <>
@@ -87,13 +92,14 @@ export function MissionContainer({ params }: MissionContainerProps) {
             aria-busy={redraw.isPending}
             onClick={() => {
               // 다 쓴 뒤에도 눌리고, 언제 다시 생기는지 Toast 로 알린다.
-              if (mission.remainingRedraws === 0)
+              if (!hasRedraws)
                 return showToast('다시 뽑기는 내일 오전 9시에 다시 생겨요', 'default');
               redraw.reset();
               setConfirmingRedraw(true);
             }}
             className="disabled:opacity-40"
           />
+          <RedrawGuide open={guide.open} onClose={guide.close} />
         </div>
       )}
 

@@ -8,11 +8,49 @@ const heightOf = (ids: number[]) => formatHeight(towerHeightMm(ids.map((id) => (
 const recordRequest = (page: Page) =>
   page.waitForRequest((req) => req.method() === 'POST' && req.url().endsWith('/complete'));
 
+test('처음에는 다시 뽑기 버튼을 눌러도 안내만 닫히고, 재방문하면 바로 다시 뽑을 수 있다', async ({
+  page,
+}) => {
+  await page.goto('/missions/1');
+  const guide = page.getByRole('dialog', { name: '하루 한 번 다른 개운법을 뽑을 수 있어요' });
+  await expect(guide).toBeVisible();
+
+  const icon = await visibleBox(page.locator('[aria-label="미션 다시 뽑기"]'));
+  const highlight = guide.getByRole('button', { name: '다시 뽑기 안내 닫기' });
+  expect(await visibleBox(highlight)).toEqual(icon);
+  await page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
+  await expect(guide).toBeHidden();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole('button', { name: '미션 다시 뽑기' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+});
+
+test('안내가 떠 있을 때 실천 버튼 위치를 눌러도 안내만 닫힌다', async ({ page, isMobile }) => {
+  await page.goto('/missions/1');
+  const guide = page.getByRole('dialog', { name: /하루 한 번/ });
+  await expect(guide).toBeVisible();
+  const button = await visibleBox(page.getByText('실천했어요', { exact: true }));
+  const x = button.x + button.width / 2;
+  const y = button.y + button.height / 2;
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(guide).toBeHidden();
+  await expect(page.getByRole('button', { name: '실천했어요' })).toBeEnabled();
+  await expect(page).toHaveURL(/\/missions\/1$/);
+});
+
+async function openMission(page: Page, id = 1) {
+  await page.goto(`/missions/${id}`);
+  await page.getByRole('button', { name: '다시 뽑기 안내 닫기' }).click();
+}
+
 test.describe('개운 미션 상세 → 실천 기록', () => {
   test('다시 뽑기는 확인한 뒤에 새 미션으로 바뀌고, 횟수를 다 쓰면 언제 다시 생기는지 알린다', async ({
     page,
   }) => {
-    await page.goto('/missions/1');
+    await openMission(page);
     await expect(page.getByRole('heading', { name: /책상 위에 초록색 물건/ })).toBeVisible();
     await expect(page.getByText('오늘 다시 뽑기 1회 남았어요')).toBeVisible();
 
@@ -36,7 +74,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   test('실천했어요를 누르면 기록 화면으로 가고, 뒤로 가기는 미션으로, 닫기는 홈으로 간다', async ({
     page,
   }) => {
-    await page.goto('/missions/1');
+    await openMission(page);
     await page.getByRole('button', { name: '실천했어요' }).click();
     await expect(page).toHaveURL(/\/missions\/1\/record$/);
     await expect(page.getByRole('heading', { name: '오늘의 실천을 남겨볼까요?' })).toBeVisible();
@@ -52,7 +90,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   test('미션에 바로 들어와 뒤로 가면 약관이 아니라 홈으로 간다', async ({ page, browserName }) => {
     // Navigation API 가 있어야 앱 밖(about:blank) 기록을 구분한다.
     test.skip(browserName !== 'chromium', 'Navigation API 필요');
-    await page.goto('/missions/1');
+    await openMission(page);
     await page.getByRole('button', { name: '뒤로 가기' }).click();
     await expect(page).toHaveURL(/\/home$/);
 
@@ -65,7 +103,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   test('한 줄 기록과 함께 돌을 받으면 돌 끌어 올리기로 가고, 돌아오면 실천을 마친 상태다', async ({
     page,
   }) => {
-    await page.goto('/missions/1');
+    await openMission(page);
     await page.getByRole('button', { name: '실천했어요' }).click();
     const submit = page.getByRole('button', { name: '기록하고 행운돌 받기' });
     await expect(submit).toBeDisabled();
@@ -105,7 +143,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   });
 
   test('저장 중에 기록 화면을 떠나면 기록만 남고 화면은 이동하지 않는다', async ({ page }) => {
-    await page.goto('/missions/1');
+    await openMission(page);
     await page.getByRole('button', { name: '실천했어요' }).click();
     const resume = await pauseRequest(page, '/complete');
     const request = recordRequest(page);
@@ -144,7 +182,7 @@ test.describe('개운 미션 상세 → 실천 기록', () => {
   });
 
   test('지난 미션 주소로 들어오면 오늘의 미션으로 바꿔 보여준다', async ({ page }) => {
-    await page.goto('/missions/999');
+    await openMission(page, 999);
     await expect(page).toHaveURL(/\/missions\/1$/);
     await expect(page.getByRole('heading', { name: /책상 위에 초록색 물건/ })).toBeVisible();
     await expect(page.getByRole('button', { name: '뒤로 가기' })).toBeVisible();
@@ -280,6 +318,7 @@ test('미션을 기록하고 쌓은 돌을 누르면 수행한 개운법과 기�
   await page.goto('/home');
   await page.getByRole('button', { name: /상세 보기/ }).click();
   await expect(page).toHaveURL(/\/missions\/5$/);
+  await page.getByRole('button', { name: '다시 뽑기 안내 닫기' }).click();
   await page.getByRole('button', { name: '실천했어요' }).click();
   await page.getByRole('textbox', { name: '오늘의 실천을 남겨볼까요?' }).fill('오늘 실천했어요');
   const resumeHome = await pauseRequest(page, '/home');
